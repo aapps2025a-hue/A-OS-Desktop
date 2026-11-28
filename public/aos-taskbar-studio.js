@@ -952,7 +952,9 @@
     var anchor = shelf && overlayAnchor(overlay, shelf);
     if (!desktop || !shelf || !visible(anchor)) return;
     var anchorRect = anchor.getBoundingClientRect();
-    var gap = 10;
+    // The panel entry animation can add up to 8px to the visual bounds.
+    // Reserve that distance so anchored panels keep a real 10px taskbar gap.
+    var gap = 18;
     var margin = 8;
     var statusBar = document.querySelector(".aos-status-bar-visible .aos-system-statusbar");
     var minimumTop = statusBar && visible(statusBar) ? statusBar.getBoundingClientRect().bottom + 6 : margin;

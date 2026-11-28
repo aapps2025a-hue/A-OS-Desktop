@@ -157,11 +157,14 @@ async function main() {
     localStorage.setItem('aos-password', 'AosShowcase!');
     localStorage.setItem('aos-username', 'A-OS');
     localStorage.setItem('aos-wallpaper', 'Aqua A (Default).png');
+    localStorage.setItem('aos-show-center-logo', 'true');
     localStorage.setItem('aos-show-system-status-bar', 'true');
     localStorage.setItem('aos-taskbar-layout', 'floating-unified');
     localStorage.setItem('aos-taskbar-size', '72');
     localStorage.setItem('aos-pointer-text-enabled', 'false');
     localStorage.setItem('aos-shelf-position', 'bottom');
+    localStorage.removeItem('aos-widget-safe-positions');
+    localStorage.removeItem('aos-modern-widget-layout-v2');
     sessionStorage.setItem('aos-skip-login', 'true');
     location.reload();
   })()`);
@@ -182,6 +185,7 @@ async function main() {
   }
   await waitFor("Boolean(document.querySelector('.desktop .shelf'))", "the A-OS desktop", 2000);
   await sleep(1800);
+  await waitFor("Boolean(document.querySelector('[data-aos-widget-kind=\"weather\"] .aos-modern-weather')) && Boolean(document.querySelector('[data-aos-widget-kind=\"clock\"] .aos-modern-clock'))", "the modern widgets");
   await evaluate(`(() => {
     const desktop = document.querySelector('.desktop');
     desktop.classList.add('aos-status-bar-visible');

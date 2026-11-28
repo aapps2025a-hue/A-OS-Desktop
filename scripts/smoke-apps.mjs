@@ -295,6 +295,11 @@ async function main() {
       api.addShortcutFile('Settings', icon);
       api.addBrowserPin('Settings', icon);
       const layer = document.querySelector('#aos-desktop-widgets-layer');
+      const weatherWidget = layer.querySelector('[data-aos-widget-kind="weather"]');
+      const weatherFrame = weatherWidget && weatherWidget.querySelector('iframe[title="A-OS Weather Station"]');
+      const widgetWeatherUrl = Boolean(weatherFrame && weatherFrame.src === 'https://a-os--weather.oneapp.dev/w' && weatherWidget.querySelector('.aos-modern-weather'));
+      const clockWidget = layer.querySelector('[data-aos-widget-kind="clock"]');
+      const widgetClockModern = Boolean(clockWidget && clockWidget.querySelector('.aos-modern-clock time') && clockWidget.querySelector('[data-clock-action="stopwatch"]') && clockWidget.querySelector('[data-clock-action="alarm"]'));
       layer.querySelectorAll('.aos-taskbar-smoke-widget').forEach((item) => item.remove());
       for (const name of ['Smoke one', 'Smoke two']) {
         const widget = document.createElement('div');
@@ -407,6 +412,8 @@ async function main() {
         file: JSON.parse(localStorage.getItem('aos-files') || '[]').some((file) => file.name === 'Settings.aoslink'),
         pins: JSON.parse(localStorage.getItem('aos-taskbar-browser-pins') || '[]').some((pin) => pin.label === 'Settings'),
         widgets: widgetSafe,
+        widgetWeatherUrl,
+        widgetClockModern,
         status: Boolean(document.querySelector('.status.aos-status-modern .aos-status-date')),
         handle: Boolean(document.querySelector('.aos-taskbar-resize-handle')),
         overlays: searchAbove && quickAbove && aiAbove,
@@ -431,7 +438,7 @@ async function main() {
         }
       };
     })()`);
-    const taskbarChecks = ["referenceHidden", "layout", "size", "reorder", "draggable", "controlReorder", "pointerReorder", "quickPointerReorder", "controlsDraggable", "pointerSort", "customPointer", "shortcut", "file", "pins", "widgets", "status", "handle", "overlays", "statusMenus", "statusMenuActions", "sounds"];
+    const taskbarChecks = ["referenceHidden", "layout", "size", "reorder", "draggable", "controlReorder", "pointerReorder", "quickPointerReorder", "controlsDraggable", "pointerSort", "customPointer", "shortcut", "file", "pins", "widgets", "widgetWeatherUrl", "widgetClockModern", "status", "handle", "overlays", "statusMenus", "statusMenuActions", "sounds"];
     if (taskbarChecks.some((key) => taskbarResult[key] !== true)) {
       throw new Error(`Taskbar studio regression: ${JSON.stringify(taskbarResult)}`);
     }

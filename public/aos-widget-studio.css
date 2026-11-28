@@ -1,0 +1,245 @@
+:root {
+  --aos-widget-surface: rgba(233, 246, 249, 0.94);
+  --aos-widget-text: #0d1d2a;
+  --aos-widget-muted: #587086;
+  --aos-widget-shadow: 0 18px 44px rgba(4, 40, 58, 0.22);
+}
+
+#aos-desktop-widgets-layer > [data-aos-widget-modern="true"] {
+  color: var(--aos-widget-text) !important;
+  background: var(--aos-widget-surface) !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  border-radius: 26px !important;
+  box-shadow: var(--aos-widget-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  overflow: hidden !important;
+}
+
+#aos-desktop-widgets-layer > [data-aos-widget-modern="true"] > div:first-child {
+  position: relative;
+  z-index: 3;
+}
+
+#aos-desktop-widgets-layer > [data-aos-widget-kind="weather"],
+#aos-desktop-widgets-layer > [data-aos-widget-kind="clock"] {
+  padding: 0 !important;
+}
+
+#aos-desktop-widgets-layer > [data-aos-widget-kind="weather"] {
+  width: 296px !important;
+  height: 100px !important;
+  min-width: 296px !important;
+  border-radius: 999px !important;
+  background: #eef4f7 !important;
+}
+
+#aos-desktop-widgets-layer > [data-aos-widget-kind="weather"] > div:first-child,
+#aos-desktop-widgets-layer > [data-aos-widget-kind="clock"] > div:first-child {
+  position: absolute !important;
+  top: 8px;
+  right: 10px;
+  left: auto;
+  width: auto;
+  margin: 0 !important;
+  opacity: 0;
+  transition: opacity 150ms ease !important;
+}
+
+#aos-desktop-widgets-layer > [data-aos-widget-kind="weather"]:hover > div:first-child,
+#aos-desktop-widgets-layer > [data-aos-widget-kind="weather"]:focus-within > div:first-child,
+#aos-desktop-widgets-layer > [data-aos-widget-kind="clock"]:hover > div:first-child,
+#aos-desktop-widgets-layer > [data-aos-widget-kind="clock"]:focus-within > div:first-child {
+  opacity: 1;
+}
+
+#aos-desktop-widgets-layer > [data-aos-widget-kind="weather"] > div:first-child > div:first-child,
+#aos-desktop-widgets-layer > [data-aos-widget-kind="clock"] > div:first-child > div:first-child {
+  display: none !important;
+}
+
+#aos-desktop-widgets-layer > [data-aos-widget-kind="weather"] > div:first-child > div:last-child,
+#aos-desktop-widgets-layer > [data-aos-widget-kind="clock"] > div:first-child > div:last-child {
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(238, 244, 247, 0.9);
+  box-shadow: 0 3px 12px rgba(17, 50, 77, 0.15);
+}
+
+#aos-desktop-widgets-layer > [data-aos-widget-kind="weather"] > .text-xs {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#aos-desktop-widgets-layer > [data-aos-widget-kind="weather"] > .text-xs > div {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 100% !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#aos-desktop-widgets-layer > [data-aos-widget-kind="weather"] > .text-xs > div > div:first-child {
+  display: none !important;
+}
+
+#aos-desktop-widgets-layer > [data-aos-widget-kind="weather"] > .text-xs > div > div:last-child {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 999px !important;
+  overflow: hidden !important;
+  background: #eef4f7 !important;
+}
+
+#aos-desktop-widgets-layer > [data-aos-widget-kind="weather"] iframe {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  border: 0 !important;
+  background: #eef4f7 !important;
+}
+
+.aos-modern-weather {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #eef4f7;
+  color: #17324d;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.aos-modern-weather:hover,
+.aos-modern-weather:focus-visible {
+  background: #f7fbfd;
+  outline: 3px solid rgba(39, 120, 184, 0.24);
+  outline-offset: -3px;
+}
+
+.aos-modern-weather-icon {
+  width: 60px;
+  height: 60px;
+  flex: 0 0 60px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #e2f6ff, #fff0c7);
+  font-size: 30px;
+  filter: saturate(1.2) drop-shadow(0 2px 3px rgba(25, 55, 80, 0.18));
+}
+
+.aos-modern-weather-copy {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.aos-modern-weather-copy strong,
+.aos-modern-weather-copy span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aos-modern-weather-copy strong {
+  font-size: 16px;
+  line-height: 1.15;
+  font-weight: 760;
+}
+
+.aos-modern-weather-copy span {
+  color: #587086;
+  font-size: 14px;
+  font-weight: 520;
+}
+
+#aos-desktop-widgets-layer > [data-aos-widget-kind="clock"] {
+  width: 296px !important;
+  height: 280px !important;
+  min-width: 296px !important;
+  background: rgba(233, 246, 249, 0.92) !important;
+}
+
+#aos-desktop-widgets-layer > [data-aos-widget-kind="clock"] > .text-xs {
+  display: none !important;
+}
+
+.aos-modern-clock {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 30px 24px;
+  color: var(--aos-widget-text);
+  cursor: grab;
+}
+
+.aos-modern-clock:active {
+  cursor: grabbing;
+}
+
+.aos-modern-clock time {
+  display: block;
+  font-size: 72px;
+  line-height: 0.98;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.aos-modern-clock .aos-modern-clock-date {
+  margin-top: 9px;
+  color: var(--aos-widget-muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.aos-modern-clock-actions {
+  display: grid;
+  gap: 3px;
+  margin-top: auto;
+}
+
+.aos-modern-clock-actions button {
+  width: 100%;
+  min-height: 42px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--aos-widget-text);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 560;
+  text-align: left;
+  cursor: pointer;
+}
+
+.aos-modern-clock-actions button:hover,
+.aos-modern-clock-actions button:focus-visible {
+  background: rgba(255, 255, 255, 0.62);
+  outline: none;
+}
+
+@media (max-width: 720px) {
+  #aos-desktop-widgets-layer > [data-aos-widget-kind="weather"],
+  #aos-desktop-widgets-layer > [data-aos-widget-kind="clock"] {
+    transform-origin: top right;
+    scale: 0.86;
+  }
+}
