@@ -297,9 +297,31 @@ async function main() {
       const layer = document.querySelector('#aos-desktop-widgets-layer');
       const weatherWidget = layer.querySelector('[data-aos-widget-kind="weather"]');
       const weatherFrame = weatherWidget && weatherWidget.querySelector('iframe[title="A-OS Weather Station"]');
-      const widgetWeatherUrl = Boolean(weatherFrame && weatherFrame.src === 'https://a-os--weather.oneapp.dev/w' && weatherWidget.querySelector('.aos-modern-weather'));
+      const weatherFrameRect = weatherFrame && weatherFrame.getBoundingClientRect();
+      const weatherFrameStyle = weatherFrame && getComputedStyle(weatherFrame);
+      const widgetWeatherUrl = Boolean(weatherFrame && weatherFrame.src === 'https://a-os--weather.oneapp.dev/w' && weatherWidget.querySelector('.aos-modern-weather') && weatherFrameRect.width > 200 && weatherFrameRect.height > 70 && weatherFrameStyle.display !== 'none' && weatherFrameStyle.visibility !== 'hidden' && Number(weatherFrameStyle.opacity) > 0);
       const clockWidget = layer.querySelector('[data-aos-widget-kind="clock"]');
       const widgetClockModern = Boolean(clockWidget && clockWidget.querySelector('.aos-modern-clock time') && clockWidget.querySelector('[data-clock-action="stopwatch"]') && clockWidget.querySelector('[data-clock-action="alarm"]'));
+      const widgetControls = Boolean(weatherWidget && clockWidget && [weatherWidget, clockWidget].every((widget) => widget.querySelector(':scope > [data-aos-widget-move]') && widget.querySelector(':scope > [data-aos-widget-resize]')));
+      const moveHandle = clockWidget.querySelector(':scope > [data-aos-widget-move]');
+      const moveRecordBefore = JSON.parse(localStorage.getItem('aos-desktop-widgets') || '[]').find((widget) => widget.id === clockWidget.dataset.aosWidgetId);
+      const moveStart = moveHandle.getBoundingClientRect();
+      moveHandle.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true,cancelable:true,button:0,buttons:1,pointerId:74,pointerType:'mouse',isPrimary:true,clientX:moveStart.left+moveStart.width/2,clientY:moveStart.top+moveStart.height/2}));
+      window.dispatchEvent(new PointerEvent('pointermove', {bubbles:true,cancelable:true,button:-1,buttons:1,pointerId:74,pointerType:'mouse',isPrimary:true,clientX:moveStart.left+moveStart.width/2-28,clientY:moveStart.top+moveStart.height/2+16}));
+      window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true,cancelable:true,button:0,buttons:0,pointerId:74,pointerType:'mouse',isPrimary:true,clientX:moveStart.left+moveStart.width/2-28,clientY:moveStart.top+moveStart.height/2+16}));
+      await new Promise((resolve) => setTimeout(resolve, 120));
+      const moveRecordAfter = JSON.parse(localStorage.getItem('aos-desktop-widgets') || '[]').find((widget) => widget.id === clockWidget.dataset.aosWidgetId);
+      const widgetMove = Boolean(moveRecordBefore && moveRecordAfter && Math.abs(moveRecordAfter.x - moveRecordBefore.x) >= 20 && Math.abs(moveRecordAfter.y - moveRecordBefore.y) >= 10);
+      const resizeHandle = clockWidget.querySelector(':scope > [data-aos-widget-resize]');
+      const resizeBefore = clockWidget.getBoundingClientRect();
+      const resizeStart = resizeHandle.getBoundingClientRect();
+      resizeHandle.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true,cancelable:true,button:0,buttons:1,pointerId:73,pointerType:'mouse',isPrimary:true,clientX:resizeStart.left+resizeStart.width/2,clientY:resizeStart.top+resizeStart.height/2}));
+      window.dispatchEvent(new PointerEvent('pointermove', {bubbles:true,cancelable:true,button:-1,buttons:1,pointerId:73,pointerType:'mouse',isPrimary:true,clientX:resizeStart.left+resizeStart.width/2-34,clientY:resizeStart.top+resizeStart.height/2+24}));
+      window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true,cancelable:true,button:0,buttons:0,pointerId:73,pointerType:'mouse',isPrimary:true,clientX:resizeStart.left+resizeStart.width/2-34,clientY:resizeStart.top+resizeStart.height/2+24}));
+      await new Promise((resolve) => setTimeout(resolve, 120));
+      const resizeAfter = clockWidget.getBoundingClientRect();
+      const resizedClockRecord = JSON.parse(localStorage.getItem('aos-desktop-widgets') || '[]').find((widget) => widget.id === clockWidget.dataset.aosWidgetId);
+      const widgetResize = Boolean(resizeAfter.width <= resizeBefore.width - 30 && resizeAfter.height >= resizeBefore.height + 20 && resizedClockRecord && Math.abs(resizedClockRecord.width - resizeAfter.width) < 2 && Math.abs(resizedClockRecord.height - resizeAfter.height) < 2);
       layer.querySelectorAll('.aos-taskbar-smoke-widget').forEach((item) => item.remove());
       for (const name of ['Smoke one', 'Smoke two']) {
         const widget = document.createElement('div');
@@ -414,6 +436,9 @@ async function main() {
         widgets: widgetSafe,
         widgetWeatherUrl,
         widgetClockModern,
+        widgetControls,
+        widgetMove,
+        widgetResize,
         status: Boolean(document.querySelector('.status.aos-status-modern .aos-status-date')),
         handle: Boolean(document.querySelector('.aos-taskbar-resize-handle')),
         overlays: searchAbove && quickAbove && aiAbove,
@@ -438,7 +463,7 @@ async function main() {
         }
       };
     })()`);
-    const taskbarChecks = ["referenceHidden", "layout", "size", "reorder", "draggable", "controlReorder", "pointerReorder", "quickPointerReorder", "controlsDraggable", "pointerSort", "customPointer", "shortcut", "file", "pins", "widgets", "widgetWeatherUrl", "widgetClockModern", "status", "handle", "overlays", "statusMenus", "statusMenuActions", "sounds"];
+    const taskbarChecks = ["referenceHidden", "layout", "size", "reorder", "draggable", "controlReorder", "pointerReorder", "quickPointerReorder", "controlsDraggable", "pointerSort", "customPointer", "shortcut", "file", "pins", "widgets", "widgetWeatherUrl", "widgetClockModern", "widgetControls", "widgetMove", "widgetResize", "status", "handle", "overlays", "statusMenus", "statusMenuActions", "sounds"];
     if (taskbarChecks.some((key) => taskbarResult[key] !== true)) {
       throw new Error(`Taskbar studio regression: ${JSON.stringify(taskbarResult)}`);
     }

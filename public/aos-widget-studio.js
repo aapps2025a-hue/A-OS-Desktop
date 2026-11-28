@@ -9,6 +9,7 @@
   var MIGRATION_KEY = "aos-modern-widget-layout-v2";
   var scanTimer = 0;
   var clockTimer = 0;
+  var activeInteraction = null;
 
   function safeGet(key) {
     try { return localStorage.getItem(key); } catch (_) { return null; }
@@ -20,6 +21,184 @@
 
   function safeRemove(key) {
     try { localStorage.removeItem(key); } catch (_) {}
+  }
+
+  function readWidgets() {
+    try {
+      var widgets = JSON.parse(safeGet(WIDGETS_KEY) || "[]");
+      return Array.isArray(widgets) ? widgets : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function widgetTitle(widget) {
+    var labels = Array.from(widget.querySelectorAll("span.truncate"));
+    return labels.map(function (label) { return (label.textContent || "").trim(); }).find(Boolean) || "";
+  }
+
+  function widgetRecord(widget, widgets) {
+    if (widget.dataset.aosWidgetId) {
+      var assigned = widgets.find(function (item) { return item.id === widget.dataset.aosWidgetId; });
+      if (assigned) return assigned;
+    }
+    var layer = widget.parentElement;
+    var children = layer ? Array.from(layer.children).filter(function (item) {
+      return item instanceof HTMLElement && !item.classList.contains("aos-widget-control");
+    }) : [];
+    var indexed = widgets[children.indexOf(widget)];
+    var title = widgetTitle(widget);
+    var record = indexed && (!title || indexed.title === title) ? indexed : widgets.find(function (item) {
+      return item.title === title && !children.some(function (child) {
+        return child !== widget && child.dataset.aosWidgetId === item.id;
+      });
+    });
+    if (record) widget.dataset.aosWidgetId = record.id;
+    return record || null;
+  }
+
+  function persistGeometry(widget, geometry) {
+    var widgets = readWidgets();
+    var record = widgetRecord(widget, widgets);
+    if (!record) return false;
+    var next = widgets.map(function (item) {
+      return item.id === record.id ? Object.assign({}, item, geometry) : item;
+    });
+    safeSet(WIDGETS_KEY, JSON.stringify(next));
+    safeRemove("aos-widget-safe-positions");
+    window.dispatchEvent(new Event("aos-widgets-changed"));
+    return true;
+  }
+
+  function widgetLimits(widget) {
+    var kind = widget.dataset.aosWidgetKind || "custom";
+    if (kind === "weather") return {width: 220, height: 82};
+    if (kind === "clock") return {width: 220, height: 210};
+    return {width: 170, height: 90};
+  }
+
+  function finishInteraction(event) {
+    if (!activeInteraction) return;
+    var interaction = activeInteraction;
+    activeInteraction = null;
+    window.removeEventListener("pointermove", updateInteraction, true);
+    window.removeEventListener("pointerup", finishInteraction, true);
+    window.removeEventListener("pointercancel", finishInteraction, true);
+    interaction.widget.classList.remove("aos-widget-interacting");
+    interaction.layer.dataset.aosWidgetDragging = "false";
+    try { interaction.handle.releasePointerCapture(event.pointerId); } catch (_) {}
+    persistGeometry(interaction.widget, {
+      x: Math.round(parseFloat(interaction.widget.style.left) || 0),
+      y: Math.round(parseFloat(interaction.widget.style.top) || 0),
+      width: Math.round(interaction.widget.getBoundingClientRect().width),
+      height: Math.round(interaction.widget.getBoundingClientRect().height)
+    });
+    refreshCollisionLayout();
+  }
+
+  function updateInteraction(event) {
+    if (!activeInteraction || event.pointerId !== activeInteraction.pointerId) return;
+    var state = activeInteraction;
+    var dx = event.clientX - state.startX;
+    var dy = event.clientY - state.startY;
+    if (state.mode === "move") {
+      var maximumX = Math.max(8, state.layerWidth - state.width - 8);
+      var maximumY = Math.max(8, state.layerHeight - state.height - 8);
+      state.widget.style.left = Math.round(Math.max(8, Math.min(maximumX, state.left + dx))) + "px";
+      state.widget.style.top = Math.round(Math.max(8, Math.min(maximumY, state.top + dy))) + "px";
+    } else {
+      var limits = widgetLimits(state.widget);
+      var maximumWidth = Math.max(limits.width, state.layerWidth - state.left - 8);
+      var maximumHeight = Math.max(limits.height, state.layerHeight - state.top - 8);
+      state.widget.style.width = Math.round(Math.max(limits.width, Math.min(maximumWidth, state.width + dx))) + "px";
+      state.widget.style.height = Math.round(Math.max(limits.height, Math.min(maximumHeight, state.height + dy))) + "px";
+    }
+    event.preventDefault();
+  }
+
+  function startInteraction(event, widget, mode, handle) {
+    if (event.button !== 0 || activeInteraction) return;
+    var layer = widget.parentElement;
+    if (!layer) return;
+    var widgetRect = widget.getBoundingClientRect();
+    var layerRect = layer.getBoundingClientRect();
+    activeInteraction = {
+      mode: mode,
+      widget: widget,
+      layer: layer,
+      handle: handle,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      left: parseFloat(widget.style.left) || widgetRect.left - layerRect.left,
+      top: parseFloat(widget.style.top) || widgetRect.top - layerRect.top,
+      width: widgetRect.width,
+      height: widgetRect.height,
+      layerWidth: layerRect.width,
+      layerHeight: layerRect.height
+    };
+    layer.dataset.aosWidgetDragging = "true";
+    widget.classList.add("aos-widget-interacting");
+    try { handle.setPointerCapture(event.pointerId); } catch (_) {}
+    window.addEventListener("pointermove", updateInteraction, true);
+    window.addEventListener("pointerup", finishInteraction, true);
+    window.addEventListener("pointercancel", finishInteraction, true);
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  function nudgeWidget(event, widget, mode) {
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+    var step = event.shiftKey ? 2 : 12;
+    var dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
+    var dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
+    var layer = widget.parentElement;
+    if (!layer) return;
+    var limits = widgetLimits(widget);
+    var left = parseFloat(widget.style.left) || 0;
+    var top = parseFloat(widget.style.top) || 0;
+    var width = widget.getBoundingClientRect().width;
+    var height = widget.getBoundingClientRect().height;
+    if (mode === "move") {
+      left = Math.max(8, Math.min(layer.clientWidth - width - 8, left + dx));
+      top = Math.max(8, Math.min(layer.clientHeight - height - 8, top + dy));
+      widget.style.left = Math.round(left) + "px";
+      widget.style.top = Math.round(top) + "px";
+    } else {
+      width = Math.max(limits.width, Math.min(layer.clientWidth - left - 8, width + dx));
+      height = Math.max(limits.height, Math.min(layer.clientHeight - top - 8, height + dy));
+      widget.style.width = Math.round(width) + "px";
+      widget.style.height = Math.round(height) + "px";
+    }
+    persistGeometry(widget, {x: Math.round(left), y: Math.round(top), width: Math.round(width), height: Math.round(height)});
+    refreshCollisionLayout();
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  function addInteractionControls(widget) {
+    if (widget.querySelector(":scope > [data-aos-widget-move]")) return;
+    var move = document.createElement("button");
+    move.type = "button";
+    move.className = "aos-widget-control aos-widget-move";
+    move.dataset.aosWidgetMove = "true";
+    move.setAttribute("aria-label", "Move widget");
+    move.title = "Drag to move widget";
+    move.innerHTML = '<span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+
+    var resize = document.createElement("button");
+    resize.type = "button";
+    resize.className = "aos-widget-control aos-widget-resize";
+    resize.dataset.aosWidgetResize = "true";
+    resize.setAttribute("aria-label", "Resize widget");
+    resize.title = "Drag to resize widget";
+
+    move.addEventListener("pointerdown", function (event) { startInteraction(event, widget, "move", move); });
+    resize.addEventListener("pointerdown", function (event) { startInteraction(event, widget, "resize", resize); });
+    move.addEventListener("keydown", function (event) { nudgeWidget(event, widget, "move"); });
+    resize.addEventListener("keydown", function (event) { nudgeWidget(event, widget, "resize"); });
+    widget.appendChild(move);
+    widget.appendChild(resize);
   }
 
   function refreshCollisionLayout() {
@@ -102,8 +281,7 @@
   }
 
   function widgetKind(widget) {
-    var labels = Array.from(widget.querySelectorAll("span.truncate"));
-    var title = labels.map(function (label) { return (label.textContent || "").trim(); }).find(Boolean) || "";
+    var title = widgetTitle(widget);
     if (/weather station/i.test(title)) return "weather";
     if (/digital clock/i.test(title)) return "clock";
     if (/system monitor/i.test(title)) return "system";
@@ -163,8 +341,9 @@
       var frame = widget.querySelector('iframe[title="A-OS Weather Station"]');
       if (frame) {
         if (frame.src !== WEATHER_WIDGET_URL) frame.src = WEATHER_WIDGET_URL;
-        frame.allow = "geolocation";
+        frame.allow = "geolocation *";
         frame.dataset.aosWeatherUrl = WEATHER_WIDGET_URL;
+        frame.addEventListener("load", function () { widget.dataset.aosWeatherEmbed = "loaded"; }, {once: true});
       }
       if (!widget.querySelector(".aos-modern-weather")) widget.appendChild(weatherMarkup());
     }
@@ -173,6 +352,9 @@
       widget.appendChild(clockMarkup());
       updateClocks();
     }
+
+    widgetRecord(widget, readWidgets());
+    addInteractionControls(widget);
   }
 
   function migrateDefaultWidgets(layer) {
