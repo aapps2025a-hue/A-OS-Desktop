@@ -305,6 +305,30 @@ async function main() {
       const widgetWeatherUrl = Boolean(weatherFrame && weatherFrame.src === 'https://a-os--weather.oneapp.dev/w' && weatherWidget.querySelector('.aos-modern-weather') && weatherFrameRect.width > 200 && weatherFrameRect.height > 70 && weatherFrameStyle.display !== 'none' && weatherFrameStyle.visibility !== 'hidden' && Number(weatherFrameStyle.opacity) > 0);
       const clockWidget = layer.querySelector('[data-aos-widget-kind="clock"]');
       const widgetClockModern = Boolean(clockWidget && clockWidget.querySelector('.aos-modern-clock time') && clockWidget.querySelector('[data-clock-action="stopwatch"]') && clockWidget.querySelector('[data-clock-action="alarm"]'));
+      localStorage.removeItem('aos-clock-stopwatch');
+      localStorage.removeItem('aos-clock-alarms');
+      clockWidget.querySelector('[data-clock-action="stopwatch"]').click();
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      let clockPanel = clockWidget.querySelector('.aos-clock-panel[data-mode="stopwatch"]:not([hidden])');
+      clockPanel.querySelector('[data-clock-command="stopwatch-toggle"]').click();
+      await new Promise((resolve) => setTimeout(resolve, 260));
+      clockPanel.querySelector('[data-clock-command="stopwatch-toggle"]').click();
+      const stopwatchState = JSON.parse(localStorage.getItem('aos-clock-stopwatch') || '{}');
+      const stopwatchFunctional = Number(stopwatchState.elapsed) >= 150 && stopwatchState.running === false && clockPanel.querySelector('[data-stopwatch-time]').textContent !== '00:00.0';
+      clockPanel.querySelector('[data-clock-command="stopwatch-reset"]').click();
+      clockPanel.querySelector('[data-clock-command="close"]').click();
+      clockWidget.querySelector('[data-clock-action="alarm"]').click();
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      clockPanel = clockWidget.querySelector('.aos-clock-panel[data-mode="alarm"]:not([hidden])');
+      const alarmTime = new Date(Date.now() + 5 * 60 * 1000);
+      const alarmValue = String(alarmTime.getHours()).padStart(2, '0') + ':' + String(alarmTime.getMinutes()).padStart(2, '0');
+      clockPanel.querySelector('input[type="time"]').value = alarmValue;
+      clockPanel.querySelector('[data-clock-command="alarm-save"]').click();
+      const alarmState = JSON.parse(localStorage.getItem('aos-clock-alarms') || '[]');
+      const alarmFunctional = alarmState.some((alarm) => alarm.time === alarmValue && alarm.enabled === true) && Boolean(clockPanel.querySelector('[data-alarm-id]'));
+      clockPanel.querySelector('[data-clock-command="alarm-remove"]').click();
+      clockPanel.querySelector('[data-clock-command="close"]').click();
+      const widgetClockFunctional = stopwatchFunctional && alarmFunctional;
       const widgetControls = Boolean(weatherWidget && clockWidget && [weatherWidget, clockWidget].every((widget) => widget.querySelector(':scope > [data-aos-widget-move]') && widget.querySelector(':scope > [data-aos-widget-resize]')));
       const moveHandle = clockWidget.querySelector(':scope > [data-aos-widget-move]');
       const moveRecordBefore = JSON.parse(localStorage.getItem('aos-desktop-widgets') || '[]').find((widget) => widget.id === clockWidget.dataset.aosWidgetId);
@@ -338,7 +362,7 @@ async function main() {
       api.resolveWidgets();
       await new Promise((resolve) => setTimeout(resolve, 260));
       const widgets = [...layer.querySelectorAll('.aos-taskbar-smoke-widget')].map((item) => item.getBoundingClientRect());
-      const reservedElements = [...document.querySelectorAll('.desktop-files > button, .desk-shortcut, .wallmark img, .shelf')];
+      const reservedElements = [...document.querySelectorAll('.desktop-files > button, .desk-shortcut, .wallmark img, .aos-widget-launcher, .shelf')];
       const reserved = reservedElements.map((item) => item.getBoundingClientRect());
       const overlap = (a, b) => a.left < b.right + 1 && a.right + 1 > b.left && a.top < b.bottom + 1 && a.bottom + 1 > b.top;
       const widgetSafe = widgets.length === 2 && !overlap(widgets[0], widgets[1]) && widgets.every((widget) => reserved.every((item) => !overlap(widget, item)));
@@ -397,6 +421,14 @@ async function main() {
       const quickPanel = document.querySelector('.quick');
       const quickAbove = isAbove(quickPanel, status) && quickPanel.dataset.aosTaskbarAnchor === 'control:status';
       const quickDetail = overlaySnapshot(quickPanel, status, quickAbove);
+      const statusNetwork = status.querySelector('.aos-network-signal');
+      const quickNetwork = quickPanel.querySelector('.aos-network-signal');
+      const validNetworkSignal = (signal) => Boolean(signal && signal.children.length === 4 && ['true', 'false'].includes(signal.dataset.online) && /^[0-4]$/.test(signal.dataset.level || '') && signal.getAttribute('aria-label'));
+      const validNetworkSignals = validNetworkSignal(statusNetwork) && validNetworkSignal(quickNetwork);
+      window.dispatchEvent(new Event('offline'));
+      const offlineNetworkSignal = [statusNetwork, quickNetwork].every((signal) => signal.dataset.online === 'false' && signal.dataset.level === '0' && signal.getAttribute('aria-label') === 'No internet connection') && getComputedStyle(statusNetwork, '::before').content !== 'none';
+      window.dispatchEvent(new Event('online'));
+      const networkSignal = validNetworkSignals && offlineNetworkSignal;
       const quickTiles = [...quickPanel.querySelectorAll('.quick-tiles > button')];
       const quickSource = quickTiles[quickTiles.length - 1];
       const quickTarget = quickTiles[0];
@@ -421,6 +453,16 @@ async function main() {
       const aiAbove = isAbove(aiPanel, ai) && aiPanel.dataset.aosTaskbarAnchor === 'control:ai';
       const aiDetail = overlaySnapshot(aiPanel, ai, aiAbove);
       if (aiPanel) aiPanel.querySelector(':scope > button').click();
+      const widgetLauncher = document.querySelector('.desktop > .aos-widget-launcher');
+      widgetLauncher.click();
+      await new Promise((resolve) => setTimeout(resolve, 180));
+      const widgetHubHeading = [...document.querySelectorAll('h1,h2,h3')].find((heading) => heading.textContent.trim() === 'Desktop Widgets Hub');
+      const widgetHub = Boolean(widgetLauncher && widgetLauncher.getAttribute('aria-label') === 'Add widgets' && widgetHubHeading);
+      if (widgetHubHeading) {
+        const hub = widgetHubHeading.closest('section, [role="dialog"], .fixed') || widgetHubHeading.parentElement;
+        const closeHub = [...hub.querySelectorAll('button')].find((button) => /close|done/i.test((button.getAttribute('aria-label') || '') + ' ' + button.textContent));
+        if (closeHub) closeHub.click();
+      }
       return {
         referenceHidden: !document.querySelector('.aos-taskbar-reference'),
         defaultLayout,
@@ -440,10 +482,19 @@ async function main() {
         widgets: widgetSafe,
         widgetWeatherUrl,
         widgetClockModern,
+        widgetClockFunctional,
+        widgetLauncher: Boolean(widgetLauncher),
+        widgetHub,
         widgetControls,
         widgetMove,
         widgetResize,
         status: Boolean(document.querySelector('.status.aos-status-modern .aos-status-date')),
+        networkSignal,
+        networkDetail: networkSignal ? null : {
+          status: statusNetwork ? statusNetwork.outerHTML : null,
+          quick: quickNetwork ? quickNetwork.outerHTML : null,
+          quickWifiCount: quickPanel.querySelectorAll('.wifi-icon').length
+        },
         handle: Boolean(document.querySelector('.aos-taskbar-resize-handle')),
         overlays: searchAbove && quickAbove && aiAbove,
         overlayDetail: {
@@ -467,7 +518,7 @@ async function main() {
         }
       };
     })()`);
-    const taskbarChecks = ["referenceHidden", "defaultLayout", "layout", "size", "reorder", "draggable", "controlReorder", "pointerReorder", "quickPointerReorder", "controlsDraggable", "pointerSort", "customPointer", "shortcut", "file", "pins", "widgets", "widgetWeatherUrl", "widgetClockModern", "widgetControls", "widgetMove", "widgetResize", "status", "handle", "overlays", "statusMenus", "statusMenuActions", "sounds"];
+    const taskbarChecks = ["referenceHidden", "defaultLayout", "layout", "size", "reorder", "draggable", "controlReorder", "pointerReorder", "quickPointerReorder", "controlsDraggable", "pointerSort", "customPointer", "shortcut", "file", "pins", "widgets", "widgetWeatherUrl", "widgetClockModern", "widgetClockFunctional", "widgetLauncher", "widgetHub", "widgetControls", "widgetMove", "widgetResize", "status", "networkSignal", "handle", "overlays", "statusMenus", "statusMenuActions", "sounds"];
     if (taskbarChecks.some((key) => taskbarResult[key] !== true)) {
       throw new Error(`Taskbar studio regression: ${JSON.stringify(taskbarResult)}`);
     }

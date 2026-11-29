@@ -164,6 +164,57 @@
   box-shadow: 0 7px 20px #0005, inset 0 1px #ffffff24;
 }
 
+.aos-network-signal {
+  position: relative;
+  display: inline-flex;
+  align-items: end;
+  gap: 2px;
+  width: 20px;
+  height: 16px;
+  flex: 0 0 20px;
+  color: currentColor;
+  pointer-events: none;
+}
+
+.aos-network-signal > i {
+  display: block;
+  width: 3px;
+  border-radius: 2px 2px 1px 1px;
+  background: currentColor;
+  opacity: .2;
+  transition: height 160ms ease, opacity 160ms ease;
+}
+
+.aos-network-signal > i:nth-child(1) { height: 4px; }
+.aos-network-signal > i:nth-child(2) { height: 7px; }
+.aos-network-signal > i:nth-child(3) { height: 11px; }
+.aos-network-signal > i:nth-child(4) { height: 15px; }
+.aos-network-signal[data-level="1"] > i:nth-child(-n+1),
+.aos-network-signal[data-level="2"] > i:nth-child(-n+2),
+.aos-network-signal[data-level="3"] > i:nth-child(-n+3),
+.aos-network-signal[data-level="4"] > i:nth-child(-n+4) { opacity: 1; }
+
+.aos-network-signal[data-online="false"] > i {
+  height: 3px;
+  opacity: .2;
+}
+
+.aos-network-signal[data-online="false"]::before,
+.aos-network-signal[data-online="false"]::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 7px;
+  width: 19px;
+  height: 2px;
+  border-radius: 2px;
+  background: #e14d58;
+  box-shadow: 0 0 0 1px #fff8;
+  transform: rotate(45deg);
+}
+
+.aos-network-signal[data-online="false"]::after { transform: rotate(-45deg); }
+
 .aos-status-date {
   display: grid;
   min-width: 45px;

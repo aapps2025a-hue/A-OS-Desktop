@@ -7,8 +7,12 @@
   var WEATHER_WIDGET_URL = "https://a-os--weather.oneapp.dev/w";
   var WIDGETS_KEY = "aos-desktop-widgets";
   var MIGRATION_KEY = "aos-modern-widget-layout-v2";
+  var ALARMS_KEY = "aos-clock-alarms";
+  var STOPWATCH_KEY = "aos-clock-stopwatch";
   var scanTimer = 0;
   var clockTimer = 0;
+  var stopwatchTimer = 0;
+  var alarmTimer = 0;
   var activeInteraction = null;
 
   function safeGet(key) {
@@ -21,6 +25,215 @@
 
   function safeRemove(key) {
     try { localStorage.removeItem(key); } catch (_) {}
+  }
+
+  function notify(message) {
+    window.dispatchEvent(new CustomEvent("aos-show-toast", {detail: {text: message}}));
+  }
+
+  function readStopwatch() {
+    try {
+      var state = JSON.parse(safeGet(STOPWATCH_KEY) || "null");
+      if (state && Number.isFinite(Number(state.elapsed))) {
+        return {
+          elapsed: Math.max(0, Number(state.elapsed)),
+          startedAt: Math.max(0, Number(state.startedAt) || 0),
+          running: Boolean(state.running)
+        };
+      }
+    } catch (_) {}
+    return {elapsed: 0, startedAt: 0, running: false};
+  }
+
+  function writeStopwatch(state) {
+    safeSet(STOPWATCH_KEY, JSON.stringify(state));
+    updateStopwatchDisplays();
+  }
+
+  function stopwatchElapsed(state) {
+    return state.elapsed + (state.running ? Math.max(0, Date.now() - state.startedAt) : 0);
+  }
+
+  function formatStopwatch(milliseconds) {
+    var totalTenths = Math.floor(Math.max(0, milliseconds) / 100);
+    var hours = Math.floor(totalTenths / 36000);
+    var minutes = Math.floor(totalTenths / 600) % 60;
+    var seconds = Math.floor(totalTenths / 10) % 60;
+    var tenths = totalTenths % 10;
+    return (hours ? String(hours).padStart(2, "0") + ":" : "") + String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0") + "." + tenths;
+  }
+
+  function updateStopwatchDisplays() {
+    var state = readStopwatch();
+    var value = formatStopwatch(stopwatchElapsed(state));
+    document.querySelectorAll("[data-stopwatch-time]").forEach(function (display) {
+      display.textContent = value;
+    });
+    document.querySelectorAll('[data-clock-command="stopwatch-toggle"]').forEach(function (button) {
+      button.textContent = state.running ? "Pause" : (state.elapsed ? "Resume" : "Start");
+    });
+  }
+
+  function readAlarms() {
+    try {
+      var alarms = JSON.parse(safeGet(ALARMS_KEY) || "[]");
+      return Array.isArray(alarms) ? alarms.filter(function (alarm) {
+        return alarm && /^\d{2}:\d{2}$/.test(alarm.time || "");
+      }) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function writeAlarms(alarms) {
+    safeSet(ALARMS_KEY, JSON.stringify(alarms));
+    document.querySelectorAll('.aos-clock-panel[data-mode="alarm"]').forEach(renderAlarmPanel);
+  }
+
+  function alarmDateKey(date) {
+    return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+  }
+
+  function playAlarmSound() {
+    try {
+      var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      var context = new AudioContextClass();
+      [0, .24, .48].forEach(function (offset) {
+        var oscillator = context.createOscillator();
+        var gain = context.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(740, context.currentTime + offset);
+        oscillator.frequency.exponentialRampToValueAtTime(988, context.currentTime + offset + .12);
+        gain.gain.setValueAtTime(.0001, context.currentTime + offset);
+        gain.gain.exponentialRampToValueAtTime(.18, context.currentTime + offset + .025);
+        gain.gain.exponentialRampToValueAtTime(.0001, context.currentTime + offset + .2);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(context.currentTime + offset);
+        oscillator.stop(context.currentTime + offset + .22);
+      });
+      window.setTimeout(function () { context.close().catch(function () {}); }, 1200);
+    } catch (_) {}
+  }
+
+  function showAlarm(time) {
+    document.querySelectorAll(".aos-alarm-ringing").forEach(function (item) { item.remove(); });
+    var alert = document.createElement("section");
+    alert.className = "aos-alarm-ringing";
+    alert.setAttribute("role", "alertdialog");
+    alert.setAttribute("aria-label", "Alarm for " + time);
+    alert.innerHTML = '<span class="aos-alarm-ring-icon" aria-hidden="true"></span><span><small>ALARM</small><strong>' + time + '</strong></span><button type="button">Dismiss</button>';
+    alert.querySelector("button").addEventListener("click", function () { alert.remove(); });
+    document.body.appendChild(alert);
+    notify("Alarm: " + time);
+    playAlarmSound();
+    window.setTimeout(function () { if (alert.isConnected) alert.remove(); }, 30000);
+  }
+
+  function checkAlarms() {
+    var now = new Date();
+    var currentTime = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+    var today = alarmDateKey(now);
+    var alarms = readAlarms();
+    var changed = false;
+    alarms.forEach(function (alarm) {
+      if (alarm.enabled !== false && alarm.time === currentTime && alarm.lastFired !== today) {
+        alarm.lastFired = today;
+        changed = true;
+        showAlarm(alarm.time);
+      }
+    });
+    if (changed) writeAlarms(alarms);
+  }
+
+  function renderAlarmPanel(panel) {
+    if (!panel) return;
+    var list = panel.querySelector("[data-alarm-list]");
+    if (!list) return;
+    var alarms = readAlarms();
+    if (!alarms.length) {
+      list.innerHTML = '<p class="aos-clock-empty">No alarms yet</p>';
+      return;
+    }
+    list.innerHTML = alarms.map(function (alarm) {
+      return '<div class="aos-clock-alarm-row" data-alarm-id="' + alarm.id + '"><button type="button" data-clock-command="alarm-toggle" aria-label="' + (alarm.enabled === false ? "Enable" : "Disable") + ' alarm"><i class="' + (alarm.enabled === false ? "" : "on") + '"></i></button><strong>' + alarm.time + '</strong><button type="button" data-clock-command="alarm-remove" aria-label="Remove alarm">Remove</button></div>';
+    }).join("");
+  }
+
+  function renderClockPanel(clock, mode) {
+    var panel = clock.querySelector(".aos-clock-panel");
+    if (!panel) return;
+    panel.hidden = false;
+    panel.dataset.mode = mode;
+    if (mode === "stopwatch") {
+      panel.innerHTML = [
+        '<header><strong>Stopwatch</strong><button type="button" data-clock-command="close" aria-label="Close stopwatch">Close</button></header>',
+        '<output class="aos-stopwatch-time" data-stopwatch-time>00:00.0</output>',
+        '<div class="aos-clock-panel-actions">',
+        '  <button type="button" class="primary" data-clock-command="stopwatch-toggle">Start</button>',
+        '  <button type="button" data-clock-command="stopwatch-reset">Reset</button>',
+        '</div>'
+      ].join("");
+      updateStopwatchDisplays();
+      return;
+    }
+    panel.innerHTML = [
+      '<header><strong>Alarms</strong><button type="button" data-clock-command="close" aria-label="Close alarms">Close</button></header>',
+      '<form class="aos-clock-alarm-form">',
+      '  <input type="time" required aria-label="Alarm time">',
+      '  <button type="submit" class="primary" data-clock-command="alarm-save">Add</button>',
+      '</form>',
+      '<div class="aos-clock-alarm-list" data-alarm-list></div>'
+    ].join("");
+    renderAlarmPanel(panel);
+    window.setTimeout(function () {
+      var input = panel.querySelector('input[type="time"]');
+      if (input) input.focus();
+    }, 0);
+  }
+
+  function handleClockCommand(event, clock) {
+    var control = event.target.closest("[data-clock-command]");
+    if (!control) return false;
+    var command = control.dataset.clockCommand;
+    var panel = control.closest(".aos-clock-panel");
+    event.preventDefault();
+    event.stopPropagation();
+    if (command === "close") {
+      panel.hidden = true;
+    } else if (command === "stopwatch-toggle") {
+      var state = readStopwatch();
+      if (state.running) {
+        state.elapsed = stopwatchElapsed(state);
+        state.running = false;
+        state.startedAt = 0;
+      } else {
+        state.running = true;
+        state.startedAt = Date.now();
+      }
+      writeStopwatch(state);
+    } else if (command === "stopwatch-reset") {
+      writeStopwatch({elapsed: 0, startedAt: 0, running: false});
+    } else if (command === "alarm-save") {
+      var input = panel.querySelector('input[type="time"]');
+      if (!input || !input.value) {
+        if (input) input.focus();
+        return true;
+      }
+      var alarms = readAlarms();
+      alarms.push({id: "alarm-" + Date.now(), time: input.value, enabled: true, lastFired: ""});
+      writeAlarms(alarms);
+      notify("Alarm set for " + input.value);
+    } else if (command === "alarm-toggle" || command === "alarm-remove") {
+      var row = control.closest("[data-alarm-id]");
+      var id = row && row.dataset.alarmId;
+      var next = readAlarms();
+      if (command === "alarm-remove") next = next.filter(function (alarm) { return alarm.id !== id; });
+      else next = next.map(function (alarm) { return alarm.id === id ? Object.assign({}, alarm, {enabled: alarm.enabled === false}) : alarm; });
+      writeAlarms(next);
+    }
+    return true;
   }
 
   function readWidgets() {
@@ -288,13 +501,8 @@
     return title ? title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") : "custom";
   }
 
-  function launchClock(mode) {
-    var button = Array.from(document.querySelectorAll("button")).find(function (candidate) {
-      if (candidate.closest("#aos-desktop-widgets-layer")) return false;
-      var label = (candidate.getAttribute("aria-label") || candidate.getAttribute("title") || "").trim();
-      return /^clock$/i.test(label);
-    });
-    if (button) button.click();
+  function launchClock(clock, mode) {
+    renderClockPanel(clock, mode);
     window.dispatchEvent(new CustomEvent("aos-clock-request", {detail: {mode: mode}}));
   }
 
@@ -308,13 +516,24 @@
       '<div class="aos-modern-clock-actions">',
       '  <button type="button" data-clock-action="stopwatch">Stopwatch</button>',
       '  <button type="button" data-clock-action="alarm">Add Alarm +</button>',
-      '</div>'
+      '</div>',
+      '<div class="aos-clock-panel" hidden></div>'
     ].join("");
-    clock.querySelectorAll("[data-clock-action]").forEach(function (button) {
-      button.addEventListener("click", function (event) {
-        event.stopPropagation();
-        launchClock(button.dataset.clockAction || "clock");
-      });
+    clock.addEventListener("click", function (event) {
+      if (handleClockCommand(event, clock)) return;
+      var button = event.target.closest("[data-clock-action]");
+      if (!button) return;
+      event.stopPropagation();
+      launchClock(clock, button.dataset.clockAction || "stopwatch");
+    });
+    clock.addEventListener("submit", function (event) {
+      var button = event.submitter || clock.querySelector('[data-clock-command="alarm-save"]');
+      if (!button) return;
+      handleClockCommand({
+        target: button,
+        preventDefault: function () { event.preventDefault(); },
+        stopPropagation: function () { event.stopPropagation(); }
+      }, clock);
     });
     return clock;
   }
@@ -357,6 +576,23 @@
     addInteractionControls(widget);
   }
 
+  function ensureWidgetLaunchers() {
+    document.querySelectorAll(".desktop").forEach(function (desktop) {
+      if (desktop.querySelector(":scope > .aos-widget-launcher")) return;
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "aos-widget-launcher";
+      button.setAttribute("aria-label", "Add widgets");
+      button.title = "Add widgets";
+      button.innerHTML = '<span class="aos-widget-launcher-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></span>';
+      button.addEventListener("click", function (event) {
+        event.stopPropagation();
+        window.dispatchEvent(new CustomEvent("aos-open-widget-manager"));
+      });
+      desktop.appendChild(button);
+    });
+  }
+
   function migrateDefaultWidgets(layer) {
     if (safeGet(MIGRATION_KEY) === "done") return;
     var raw = safeGet(WIDGETS_KEY);
@@ -392,6 +628,7 @@
   }
 
   function scan() {
+    ensureWidgetLaunchers();
     var layer = document.querySelector("#aos-desktop-widgets-layer");
     if (!layer) return;
     migrateDefaultWidgets(layer);
@@ -408,7 +645,14 @@
   window.addEventListener("aos-widgets-changed", scheduleScan);
   window.addEventListener("resize", scheduleScan);
   clockTimer = window.setInterval(updateClocks, 1000);
-  window.addEventListener("beforeunload", function () { window.clearInterval(clockTimer); }, {once: true});
+  stopwatchTimer = window.setInterval(updateStopwatchDisplays, 100);
+  alarmTimer = window.setInterval(checkAlarms, 1000);
+  checkAlarms();
+  window.addEventListener("beforeunload", function () {
+    window.clearInterval(clockTimer);
+    window.clearInterval(stopwatchTimer);
+    window.clearInterval(alarmTimer);
+  }, {once: true});
   scheduleScan();
 
   window.AOS_WIDGETS = {

@@ -28,6 +28,10 @@
   var scheduled = false;
   var resolvingWidgets = false;
   var statusTimer = 0;
+  var networkProbeTimer = 0;
+  var networkMonitorReady = false;
+  var networkOnline = navigator.onLine !== false;
+  var networkLevel = 3;
   var lastOverlayAnchor = null;
   var lastOverlayAnchorTime = 0;
 
@@ -884,6 +888,102 @@
     });
   }
 
+  function networkConnection() {
+    return navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
+  }
+
+  function estimateNetworkLevel() {
+    var connection = networkConnection();
+    if (!connection) return 3;
+    var type = String(connection.effectiveType || "").toLowerCase();
+    var downlink = Number(connection.downlink || 0);
+    if (type === "slow-2g" || type === "2g") return 1;
+    if (type === "3g") return 2;
+    if (downlink >= 12) return 4;
+    if (downlink > 0 && downlink < 2) return 2;
+    return 3;
+  }
+
+  function networkDescription() {
+    if (!networkOnline) return "No internet connection";
+    var connection = networkConnection();
+    var descriptions = ["", "Weak", "Fair", "Strong", "Excellent"];
+    var description = descriptions[networkLevel] + " internet signal";
+    if (connection && Number(connection.downlink) > 0) description += ", about " + Number(connection.downlink).toFixed(1) + " Mbps";
+    return description;
+  }
+
+  function renderNetworkSignals() {
+    networkLevel = networkOnline ? estimateNetworkLevel() : 0;
+    var description = networkDescription();
+    document.querySelectorAll(".aos-network-signal").forEach(function (signal) {
+      signal.dataset.online = networkOnline ? "true" : "false";
+      signal.dataset.level = String(networkLevel);
+      signal.setAttribute("aria-label", description);
+      signal.title = description;
+    });
+  }
+
+  function decorateNetworkSignal(signal) {
+    if (!(signal instanceof HTMLElement)) return;
+    signal.classList.remove("wifi-icon");
+    signal.classList.add("aos-network-signal");
+    if (signal.dataset.aosNetworkReady !== "true") {
+      signal.dataset.aosNetworkReady = "true";
+      signal.innerHTML = "<i></i><i></i><i></i><i></i>";
+    }
+  }
+
+  function enhanceNetworkSignals() {
+    document.querySelectorAll(".status .wifi-icon, .quick .wifi-icon, .status .aos-network-signal, .quick .aos-network-signal").forEach(decorateNetworkSignal);
+    renderNetworkSignals();
+  }
+
+  async function probeNetwork() {
+    if (navigator.onLine === false) {
+      networkOnline = false;
+      renderNetworkSignals();
+      return;
+    }
+    var controller = typeof AbortController === "function" ? new AbortController() : null;
+    var timeout = window.setTimeout(function () { if (controller) controller.abort(); }, 4500);
+    var options = {mode: "no-cors", cache: "no-store"};
+    if (controller) options.signal = controller.signal;
+    try {
+      var checks = await Promise.all([
+        fetch("https://www.gstatic.com/generate_204?aos=" + Date.now(), options).then(function () { return true; }).catch(function () { return false; }),
+        fetch("https://1.1.1.1/cdn-cgi/trace?aos=" + Date.now(), options).then(function () { return true; }).catch(function () { return false; })
+      ]);
+      networkOnline = checks.some(Boolean);
+    } catch (_) {
+      networkOnline = navigator.onLine !== false;
+    } finally {
+      window.clearTimeout(timeout);
+      renderNetworkSignals();
+    }
+  }
+
+  function installNetworkMonitor() {
+    if (networkMonitorReady) return;
+    networkMonitorReady = true;
+    var connection = networkConnection();
+    window.addEventListener("online", probeNetwork);
+    window.addEventListener("offline", function () {
+      networkOnline = false;
+      renderNetworkSignals();
+    });
+    if (connection && typeof connection.addEventListener === "function") {
+      connection.addEventListener("change", function () {
+        networkLevel = estimateNetworkLevel();
+        renderNetworkSignals();
+        probeNetwork();
+      });
+    }
+    networkProbeTimer = window.setInterval(probeNetwork, 30000);
+    window.addEventListener("beforeunload", function () { window.clearInterval(networkProbeTimer); }, {once: true});
+    probeNetwork();
+  }
+
   function updateStatus(status) {
     if (!status) return;
     status.classList.add("aos-status-modern");
@@ -919,6 +1019,11 @@
         manager.addEventListener("chargingchange", renderBattery);
       }).catch(function () { battery.hidden = true; });
       else battery.hidden = true;
+    }
+    var signal = status.querySelector(".wifi-icon, .aos-network-signal");
+    if (signal) {
+      decorateNetworkSignal(signal);
+      renderNetworkSignals();
     }
   }
 
@@ -1129,7 +1234,7 @@
         if (!desktopRect.width || !desktopRect.height) return;
         var widgets = Array.from(layer.children).filter(function (item) { return item instanceof HTMLElement && item.offsetWidth && item.offsetHeight; });
         var reserved = [];
-        desktop.querySelectorAll(".desktop-files > button, .desk-shortcut, .wallmark img, .shelf").forEach(function (element) {
+        desktop.querySelectorAll(".desktop-files > button, .desk-shortcut, .wallmark img, .aos-widget-launcher, .shelf").forEach(function (element) {
           var rect = rectFromElement(element, desktopRect);
           if (rect.width && rect.height) reserved.push(rect);
         });
@@ -1202,6 +1307,8 @@
 
   function enhance() {
     applyPreferences();
+    enhanceNetworkSignals();
+    installNetworkMonitor();
     addSettingsControls();
     enhanceBrowserPins();
     enhanceQuickSettings();

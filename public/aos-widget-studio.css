@@ -186,6 +186,7 @@
 }
 
 .aos-modern-clock {
+  position: relative;
   width: 100%;
   height: 100%;
   display: flex;
@@ -240,6 +241,315 @@
 .aos-modern-clock-actions button:focus-visible {
   background: rgba(255, 255, 255, 0.62);
   outline: none;
+}
+
+.aos-clock-panel {
+  position: absolute;
+  z-index: 12;
+  inset: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 18px;
+  background: rgba(238, 248, 251, 0.98);
+  box-shadow: 0 12px 32px rgba(8, 40, 59, 0.22);
+  cursor: default;
+  overflow: auto;
+}
+
+.aos-clock-panel[hidden] {
+  display: none !important;
+}
+
+.aos-clock-panel > header,
+.aos-clock-panel-actions,
+.aos-clock-alarm-form,
+.aos-clock-alarm-row {
+  display: flex;
+  align-items: center;
+}
+
+.aos-clock-panel > header {
+  justify-content: space-between;
+  min-height: 28px;
+}
+
+.aos-clock-panel > header strong {
+  font-size: 15px;
+}
+
+.aos-clock-panel button,
+.aos-clock-panel input {
+  min-height: 34px;
+  border: 1px solid rgba(42, 79, 102, 0.16);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.78);
+  color: #17324d;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.aos-clock-panel button {
+  padding: 0 11px;
+  cursor: pointer;
+}
+
+.aos-clock-panel button:hover,
+.aos-clock-panel button:focus-visible {
+  background: #fff;
+  border-color: rgba(35, 143, 195, 0.52);
+  outline: 2px solid rgba(35, 143, 195, 0.18);
+}
+
+.aos-clock-panel button.primary {
+  border-color: #137fbd;
+  background: #168bcb;
+  color: #fff;
+}
+
+.aos-stopwatch-time {
+  margin: auto 0;
+  color: #0d1d2a;
+  font-size: clamp(30px, 17cqi, 52px);
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.aos-clock-panel-actions {
+  justify-content: center;
+  gap: 8px;
+}
+
+.aos-clock-panel-actions button {
+  min-width: 78px;
+}
+
+.aos-clock-alarm-form {
+  gap: 7px;
+}
+
+.aos-clock-alarm-form input {
+  min-width: 0;
+  flex: 1;
+  padding: 0 9px;
+}
+
+.aos-clock-alarm-list {
+  display: grid;
+  gap: 6px;
+}
+
+.aos-clock-empty {
+  margin: 16px 0;
+  color: #587086;
+  font-size: 12px;
+  text-align: center;
+}
+
+.aos-clock-alarm-row {
+  gap: 8px;
+  padding: 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.aos-clock-alarm-row > button:first-child {
+  width: 30px;
+  min-height: 28px;
+  padding: 0;
+}
+
+.aos-clock-alarm-row > button:first-child i {
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin: auto;
+  border: 2px solid #6d8395;
+  border-radius: 50%;
+}
+
+.aos-clock-alarm-row > button:first-child i.on {
+  border-color: #168bcb;
+  background: #168bcb;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.aos-clock-alarm-row strong {
+  flex: 1;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.aos-clock-alarm-row > button:last-child {
+  min-height: 28px;
+  padding: 0 7px;
+  color: #b72b43;
+  font-size: 10px;
+}
+
+.aos-widget-launcher {
+  position: absolute;
+  z-index: 35;
+  right: 18px;
+  bottom: calc(var(--aos-taskbar-size, 68px) + 28px);
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  border-radius: 15px;
+  background: rgba(238, 248, 251, 0.9);
+  color: #126b9e;
+  box-shadow: 0 10px 28px rgba(4, 40, 58, 0.25), inset 0 1px #fff;
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.aos-widget-launcher:hover,
+.aos-widget-launcher:focus-visible {
+  background: #f7fcfe;
+  box-shadow: 0 14px 34px rgba(4, 40, 58, 0.3), inset 0 1px #fff;
+  outline: 3px solid rgba(39, 145, 196, 0.25);
+  transform: translateY(-2px);
+}
+
+.desktop.shelf-top > .aos-widget-launcher,
+.desktop.shelf-left > .aos-widget-launcher {
+  bottom: 18px;
+}
+
+.desktop.shelf-right > .aos-widget-launcher {
+  right: calc(var(--aos-taskbar-size, 68px) + 28px);
+  bottom: 18px;
+}
+
+.aos-widget-launcher-icon {
+  position: relative;
+  width: 25px;
+  height: 25px;
+  display: grid;
+  grid-template-columns: repeat(2, 9px);
+  grid-template-rows: repeat(2, 9px);
+  gap: 3px;
+}
+
+.aos-widget-launcher-icon > i {
+  display: block;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+}
+
+.aos-widget-launcher-icon > b {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #168bcb;
+  box-shadow: 0 2px 5px rgba(10, 61, 91, 0.28);
+}
+
+.aos-widget-launcher-icon > b::before,
+.aos-widget-launcher-icon > b::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 2px;
+  border-radius: 1px;
+  background: #fff;
+  transform: translate(-50%, -50%);
+}
+
+.aos-widget-launcher-icon > b::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.aos-alarm-ringing {
+  position: fixed;
+  z-index: 1000000;
+  top: 22px;
+  left: 50%;
+  min-width: min(390px, calc(100vw - 28px));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 16px;
+  background: rgba(238, 248, 251, 0.97);
+  color: #0d1d2a;
+  box-shadow: 0 18px 50px rgba(3, 31, 49, 0.38);
+  transform: translateX(-50%);
+  animation: aos-alarm-in 220ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.aos-alarm-ringing > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+}
+
+.aos-alarm-ringing small {
+  color: #587086;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.aos-alarm-ringing strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.aos-alarm-ringing button {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 9px;
+  background: #168bcb;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.aos-alarm-ring-icon {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border: 3px solid #168bcb;
+  border-radius: 50% 50% 44% 44%;
+}
+
+.aos-alarm-ring-icon::before,
+.aos-alarm-ring-icon::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  width: 9px;
+  height: 5px;
+  border-radius: 5px 5px 0 0;
+  background: #168bcb;
+}
+
+.aos-alarm-ring-icon::before { left: 1px; transform: rotate(-32deg); }
+.aos-alarm-ring-icon::after { right: 1px; transform: rotate(32deg); }
+
+@keyframes aos-alarm-in {
+  from { opacity: 0; transform: translate(-50%, -10px) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
 
 .aos-widget-control {
