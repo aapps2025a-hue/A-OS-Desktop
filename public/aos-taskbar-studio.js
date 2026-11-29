@@ -13,6 +13,7 @@
   var QUICK_FILE_PINS_KEY = "aos-quick-settings-file-pins";
   var FILES_LAST_LOCATION_KEY = "aos-files-last-location";
   var LAYOUT_CLASS_PREFIX = "aos-taskbar-layout-";
+  var DEFAULT_LAYOUT = "floating-segmented";
   var LAYOUTS = [
     {id: "floating-segmented", name: "Floating split"},
     {id: "floating-unified", name: "Floating dock"},
@@ -48,8 +49,8 @@
   }
 
   function taskbarLayout() {
-    var saved = localStorage.getItem(LAYOUT_KEY) || "floating-unified";
-    return LAYOUTS.some(function (layout) { return layout.id === saved; }) ? saved : "floating-unified";
+    var saved = localStorage.getItem(LAYOUT_KEY) || DEFAULT_LAYOUT;
+    return LAYOUTS.some(function (layout) { return layout.id === saved; }) ? saved : DEFAULT_LAYOUT;
   }
 
   function taskbarSize() {

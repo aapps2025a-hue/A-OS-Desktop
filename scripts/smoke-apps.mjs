@@ -249,6 +249,9 @@ async function main() {
     await waitFor(`document.querySelectorAll('[data-aos-taskbar-layout]').length === 5`, "the five taskbar layouts");
     const taskbarResult = await evaluate(`(async () => {
       const api = window.AOS_TASKBAR_STUDIO;
+      localStorage.removeItem('aos-taskbar-layout');
+      api.apply();
+      const defaultLayout = document.querySelector('.desktop').classList.contains('aos-taskbar-layout-floating-segmented');
       api.setLayout('floating-segmented');
       api.setSize(76);
       const shelf = document.querySelector('.desktop > .shelf');
@@ -420,6 +423,7 @@ async function main() {
       if (aiPanel) aiPanel.querySelector(':scope > button').click();
       return {
         referenceHidden: !document.querySelector('.aos-taskbar-reference'),
+        defaultLayout,
         layout: document.querySelector('.desktop').classList.contains('aos-taskbar-layout-floating-segmented'),
         size: localStorage.getItem('aos-taskbar-size') === '76',
         reorder: before.join('|') !== after.join('|'),
@@ -463,7 +467,7 @@ async function main() {
         }
       };
     })()`);
-    const taskbarChecks = ["referenceHidden", "layout", "size", "reorder", "draggable", "controlReorder", "pointerReorder", "quickPointerReorder", "controlsDraggable", "pointerSort", "customPointer", "shortcut", "file", "pins", "widgets", "widgetWeatherUrl", "widgetClockModern", "widgetControls", "widgetMove", "widgetResize", "status", "handle", "overlays", "statusMenus", "statusMenuActions", "sounds"];
+    const taskbarChecks = ["referenceHidden", "defaultLayout", "layout", "size", "reorder", "draggable", "controlReorder", "pointerReorder", "quickPointerReorder", "controlsDraggable", "pointerSort", "customPointer", "shortcut", "file", "pins", "widgets", "widgetWeatherUrl", "widgetClockModern", "widgetControls", "widgetMove", "widgetResize", "status", "handle", "overlays", "statusMenus", "statusMenuActions", "sounds"];
     if (taskbarChecks.some((key) => taskbarResult[key] !== true)) {
       throw new Error(`Taskbar studio regression: ${JSON.stringify(taskbarResult)}`);
     }
