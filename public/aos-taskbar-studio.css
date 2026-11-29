@@ -15,7 +15,7 @@
 
 .desktop .shelf > i { display: none !important; }
 
-.desktop .shelf > [data-aos-taskbar-drag="ready"] { cursor: grab; user-select: none; -webkit-user-drag: none; }
+.desktop .shelf > [data-aos-taskbar-drag="ready"] { cursor: grab; user-select: none; -webkit-user-drag: none; touch-action: none; }
 .desktop .shelf > [data-aos-taskbar-drag="ready"]:active { cursor: grabbing; }
 .desktop .shelf > .search-pill[data-aos-taskbar-drag="ready"] { position: relative; }
 .desktop .shelf > .search-pill[data-aos-taskbar-drag="ready"]::after {
@@ -250,6 +250,51 @@
 
 .aos-taskbar-dragging { opacity: .45 !important; filter: saturate(.55); }
 .aos-taskbar-drop-target { outline: 2px solid #22a5e5 !important; outline-offset: 2px; }
+
+.aos-taskbar-pointer-ghost {
+  z-index: 2147481900;
+  position: fixed;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  max-width: 180px;
+  min-height: 44px;
+  padding: 5px 11px 5px 5px;
+  border: 1px solid #ffffffd9;
+  border-radius: 8px;
+  color: #143149;
+  background: #f5fbffe8;
+  box-shadow: 0 14px 34px #001a3e40;
+  pointer-events: none;
+  transform: scale(.94);
+  transform-origin: top left;
+  opacity: .82;
+  backdrop-filter: blur(14px);
+}
+.aos-taskbar-pointer-ghost img { width: 34px; height: 34px; object-fit: contain; }
+.aos-taskbar-pointer-ghost b { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.aos-taskbar-pointer-ghost::after {
+  content: "+";
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  background: #168bd0;
+  font: 800 15px/1 system-ui, sans-serif;
+  opacity: 0;
+  transform: scale(.65);
+  transition: opacity 100ms ease, transform 100ms ease;
+}
+.aos-taskbar-pointer-ghost[data-drop-ready="true"] { opacity: 1; transform: scale(1); }
+.aos-taskbar-pointer-ghost[data-drop-ready="true"]::after { opacity: 1; transform: scale(1); }
+.desktop.aos-desktop-app-drop-ready { outline: 3px solid #35afe7b8; outline-offset: -6px; }
 
 .quick-tiles > .aos-quick-tile-dragging { opacity: .5; transform: scale(.96); }
 .quick-tiles > [data-aos-quick-drag="ready"] { cursor: grab; transition: margin 120ms ease, transform 120ms ease, opacity 120ms ease; }

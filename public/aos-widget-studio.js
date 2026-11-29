@@ -9,11 +9,13 @@
   var MIGRATION_KEY = "aos-modern-widget-layout-v2";
   var ALARMS_KEY = "aos-clock-alarms";
   var STOPWATCH_KEY = "aos-clock-stopwatch";
+  var LAUNCHER_POSITION_KEY = "aos-widget-launcher-position";
   var scanTimer = 0;
   var clockTimer = 0;
   var stopwatchTimer = 0;
   var alarmTimer = 0;
   var activeInteraction = null;
+  var activeLauncherInteraction = null;
 
   function safeGet(key) {
     try { return localStorage.getItem(key); } catch (_) { return null; }
@@ -576,20 +578,172 @@
     addInteractionControls(widget);
   }
 
+  function readLauncherPosition() {
+    try {
+      var position = JSON.parse(safeGet(LAUNCHER_POSITION_KEY) || "null");
+      if (position && Number.isFinite(Number(position.x)) && Number.isFinite(Number(position.y))) {
+        return {x: Number(position.x), y: Number(position.y)};
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function launcherPosition(button, desktop, x, y) {
+    var desktopRect = desktop.getBoundingClientRect();
+    var buttonRect = button.getBoundingClientRect();
+    var width = buttonRect.width || 48;
+    var height = buttonRect.height || 48;
+    var padding = 8;
+    var maximumX = Math.max(padding, desktopRect.width - width - padding);
+    var maximumY = Math.max(padding, desktopRect.height - height - padding);
+    var clamp = function (value, minimum, maximum) {
+      return Math.max(minimum, Math.min(maximum, value));
+    };
+    var position = {
+      x: clamp(Number(x) || 0, padding, maximumX),
+      y: clamp(Number(y) || 0, padding, maximumY)
+    };
+    var shelf = desktop.querySelector(":scope > .shelf");
+    if (!shelf) return position;
+
+    var shelfRect = shelf.getBoundingClientRect();
+    var gap = 10;
+    var overlapsShelf = function (candidate) {
+      var left = desktopRect.left + candidate.x;
+      var top = desktopRect.top + candidate.y;
+      return left < shelfRect.right + gap && left + width > shelfRect.left - gap &&
+        top < shelfRect.bottom + gap && top + height > shelfRect.top - gap;
+    };
+    if (!overlapsShelf(position)) return position;
+
+    var candidates = [
+      {x: shelfRect.left - desktopRect.left - width - gap, y: position.y},
+      {x: shelfRect.right - desktopRect.left + gap, y: position.y},
+      {x: position.x, y: shelfRect.top - desktopRect.top - height - gap},
+      {x: position.x, y: shelfRect.bottom - desktopRect.top + gap}
+    ].map(function (candidate) {
+      return {
+        x: clamp(candidate.x, padding, maximumX),
+        y: clamp(candidate.y, padding, maximumY)
+      };
+    }).filter(function (candidate) { return !overlapsShelf(candidate); });
+
+    candidates.sort(function (first, second) {
+      var firstDistance = Math.pow(first.x - position.x, 2) + Math.pow(first.y - position.y, 2);
+      var secondDistance = Math.pow(second.x - position.x, 2) + Math.pow(second.y - position.y, 2);
+      return firstDistance - secondDistance;
+    });
+    return candidates[0] || position;
+  }
+
+  function applyLauncherPosition(button, desktop) {
+    if (activeLauncherInteraction && activeLauncherInteraction.button === button) return;
+    var saved = readLauncherPosition();
+    if (!saved) return;
+    var position = launcherPosition(button, desktop, saved.x, saved.y);
+    button.dataset.aosWidgetLauncherPositioned = "true";
+    button.style.left = Math.round(position.x) + "px";
+    button.style.top = Math.round(position.y) + "px";
+    button.style.right = "auto";
+    button.style.bottom = "auto";
+    if (position.x !== saved.x || position.y !== saved.y) {
+      safeSet(LAUNCHER_POSITION_KEY, JSON.stringify({x: Math.round(position.x), y: Math.round(position.y)}));
+    }
+  }
+
+  function updateLauncherInteraction(event) {
+    var interaction = activeLauncherInteraction;
+    if (!interaction || event.pointerId !== interaction.pointerId) return;
+    var dx = event.clientX - interaction.startX;
+    var dy = event.clientY - interaction.startY;
+    if (!interaction.moved && Math.hypot(dx, dy) < 6) return;
+    interaction.moved = true;
+    interaction.button.classList.add("aos-widget-launcher-moving");
+    interaction.button.dataset.aosWidgetLauncherPositioned = "true";
+    var position = launcherPosition(
+      interaction.button,
+      interaction.desktop,
+      interaction.left + dx,
+      interaction.top + dy
+    );
+    interaction.button.style.left = Math.round(position.x) + "px";
+    interaction.button.style.top = Math.round(position.y) + "px";
+    interaction.button.style.right = "auto";
+    interaction.button.style.bottom = "auto";
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  function finishLauncherInteraction(event) {
+    var interaction = activeLauncherInteraction;
+    if (!interaction || event.pointerId !== interaction.pointerId) return;
+    activeLauncherInteraction = null;
+    window.removeEventListener("pointermove", updateLauncherInteraction, true);
+    window.removeEventListener("pointerup", finishLauncherInteraction, true);
+    window.removeEventListener("pointercancel", finishLauncherInteraction, true);
+    interaction.button.classList.remove("aos-widget-launcher-moving");
+    try { interaction.button.releasePointerCapture(event.pointerId); } catch (_) {}
+    if (interaction.moved) {
+      var position = {
+        x: Math.round(parseFloat(interaction.button.style.left) || 0),
+        y: Math.round(parseFloat(interaction.button.style.top) || 0)
+      };
+      interaction.button.dataset.aosSuppressClickUntil = String(Date.now() + 250);
+      safeSet(LAUNCHER_POSITION_KEY, JSON.stringify(position));
+      refreshCollisionLayout();
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
+  function startLauncherInteraction(event, button, desktop) {
+    if (event.button !== 0 || activeLauncherInteraction) return;
+    var buttonRect = button.getBoundingClientRect();
+    var desktopRect = desktop.getBoundingClientRect();
+    activeLauncherInteraction = {
+      button: button,
+      desktop: desktop,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      left: buttonRect.left - desktopRect.left,
+      top: buttonRect.top - desktopRect.top,
+      moved: false
+    };
+    try { button.setPointerCapture(event.pointerId); } catch (_) {}
+    window.addEventListener("pointermove", updateLauncherInteraction, true);
+    window.addEventListener("pointerup", finishLauncherInteraction, true);
+    window.addEventListener("pointercancel", finishLauncherInteraction, true);
+    event.stopPropagation();
+  }
+
   function ensureWidgetLaunchers() {
     document.querySelectorAll(".desktop").forEach(function (desktop) {
-      if (desktop.querySelector(":scope > .aos-widget-launcher")) return;
+      var existing = desktop.querySelector(":scope > .aos-widget-launcher");
+      if (existing) {
+        applyLauncherPosition(existing, desktop);
+        return;
+      }
       var button = document.createElement("button");
       button.type = "button";
       button.className = "aos-widget-launcher";
       button.setAttribute("aria-label", "Add widgets");
       button.title = "Add widgets";
       button.innerHTML = '<span class="aos-widget-launcher-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></span>';
+      button.addEventListener("pointerdown", function (event) {
+        startLauncherInteraction(event, button, desktop);
+      });
       button.addEventListener("click", function (event) {
+        if (Number(button.dataset.aosSuppressClickUntil || 0) > Date.now()) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
         event.stopPropagation();
         window.dispatchEvent(new CustomEvent("aos-open-widget-manager"));
       });
       desktop.appendChild(button);
+      applyLauncherPosition(button, desktop);
     });
   }
 
@@ -657,6 +811,7 @@
 
   window.AOS_WIDGETS = {
     weatherUrl: WEATHER_WIDGET_URL,
+    launcherPositionKey: LAUNCHER_POSITION_KEY,
     refresh: scan
   };
 })();

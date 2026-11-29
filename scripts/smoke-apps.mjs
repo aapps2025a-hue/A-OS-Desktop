@@ -292,6 +292,34 @@ async function main() {
       await new Promise((resolve) => requestAnimationFrame(resolve));
       const pointerAfter = pointerItems().indexOf(pointerSource);
       const pointerReorder = pointerBefore !== pointerAfter && pointerDuring === pointerAfter && JSON.parse(localStorage.getItem('aos-taskbar-order') || '[]').indexOf('control:status') === pointerAfter;
+      const desktopDropSource = apps.find((button) => !['Files', 'OSInternet', 'Settings'].includes(button.getAttribute('aria-label')));
+      const desktopDropLabel = desktopDropSource && desktopDropSource.getAttribute('aria-label');
+      const desktop = document.querySelector('.desktop');
+      const blockedDropSelector = '.shelf, #aos-desktop-widgets-layer, .system-window, .aos-sys-search, .quick, .sparkle-embed, .aos-child-launcher, .aos-family-app';
+      const dropCandidates = [
+        {x: 24, y: 52},
+        {x: innerWidth - 24, y: 52},
+        {x: 24, y: innerHeight - 150},
+        {x: innerWidth - 24, y: innerHeight - 150}
+      ];
+      const desktopDropPoint = dropCandidates.find((point) => {
+        const target = document.elementFromPoint(point.x, point.y);
+        return target && desktop.contains(target) && !target.closest(blockedDropSelector);
+      });
+      let pointerDesktopDrop = false;
+      if (desktopDropSource && desktopDropLabel && desktopDropPoint) {
+        const existingShortcuts = JSON.parse(localStorage.getItem('aos-taskbar-desktop-shortcuts') || '[]').filter((shortcut) => shortcut.label !== desktopDropLabel);
+        localStorage.setItem('aos-taskbar-desktop-shortcuts', JSON.stringify(existingShortcuts));
+        const desktopDropStart = desktopDropSource.getBoundingClientRect();
+        desktopDropSource.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true,cancelable:true,button:0,buttons:1,pointerId:75,pointerType:'mouse',isPrimary:true,clientX:desktopDropStart.left+desktopDropStart.width/2,clientY:desktopDropStart.top+desktopDropStart.height/2}));
+        window.dispatchEvent(new PointerEvent('pointermove', {bubbles:true,cancelable:true,button:-1,buttons:1,pointerId:75,pointerType:'mouse',isPrimary:true,clientX:desktopDropPoint.x,clientY:desktopDropPoint.y}));
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true,cancelable:true,button:0,buttons:0,pointerId:75,pointerType:'mouse',isPrimary:true,clientX:desktopDropPoint.x,clientY:desktopDropPoint.y}));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const shortcutRecord = JSON.parse(localStorage.getItem('aos-taskbar-desktop-shortcuts') || '[]').find((shortcut) => shortcut.label === desktopDropLabel);
+        const shortcutElement = [...document.querySelectorAll('.aos-taskbar-desktop-shortcut')].find((button) => button.dataset.aosAppLabel === desktopDropLabel);
+        pointerDesktopDrop = Boolean(shortcutRecord && shortcutElement && !document.querySelector('.aos-taskbar-pointer-ghost') && !desktop.classList.contains('aos-desktop-app-drop-ready'));
+      }
       const settings = ${appButton("Settings")};
       const icon = settings.querySelector('img') ? settings.querySelector('img').src : '';
       api.createDesktopShortcut('Settings', icon, 500, 180);
@@ -454,6 +482,22 @@ async function main() {
       const aiDetail = overlaySnapshot(aiPanel, ai, aiAbove);
       if (aiPanel) aiPanel.querySelector(':scope > button').click();
       const widgetLauncher = document.querySelector('.desktop > .aos-widget-launcher');
+      localStorage.removeItem('aos-widget-launcher-position');
+      const launcherDesktopRect = document.querySelector('.desktop').getBoundingClientRect();
+      const widgetLauncherStart = widgetLauncher.getBoundingClientRect();
+      const launcherTargetLeft = widgetLauncherStart.left - launcherDesktopRect.left < launcherDesktopRect.width / 2 ? launcherDesktopRect.width - 112 : 72;
+      const launcherTargetTop = 110;
+      widgetLauncher.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true,cancelable:true,button:0,buttons:1,pointerId:73,pointerType:'mouse',isPrimary:true,clientX:widgetLauncherStart.left+widgetLauncherStart.width/2,clientY:widgetLauncherStart.top+widgetLauncherStart.height/2}));
+      window.dispatchEvent(new PointerEvent('pointermove', {bubbles:true,cancelable:true,button:-1,buttons:1,pointerId:73,pointerType:'mouse',isPrimary:true,clientX:launcherDesktopRect.left+launcherTargetLeft+widgetLauncherStart.width/2,clientY:launcherDesktopRect.top+launcherTargetTop+widgetLauncherStart.height/2}));
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true,cancelable:true,button:0,buttons:0,pointerId:73,pointerType:'mouse',isPrimary:true,clientX:launcherDesktopRect.left+launcherTargetLeft+widgetLauncherStart.width/2,clientY:launcherDesktopRect.top+launcherTargetTop+widgetLauncherStart.height/2}));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const widgetLauncherEnd = widgetLauncher.getBoundingClientRect();
+      const savedLauncherPosition = JSON.parse(localStorage.getItem('aos-widget-launcher-position') || 'null');
+      window.AOS_WIDGETS.refresh();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const widgetLauncherReapplied = widgetLauncher.getBoundingClientRect();
+      const widgetLauncherMove = Boolean(savedLauncherPosition && widgetLauncher.dataset.aosWidgetLauncherPositioned === 'true' && !widgetLauncher.classList.contains('aos-widget-launcher-moving') && (Math.abs(widgetLauncherEnd.left - widgetLauncherStart.left) > 20 || Math.abs(widgetLauncherEnd.top - widgetLauncherStart.top) > 20) && Math.abs(widgetLauncherReapplied.left - widgetLauncherEnd.left) < 2 && Math.abs(widgetLauncherReapplied.top - widgetLauncherEnd.top) < 2);
       widgetLauncher.click();
       await new Promise((resolve) => setTimeout(resolve, 180));
       const widgetHubHeading = [...document.querySelectorAll('h1,h2,h3')].find((heading) => heading.textContent.trim() === 'Desktop Widgets Hub');
@@ -472,6 +516,7 @@ async function main() {
         draggable: apps.every((button) => button.draggable),
         controlReorder: controlBefore !== controlAfter,
         pointerReorder,
+        pointerDesktopDrop,
         quickPointerReorder,
         controlsDraggable: [search, status, launcher].every((item) => item && item.draggable),
         pointerSort: search && search.dataset.aosPointerSort === 'ready',
@@ -484,6 +529,7 @@ async function main() {
         widgetClockModern,
         widgetClockFunctional,
         widgetLauncher: Boolean(widgetLauncher),
+        widgetLauncherMove,
         widgetHub,
         widgetControls,
         widgetMove,
@@ -518,13 +564,13 @@ async function main() {
         }
       };
     })()`);
-    const taskbarChecks = ["referenceHidden", "defaultLayout", "layout", "size", "reorder", "draggable", "controlReorder", "pointerReorder", "quickPointerReorder", "controlsDraggable", "pointerSort", "customPointer", "shortcut", "file", "pins", "widgets", "widgetWeatherUrl", "widgetClockModern", "widgetClockFunctional", "widgetLauncher", "widgetHub", "widgetControls", "widgetMove", "widgetResize", "status", "networkSignal", "handle", "overlays", "statusMenus", "statusMenuActions", "sounds"];
+    const taskbarChecks = ["referenceHidden", "defaultLayout", "layout", "size", "reorder", "draggable", "controlReorder", "pointerReorder", "pointerDesktopDrop", "quickPointerReorder", "controlsDraggable", "pointerSort", "customPointer", "shortcut", "file", "pins", "widgets", "widgetWeatherUrl", "widgetClockModern", "widgetClockFunctional", "widgetLauncher", "widgetLauncherMove", "widgetHub", "widgetControls", "widgetMove", "widgetResize", "status", "networkSignal", "handle", "overlays", "statusMenus", "statusMenuActions", "sounds"];
     if (taskbarChecks.some((key) => taskbarResult[key] !== true)) {
       throw new Error(`Taskbar studio regression: ${JSON.stringify(taskbarResult)}`);
     }
     await evaluate(`${appButton("OSInternet")}.click()`);
     await waitFor(`Boolean(document.querySelector('.browser-bookmarks .aos-app-browser-pin'))`, "the app pin inside OSInternet");
-    console.log("PASS: A-OS 4.0 taskbar controls, anchored overlays, OpenBox menus, sounds, resizing, desktop/Files/browser drops and widget collision avoidance");
+    console.log("PASS: A-OS 4.0 taskbar controls, pointer desktop drops, anchored overlays, OpenBox menus, sounds, resizing, Files/browser drops and widget collision avoidance");
     cdp.socket.close();
     return;
   }

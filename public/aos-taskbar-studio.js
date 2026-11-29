@@ -390,10 +390,78 @@
     };
   }
 
-  function movePointerSortedItem(event, shelf) {
-    if (!pointerSort || !pointerSort.active) return;
+  function createPointerDragGhost(description) {
+    if (!description || !description.isApp) return null;
+    var ghost = document.createElement("div");
+    ghost.className = "aos-taskbar-pointer-ghost";
+    ghost.dataset.dropReady = "false";
+    var image = document.createElement("img");
+    image.alt = "";
+    image.src = description.icon || "./assets/icons/OS Logo.png";
+    var label = document.createElement("b");
+    label.textContent = description.label || "App";
+    ghost.append(image, label);
+    document.body.appendChild(ghost);
+    return ghost;
+  }
+
+  function pointerDropState(event, current) {
+    var desktop = current.shelf.closest(".desktop");
     var point = document.elementFromPoint(event.clientX, event.clientY);
-    var target = point && point.closest && point.closest("[data-aos-taskbar-drag='ready']");
+    var shelfTarget = point && point.closest && point.closest("[data-aos-taskbar-drag='ready']");
+    var destination = point ? destinationForDrop(point) : "";
+    var special = Boolean(
+      current.description &&
+      current.description.isApp &&
+      ["Files", "OSInternet"].indexOf(destination) !== -1 &&
+      shelfTarget !== current.item
+    );
+    var blocked = point && point.closest && point.closest(".shelf, #aos-desktop-widgets-layer, .system-window, .aos-sys-search, .quick, .sparkle-embed, .aos-child-launcher, .aos-family-app");
+    return {
+      desktop: desktop,
+      point: point,
+      shelfTarget: shelfTarget,
+      destination: destination,
+      special: special,
+      desktopReady: Boolean(current.description && current.description.isApp && desktop && point && desktop.contains(point) && !blocked)
+    };
+  }
+
+  function clearPointerDragFeedback(current) {
+    if (!current) return;
+    if (current.ghost) current.ghost.remove();
+    if (current.shelf) current.shelf.closest(".desktop").classList.remove("aos-desktop-app-drop-ready");
+    document.querySelectorAll(".aos-taskbar-drop-target").forEach(function (item) { item.classList.remove("aos-taskbar-drop-target"); });
+  }
+
+  function updatePointerDragFeedback(event, current) {
+    var state = pointerDropState(event, current);
+    document.querySelectorAll(".aos-taskbar-drop-target").forEach(function (item) { item.classList.remove("aos-taskbar-drop-target"); });
+    if (state.special) {
+      var specialTarget = state.shelfTarget || state.point.closest(".system-window");
+      if (specialTarget) specialTarget.classList.add("aos-taskbar-drop-target");
+    }
+    state.desktop.classList.toggle("aos-desktop-app-drop-ready", state.desktopReady);
+    if (current.ghost) {
+      current.ghost.style.left = Math.round(event.clientX + 14) + "px";
+      current.ghost.style.top = Math.round(event.clientY + 14) + "px";
+      current.ghost.dataset.dropReady = String(state.desktopReady || state.special);
+    }
+    current.dropState = state;
+    return state;
+  }
+
+  function movePointerSortedItem(event, shelf, state) {
+    if (!pointerSort || !pointerSort.active) return;
+    var target = state.shelfTarget;
+    if (state.special) {
+      clearInsertionGap(shelf);
+      return;
+    }
+    if (target === pointerSort.item) {
+      clearInsertionGap(shelf);
+      return;
+    }
     if (target && target.parentElement === shelf && target !== pointerSort.item) {
       var bounds = target.getBoundingClientRect();
       var desktop = shelf.closest(".desktop");
@@ -407,7 +475,9 @@
     if (event.clientX >= shelfBounds.left && event.clientX <= shelfBounds.right && event.clientY >= shelfBounds.top && event.clientY <= shelfBounds.bottom) {
       var anchor = shelf.querySelector(":scope > .aos-taskbar-resize-handle");
       shelf.insertBefore(pointerSort.item, anchor || null);
+      return;
     }
+    clearInsertionGap(shelf);
   }
 
   function finishPointerSort(event) {
@@ -417,12 +487,22 @@
     window.removeEventListener("pointerup", finishPointerSort, true);
     window.removeEventListener("pointercancel", finishPointerSort, true);
     if (current.active) {
+      var state = event.type === "pointerup" ? pointerDropState(event, current) : null;
+      if (!current.desktopDropHandled && current.description && current.description.isApp && state) {
+        draggingApp = current.description;
+        if (state.special) {
+          completeSpecialDrop(state.destination);
+        } else if (state.desktopReady) {
+          createDesktopShortcut(current.description.label, current.description.icon, event.clientX, event.clientY);
+        }
+      }
       current.item.classList.remove("aos-taskbar-dragging", "aos-taskbar-pointer-dragging");
       clearInsertionGap(current.shelf);
       current.item.dataset.aosSuppressClick = "true";
       saveTaskbarOrder(current.shelf);
       window.setTimeout(function () { delete current.item.dataset.aosSuppressClick; }, 120);
     }
+    clearPointerDragFeedback(current);
     pointerSort = null;
     draggingApp = null;
   }
@@ -439,18 +519,24 @@
         shelf: shelf,
         pointerId: event.pointerId,
         active: false,
+        description: null,
+        ghost: null,
+        desktopDropHandled: false,
         move: function (moveEvent) {
           if (!pointerSort || moveEvent.pointerId !== pointerSort.pointerId) return;
           var distance = Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY);
           if (!pointerSort.active && distance < 7) return;
           if (!pointerSort.active) {
             pointerSort.active = true;
-            draggingApp = dragDescription(item);
+            pointerSort.description = dragDescription(item);
+            draggingApp = pointerSort.description;
+            pointerSort.ghost = createPointerDragGhost(pointerSort.description);
             item.classList.add("aos-taskbar-dragging", "aos-taskbar-pointer-dragging");
             if (document.activeElement && item.contains(document.activeElement)) document.activeElement.blur();
           }
           moveEvent.preventDefault();
-          movePointerSortedItem(moveEvent, shelf);
+          var state = updatePointerDragFeedback(moveEvent, pointerSort);
+          movePointerSortedItem(moveEvent, shelf, state);
         }
       };
       window.addEventListener("pointermove", pointerSort.move, true);
@@ -868,6 +954,7 @@
     desktop.addEventListener("drop", function (event) {
       if (!draggingApp || !draggingApp.isApp || event.target.closest(".shelf")) return;
       event.preventDefault();
+      if (pointerSort && pointerSort.active) pointerSort.desktopDropHandled = true;
       var destination = destinationForDrop(event.target);
       if (completeSpecialDrop(destination)) return;
       if (event.target.closest("#aos-desktop-widgets-layer")) return;
