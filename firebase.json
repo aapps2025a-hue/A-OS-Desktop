@@ -11,7 +11,8 @@
       "firebase.json",
       "**/.*",
       "**/node_modules/**",
-      "**/*.apk"
+      "**/*.apk",
+      "**/*.exe"
     ],
     "headers": [
       {

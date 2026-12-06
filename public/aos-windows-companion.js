@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var DOWNLOAD_URL = "./downloads/A-OS-for-Windows-Setup.exe";
+  var DOWNLOAD_URL = "https://github.com/aapps2025a-hue/A-OS-Desktop/raw/refs/heads/main/public/downloads/A-OS-for-Windows-Setup.exe";
   var APP_ICON = "./assets/icons/This PC.png";
   var TASKBAR_ID = "aos-windows-apps-taskbar";
   var LAUNCHER_CLASS = "aos-windows-apps-launcher";
