@@ -134,7 +134,12 @@
       event.stopPropagation();
       openOptions(windowElement, button);
     });
-    right.insertBefore(button, right.firstChild);
+    if (header.matches(".aos-filedrop-titlebar,.aos-screenshot-titlebar")) {
+      button.classList.add("aos-window-options-titlebar-action");
+      header.appendChild(button);
+    } else {
+      right.insertBefore(button, right.firstChild);
+    }
     applyOption(windowElement);
   }
 

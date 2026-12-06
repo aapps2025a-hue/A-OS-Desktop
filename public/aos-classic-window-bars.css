@@ -1,0 +1,273 @@
+:root {
+  --aos-titlebar-height: 43px;
+  --aos-titlebar-bg: rgba(243, 246, 250, calc(var(--window-glass-opacity, .72) * .75));
+  --aos-titlebar-border: #d5dde6;
+  --aos-titlebar-text: #172033;
+  --aos-titlebar-hover: #dce4ed;
+  --aos-titlebar-close: #df3350;
+}
+
+/* Keep every app window on the original Files/OSInternet title-bar language. */
+.system-window > header,
+.astore-app-window > .astore-window-head,
+.astore-dev-window > .astore-window-head,
+.astore-dialog > .astore-dialog-head,
+.aos-ai-chat-window > header,
+.aos-ai-file-workspace > header {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  width: 100% !important;
+  height: var(--aos-titlebar-height) !important;
+  min-height: var(--aos-titlebar-height) !important;
+  padding: 0 13px !important;
+  border-bottom: 1px solid var(--aos-titlebar-border) !important;
+  color: var(--aos-titlebar-text) !important;
+  background: var(--aos-titlebar-bg) !important;
+  backdrop-filter: blur(var(--window-blur, 20px)) !important;
+  -webkit-backdrop-filter: blur(var(--window-blur, 20px)) !important;
+  user-select: none !important;
+  cursor: grab !important;
+}
+
+.astore-app-window,
+.astore-dev-window,
+.aos-ai-chat-window {
+  grid-template-rows: var(--aos-titlebar-height) minmax(0, 1fr) !important;
+}
+
+.aos-ai-file-workspace {
+  grid-template-rows: var(--aos-titlebar-height) minmax(0, 1fr) auto !important;
+}
+
+html.glassmorphism-mode .astore-app-window > .astore-window-head,
+html.glassmorphism-mode .astore-dev-window > .astore-window-head,
+html.glassmorphism-mode .astore-dialog > .astore-dialog-head,
+html.glassmorphism-mode .aos-ai-chat-window > header,
+html.glassmorphism-mode .aos-ai-file-workspace > header {
+  background: rgba(243, 246, 250, .45) !important;
+}
+
+.system-window > header:active,
+.astore-app-window > .astore-window-head:active,
+.astore-dev-window > .astore-window-head:active,
+.aos-ai-chat-window > header:active,
+.aos-ai-file-workspace > header:active {
+  cursor: grabbing !important;
+}
+
+.system-window > header > div:first-child,
+.astore-window-head > span,
+.astore-dialog-head > span,
+.aos-filedrop-titlebar > span,
+.aos-screenshot-titlebar > span,
+.aos-ai-chat-window > header > span,
+.aos-ai-file-workspace > header > span {
+  order: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  min-width: 0 !important;
+  margin: 0 auto 0 0 !important;
+  font: 700 12px/1.2 "TT Norms Pro", "TT Norms", Inter, "Segoe UI", sans-serif !important;
+}
+
+.astore-window-head small,
+.astore-dialog-head small,
+.aos-filedrop-titlebar small,
+.aos-screenshot-titlebar small,
+.aos-ai-chat-window > header small,
+.aos-ai-file-workspace > header small {
+  display: none !important;
+}
+
+.system-window > header > div:last-child,
+.astore-window-head > img:first-child,
+.astore-dialog-head > img:first-child,
+.aos-filedrop-titlebar > img:first-child,
+.aos-screenshot-titlebar > img:first-child,
+.aos-ai-chat-window > header > img:first-child,
+.aos-ai-file-workspace > header > img:first-child {
+  order: 30 !important;
+  flex: 0 0 auto !important;
+  width: 25px !important;
+  height: 25px !important;
+  margin-left: 0 !important;
+  object-fit: contain !important;
+}
+
+.system-window > header > div:last-child img {
+  width: 25px !important;
+  height: 25px !important;
+}
+
+.system-window > header nav.window-controls-center,
+.astore-app-window .astore-window-controls,
+.aos-filedrop-titlebar > .aos-filedrop-controls,
+.aos-screenshot-titlebar > .aos-screenshot-controls {
+  position: absolute !important;
+  z-index: 2 !important;
+  top: 0 !important;
+  left: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 0 !important;
+  width: auto !important;
+  height: 100% !important;
+  margin: 0 !important;
+  transform: translateX(-50%) !important;
+}
+
+.system-window > header nav.window-controls-center button,
+.astore-app-window .astore-window-controls button,
+.aos-filedrop-titlebar > .aos-filedrop-controls button:not(.aos-window-options-button),
+.aos-screenshot-titlebar > .aos-screenshot-controls button:not(.aos-window-options-button),
+.astore-dev-window > .astore-window-head > .astore-close,
+.astore-dialog > .astore-dialog-head > .astore-close,
+.aos-ai-chat-window > header > button[aria-label^="Close"],
+.aos-ai-file-workspace > header > button[aria-label^="Close"] {
+  position: relative !important;
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: var(--aos-titlebar-text) !important;
+  background: transparent !important;
+  font-size: 0 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  transform: none !important;
+}
+
+.astore-dev-window > .astore-window-head > .astore-close,
+.astore-dialog > .astore-dialog-head > .astore-close,
+.aos-ai-chat-window > header > button[aria-label^="Close"],
+.aos-ai-file-workspace > header > button[aria-label^="Close"] {
+  position: absolute !important;
+  z-index: 2 !important;
+  top: 0 !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
+
+.system-window > header nav.window-controls-center button:hover,
+.astore-app-window .astore-window-controls button:hover,
+.aos-filedrop-titlebar > .aos-filedrop-controls button:hover,
+.aos-screenshot-titlebar > .aos-screenshot-controls button:hover,
+.astore-dev-window > .astore-window-head > .astore-close:hover,
+.astore-dialog > .astore-dialog-head > .astore-close:hover,
+.aos-ai-chat-window > header > button[aria-label^="Close"]:hover,
+.aos-ai-file-workspace > header > button[aria-label^="Close"]:hover {
+  background: var(--aos-titlebar-hover) !important;
+}
+
+.system-window > header nav.window-controls-center button:last-child:hover,
+.astore-app-window .astore-window-controls .astore-close:hover,
+.aos-filedrop-titlebar > .aos-filedrop-controls button[aria-label="Close"]:hover,
+.aos-screenshot-titlebar > .aos-screenshot-controls button[aria-label="Close"]:hover,
+.astore-dev-window > .astore-window-head > .astore-close:hover,
+.astore-dialog > .astore-dialog-head > .astore-close:hover,
+.aos-ai-chat-window > header > button[aria-label^="Close"]:hover,
+.aos-ai-file-workspace > header > button[aria-label^="Close"]:hover {
+  color: #fff !important;
+  background: var(--aos-titlebar-close) !important;
+}
+
+.astore-window-controls button > img,
+.astore-window-head > .astore-close > img,
+.astore-dialog-head > .astore-close > img,
+.aos-ai-chat-window > header > button[aria-label^="Close"] > img,
+.aos-ai-file-workspace > header > button[aria-label^="Close"] > img {
+  display: none !important;
+}
+
+.astore-window-controls button[aria-label="Minimize"]::before,
+.aos-filedrop-controls button[aria-label="Minimize"]::before,
+.aos-screenshot-controls button[aria-label="Minimize"]::before {
+  content: "" !important;
+  width: 11px !important;
+  border-top: 1.5px solid currentColor !important;
+}
+
+.astore-window-controls button[aria-label="Maximize"]::before,
+.aos-filedrop-controls button[aria-label="Maximize"]::before {
+  content: "" !important;
+  width: 11px !important;
+  height: 10px !important;
+  border: 1.5px solid currentColor !important;
+}
+
+.astore-window-controls .astore-close::before,
+.astore-window-controls .astore-close::after,
+.astore-window-head > .astore-close::before,
+.astore-window-head > .astore-close::after,
+.astore-dialog-head > .astore-close::before,
+.astore-dialog-head > .astore-close::after,
+.aos-filedrop-controls button[aria-label="Close"]::before,
+.aos-filedrop-controls button[aria-label="Close"]::after,
+.aos-screenshot-controls button[aria-label="Close"]::before,
+.aos-screenshot-controls button[aria-label="Close"]::after,
+.aos-ai-chat-window > header > button[aria-label^="Close"]::before,
+.aos-ai-chat-window > header > button[aria-label^="Close"]::after,
+.aos-ai-file-workspace > header > button[aria-label^="Close"]::before,
+.aos-ai-file-workspace > header > button[aria-label^="Close"]::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 20px !important;
+  left: 14px !important;
+  width: 14px !important;
+  border-top: 1.5px solid currentColor !important;
+  transform: rotate(45deg) !important;
+}
+
+.astore-window-controls .astore-close::after,
+.astore-window-head > .astore-close::after,
+.astore-dialog-head > .astore-close::after,
+.aos-filedrop-controls button[aria-label="Close"]::after,
+.aos-screenshot-controls button[aria-label="Close"]::after,
+.aos-ai-chat-window > header > button[aria-label^="Close"]::after,
+.aos-ai-file-workspace > header > button[aria-label^="Close"]::after {
+  transform: rotate(-45deg) !important;
+}
+
+.aos-ai-chat-window > header > .aos-ai-window-share,
+.astore-dev-window > .astore-window-head > [data-preview] {
+  order: 20 !important;
+  margin-left: auto !important;
+}
+
+.astore-dev-window > .astore-window-head > [data-publish-panel],
+.aos-window-options-titlebar-action {
+  order: 21 !important;
+}
+
+.dark-mode .system-window > header,
+.dark-mode .astore-app-window > .astore-window-head,
+.dark-mode .astore-dev-window > .astore-window-head,
+.dark-mode .astore-dialog > .astore-dialog-head,
+.dark-mode .aos-ai-chat-window > header,
+.dark-mode .aos-ai-file-workspace > header {
+  --aos-titlebar-bg: rgba(23, 34, 49, calc(var(--window-glass-opacity, .72) * .88));
+  --aos-titlebar-border: #2b394c;
+  --aos-titlebar-text: #e5edf6;
+  --aos-titlebar-hover: #26364a;
+}
+
+@media (max-width: 640px) {
+  .astore-dev-window > .astore-window-head > [data-preview],
+  .astore-dev-window > .astore-window-head > [data-publish-panel],
+  .aos-ai-chat-window > header > .aos-ai-window-share {
+    width: 32px !important;
+    min-width: 32px !important;
+    padding: 4px !important;
+    overflow: hidden !important;
+    font-size: 0 !important;
+  }
+}

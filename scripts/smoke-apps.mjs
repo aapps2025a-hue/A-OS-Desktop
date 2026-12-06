@@ -180,6 +180,112 @@ async function main() {
   }
   await waitFor(`${appButton("Files")} != null`, "the A-OS desktop", 1000);
 
+  if (process.env.AOS_WINDOW_BAR_SMOKE === "1") {
+    await waitFor(`Boolean(window.AOS_FILEDROP && window.AOS_AI_CHAT_BRIDGE && window.AOS_STORE_PLATFORM)`, "window-bar app runtimes");
+    const result = await evaluate(`(async () => {
+      ${appButton("Files")}.click();
+      window.AOS_FILEDROP.open();
+      const chat = window.AOS_AI_CHAT_BRIDGE.saveChat({title:"Window Bar Test", transcript:"Title-bar visual test"}, 180, 160);
+      window.AOS_AI_CHAT_BRIDGE.openChat(chat);
+      window.AOS_STORE_PLATFORM.openApp({
+        slug:"window-bar-test",
+        name:"Window Bar Test",
+        version:"1.0",
+        category:"Utilities",
+        description:"A title-bar smoke fixture",
+        logo:"./assets/icons/Code.png",
+        windowMode:"default",
+        devCode:"<!doctype html><title>Window Bar Test</title><p>Window bar test</p>"
+      });
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      const entries = [
+        ["Files", document.querySelector('.system-window:not(.aos-filedrop-window):not(.aos-screenshot-window) > header'), '.window-controls-center', ':scope > div:first-child', ':scope > div:last-child img'],
+        ["FileDrop", document.querySelector('.aos-filedrop-titlebar'), '.aos-filedrop-controls', ':scope > span', ':scope > img'],
+        ["A-AI", document.querySelector('.aos-ai-chat-window > header'), 'button[aria-label^="Close"]', ':scope > span', ':scope > img'],
+        ["A-Store app", document.querySelector('.astore-app-window > .astore-window-head'), '.astore-window-controls', ':scope > span', ':scope > img']
+      ];
+      const inspected = entries.map(([name, header, controlSelector, titleSelector, iconSelector]) => {
+        if (!header) return {name, present:false};
+        const control = header.querySelector(controlSelector);
+        const title = header.querySelector(titleSelector);
+        const icon = header.querySelector(iconSelector);
+        const headerBounds = header.getBoundingClientRect();
+        const controlBounds = control && control.getBoundingClientRect();
+        const centerDelta = controlBounds ? Math.abs((controlBounds.left + controlBounds.width / 2) - (headerBounds.left + headerBounds.width / 2)) : 999;
+        return {
+          name,
+          present:true,
+          height:Math.round(headerBounds.height),
+          background:getComputedStyle(header).backgroundColor,
+          centerDelta:Math.round(centerDelta),
+          titleLeft:Boolean(title && title.getBoundingClientRect().left < headerBounds.left + headerBounds.width / 2),
+          iconRight:Boolean(icon && icon.getBoundingClientRect().right > headerBounds.left + headerBounds.width * .75)
+        };
+      });
+      const reference = inspected[0];
+      return {inspected, passed:inspected.every((item) => item.present && item.height === 43 && item.background === reference.background && item.centerDelta <= 2 && item.titleLeft && item.iconRight)};
+    })()`);
+    if (!result.passed) throw new Error(`Classic window-bar smoke failed: ${JSON.stringify(result.inspected)}`);
+    console.log("PASS: Files, FileDrop, A-AI, and A-Store apps share the original A-OS title bar");
+    cdp.socket.close();
+    return;
+  }
+
+  if (process.env.AOS_AI_CHAT_SMOKE === "1") {
+    await waitFor(`Boolean(window.AOS_AI_CHAT_BRIDGE)`, "the A-AI chat bridge");
+    const result = await evaluate(`(async () => {
+      const api = window.AOS_AI_CHAT_BRIDGE;
+      const files = JSON.parse(localStorage.getItem("aos-files") || "[]");
+      files.push({
+        id: "ai-edit-smoke",
+        name: "AI Notes.txt",
+        type: "file",
+        parent: "root",
+        content: "before",
+        mime: "text/plain"
+      });
+      localStorage.setItem("aos-files", JSON.stringify(files));
+      window.dispatchEvent(new CustomEvent("aos-files-change"));
+
+      const aiButton = [...document.querySelectorAll("button")].find((button) => button.getAttribute("aria-label") === "AI shortcut");
+      if (aiButton) aiButton.click();
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      api.refresh();
+      const toolbar = document.querySelector(".sparkle-embed .aos-ai-chat-tools");
+      const saved = api.saveChat({title:"Smoke Chat", transcript:"A saved A-AI chat"}, 260, 210);
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const shortcut = document.querySelector('[data-aos-ai-chat="' + CSS.escape(saved.id) + '"]');
+      const chatFile = JSON.parse(localStorage.getItem("aos-files") || "[]").find((file) => file.id === saved.fileId);
+      const chatWindow = api.openChat(saved);
+      const sourceFile = JSON.parse(localStorage.getItem("aos-files") || "[]").find((file) => file.id === "ai-edit-smoke");
+      const workspace = api.shareFile(sourceFile, chatWindow.querySelector("iframe"));
+      const workspaceDraft = workspace && workspace.querySelector('textarea[aria-label="A-AI draft for AI Notes.txt"]');
+      const workspaceReview = workspace && workspace.querySelector('button[aria-label="Review A-AI changes to AI Notes.txt"]');
+      const editPromise = api.requestFileEdit({fileId:"ai-edit-smoke", content:"after", summary:"Smoke test edit"});
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      const editDialog = document.querySelector(".aos-ai-file-dialog");
+      const previews = editDialog ? [...editDialog.querySelectorAll("textarea")].map((item) => item.value) : [];
+      const apply = editDialog && editDialog.querySelector('button[data-primary="true"]');
+      if (apply) apply.click();
+      const editResult = await editPromise;
+      const edited = JSON.parse(localStorage.getItem("aos-files") || "[]").find((file) => file.id === "ai-edit-smoke");
+      return {
+        toolbar: Boolean(toolbar && toolbar.querySelector('[draggable="true"]')),
+        shortcut: Boolean(shortcut && shortcut.draggable),
+        chatFile: Boolean(chatFile && chatFile.name.endsWith(".aichat") && chatFile.mime === "application/x-aos-ai-chat"),
+        window: Boolean(chatWindow && chatWindow.querySelector('iframe[src^="https://a-ai.web.app/"]') && chatWindow.querySelector(".aos-ai-window-share")),
+        workspace: Boolean(workspace && workspaceDraft && workspaceDraft.value === "before" && workspaceReview),
+        preview: previews[0] === "before" && previews[1] === "after",
+        edit: Boolean(editResult.ok && edited && edited.content === "after")
+      };
+    })()`);
+    const failed = Object.entries(result).filter(([, passed]) => !passed).map(([name]) => name);
+    if (failed.length) throw new Error(`A-AI chat bridge smoke failed: ${failed.join(", ")}`);
+    console.log("PASS: A-AI chats save to the desktop and Files, open as embeds, expose a shared draft, and apply confirmed file edits");
+    cdp.socket.close();
+    return;
+  }
+
   if (process.env.AOS_TWEMOJI_SMOKE === "1") {
     await evaluate(`${appButton("Settings")}.click()`);
     await waitFor(`[...document.querySelectorAll("button")].some(button => button.textContent.trim() === "Power Preferences")`, "Power Preferences settings");

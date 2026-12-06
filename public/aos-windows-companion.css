@@ -1,0 +1,157 @@
+.aos-windows-companion-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482500;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(4, 18, 29, 0.52);
+  backdrop-filter: blur(8px);
+}
+
+.aos-windows-apps-taskbar img,
+.aos-windows-apps-launcher img {
+  object-fit: contain;
+}
+
+.aos-windows-apps-taskbar img {
+  pointer-events: none;
+}
+
+.aos-windows-companion-panel {
+  width: min(520px, calc(100vw - 28px));
+  overflow: hidden;
+  border: 1px solid #8ba8b9;
+  border-radius: 8px;
+  color: #102c42;
+  background: #f8fbfd;
+  box-shadow: 0 28px 80px rgba(1, 15, 29, 0.48);
+  font-family: "TT Norms", Inter, system-ui, sans-serif;
+}
+
+.aos-windows-companion-panel > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 7px 8px 7px 12px;
+  border-bottom: 1px solid #b6c9d5;
+  background: #dcebf2;
+}
+
+.aos-windows-companion-panel > header > img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.aos-windows-companion-panel > header > span {
+  display: grid;
+  min-width: 0;
+  margin-right: auto;
+}
+
+.aos-windows-companion-panel > header b {
+  font-size: 14px;
+}
+
+.aos-windows-companion-panel > header small {
+  color: #526d80;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.aos-windows-companion-panel > header button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 6px;
+  border: 1px solid #a6bac8;
+  border-radius: 6px;
+  background: #f8fcff;
+  cursor: pointer;
+}
+
+.aos-windows-companion-panel > header button img {
+  width: 19px;
+  height: 19px;
+}
+
+.aos-windows-companion-panel > main {
+  padding: 24px 26px 20px;
+}
+
+.aos-windows-companion-panel h2 {
+  margin: 0 0 8px;
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+
+.aos-windows-companion-panel p {
+  margin: 0;
+  color: #39596f;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.aos-windows-companion-panel ul {
+  display: grid;
+  gap: 7px;
+  margin: 18px 0;
+  padding-left: 22px;
+  color: #183e58;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.aos-windows-companion-panel .aos-windows-companion-status {
+  padding-top: 14px;
+  border-top: 1px solid #cbd9e1;
+  color: #1572aa;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.aos-windows-companion-panel > footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 12px 14px;
+  border-top: 1px solid #c4d3dc;
+  background: #edf4f7;
+}
+
+.aos-windows-companion-panel > footer button,
+.aos-windows-companion-panel > footer a {
+  min-height: 38px;
+  padding: 9px 15px;
+  border: 1px solid #9fb4c3;
+  border-radius: 6px;
+  color: #17384f;
+  background: #fff;
+  font: 800 12px "TT Norms", Inter, system-ui, sans-serif;
+  letter-spacing: 0;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.aos-windows-companion-panel > footer [data-primary="true"] {
+  border-color: #0c74b7;
+  color: #fff;
+  background: #1188ce;
+}
+
+.aos-windows-companion-panel > footer button:disabled {
+  cursor: wait;
+  opacity: 0.58;
+}
+
+@media (max-width: 560px) {
+  .aos-windows-companion-panel > main { padding: 20px 18px 18px; }
+  .aos-windows-companion-panel h2 { font-size: 20px; }
+  .aos-windows-companion-panel > footer { flex-direction: column-reverse; }
+  .aos-windows-companion-panel > footer button,
+  .aos-windows-companion-panel > footer a { width: 100%; text-align: center; }
+}

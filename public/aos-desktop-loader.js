@@ -56,5 +56,5 @@ window.AOS_HARDWARE_STATE = {minimumRamGb: MINIMUM_RAM_GB, memoryGb, blocked};
 if (blocked) {
   renderBootFailure(memoryGb, false);
 } else {
-  import("./assets/index-D5wdOlTt-managed9.js?v=20261103-bootgif1").catch(() => renderBootFailure(memoryGb, true));
+  import("./assets/index-D5wdOlTt-managed9.js?v=20261205-ai-files1").catch(() => renderBootFailure(memoryGb, true));
 }
