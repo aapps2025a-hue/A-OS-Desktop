@@ -197,6 +197,11 @@ async function main() {
 
   await capture("01-desktop");
 
+  if (process.env.AOS_REFERENCE_CAPTURE === "1") {
+    cdp.socket.close();
+    return;
+  }
+
   await evaluate("document.querySelector('.search-pill').click()");
   await waitFor("Boolean(document.querySelector('.aos-sys-search:not([hidden])'))", "SYS Search");
   await capture("02-search");

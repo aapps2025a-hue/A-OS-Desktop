@@ -180,6 +180,104 @@ async function main() {
   }
   await waitFor(`${appButton("Files")} != null`, "the A-OS desktop", 1000);
 
+  if (process.env.AOS_SYS_SMOKE === "1") {
+    await waitFor(`Boolean(window.AOS_SYS_USER && document.querySelector('.desktop.aos-reference-shell'))`, "the SYS User runtime and reference shell");
+    const initial = await evaluate(`(() => {
+      const profiles = JSON.parse(localStorage.getItem('aos-profiles') || '[]');
+      const sys = profiles.find((profile) => profile && profile.name === 'SYS User');
+      return {
+        profile:Boolean(sys && sys.role === 'administrator'),
+        password:localStorage.getItem('aos-profile-password-SYS%20User'),
+        commandCount:Number((window.AOS_SYS_USER.commands()[0].match(/command set \\((\\d+)/i) || [])[1] || 0)
+      };
+    })()`);
+    if (!initial.profile || initial.password !== "AOS4-SYS" || initial.commandCount < 20) {
+      throw new Error(`SYS User provisioning failed: ${JSON.stringify(initial)}`);
+    }
+
+    await evaluate(`window.AOS_SYS_USER.activate()`);
+    const sysDesktopDeadline = Date.now() + 30000;
+    while (Date.now() < sysDesktopDeadline && !(await evaluate(`Boolean(window.AOS_SYS_USER && window.AOS_SYS_USER.isActive() && document.querySelector('.desktop.aos-reference-shell'))`))) {
+      await evaluate(`(() => {
+        const input = document.querySelector('input[type="password"]');
+        if (input) {
+          const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+          setter.call(input, 'AOS4-SYS');
+          input.dispatchEvent(new Event('input', {bubbles:true}));
+          input.dispatchEvent(new Event('change', {bubbles:true}));
+        }
+        const button = [...document.querySelectorAll('button')].find((item) => ['Continue', 'Unlock', 'Sign in'].includes(item.textContent.trim()));
+        if (button) button.click();
+      })()`);
+      await sleep(250);
+    }
+    await waitFor(`Boolean(window.AOS_SYS_USER && window.AOS_SYS_USER.isActive() && document.querySelector('.desktop.aos-reference-shell'))`, "the active SYS User desktop", 1000);
+    await evaluate(`${appButton("Terminal")}.click()`);
+    await waitFor(`Boolean(document.querySelector('.system-terminal form input'))`, "the SYS User terminal");
+    const terminalResult = await evaluate(`(async () => {
+      const terminal = document.querySelector('.system-terminal');
+      const form = terminal.querySelector('form');
+      const input = form.querySelector('input');
+      const setInput = (value) => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+        setter.call(input, value);
+        input.dispatchEvent(new Event('input', {bubbles:true}));
+      };
+      localStorage.setItem('aos-system-log', 'smoke log');
+      window.confirm = () => true;
+      for (const command of ['whoami', 'help', 'touch "SYS Test.txt"', 'ls', 'logs clear']) {
+        setInput(command);
+        form.requestSubmit();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+      }
+      const text = terminal.querySelector('main').innerText;
+      const file = JSON.parse(localStorage.getItem('aos-files') || '[]').find((item) => item && item.name === 'SYS Test.txt');
+      return {
+        title:terminal.querySelector('header').innerText,
+        whoami:text.includes('SYS User (administrator)'),
+        help:text.includes('42 commands'),
+        file:Boolean(file),
+        listed:text.includes('[file] SYS Test.txt'),
+        logsCleared:localStorage.getItem('aos-system-log') === null
+      };
+    })()`);
+    if (!terminalResult.title.includes("A-OS Terminal 4.0 SYS") || !terminalResult.whoami || !terminalResult.help || !terminalResult.file || !terminalResult.listed || !terminalResult.logsCleared) {
+      throw new Error(`SYS User terminal failed: ${JSON.stringify(terminalResult)}`);
+    }
+
+    await evaluate(`${appButton("Settings")}.click()`);
+    await waitFor(`Boolean(document.querySelector('.aos-sys-admin-panel [data-sys-action="logs"]'))`, "the SYS User Settings panel");
+    const shell = await evaluate(`(() => {
+      const shelf = document.querySelector('.desktop > .shelf');
+      const launcher = shelf.querySelector(':scope > .launcher-button');
+      const search = shelf.querySelector(':scope > .search-pill');
+      const status = shelf.querySelector(':scope > .status');
+      const avatar = document.querySelector('.aos-reference-avatar');
+      const bounds = shelf.getBoundingClientRect();
+      return {
+        fullWidth:Math.abs(bounds.left) < 1 && Math.abs(bounds.right - innerWidth) < 1,
+        bottom:Math.abs(bounds.bottom - innerHeight) < 1,
+        bounds:{left:Math.round(bounds.left), right:Math.round(bounds.right), width:Math.round(bounds.width), viewport:innerWidth},
+        shelfClass:shelf.className,
+        desktopClass:shelf.parentElement.className,
+        strongSelector:shelf.matches('html body .desktop.aos-reference-shell > .shelf'),
+        sysSheet:[...document.styleSheets].some((sheet) => String(sheet.href || '').includes('aos-sys-user.css')),
+        background:getComputedStyle(shelf).backgroundColor,
+        launcherRound:getComputedStyle(launcher).borderRadius === '50%',
+        searchLabel:getComputedStyle(search, '::before').content.includes('Search'),
+        status:Boolean(status.querySelector('.aos-reference-language') && status.querySelector('.aos-reference-time')),
+        avatar:Boolean(avatar && avatar.textContent === 'A'),
+        panel:Boolean(document.querySelector('.aos-sys-admin-panel'))
+      };
+    })()`);
+    if (!shell.fullWidth || !shell.bottom || shell.background !== "rgb(57, 175, 242)" || !shell.launcherRound || !shell.searchLabel || !shell.status || !shell.avatar || !shell.panel) {
+      throw new Error(`Reference shell failed: ${JSON.stringify(shell)}`);
+    }
+    console.log("PASS: reference desktop shell, SYS User administrator profile, 42 Terminal commands, A-OS file creation, and Settings controls");
+    cdp.socket.close();
+    return;
+  }
+
   if (process.env.AOS_WINDOW_BAR_SMOKE === "1") {
     await waitFor(`Boolean(window.AOS_FILEDROP && window.AOS_AI_CHAT_BRIDGE && window.AOS_STORE_PLATFORM)`, "window-bar app runtimes");
     const result = await evaluate(`(async () => {

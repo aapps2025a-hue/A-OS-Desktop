@@ -521,7 +521,7 @@
       appendTerminal(terminal, [launched.message || "Linux application opened."]);
       return true;
     }
-    if (value === "/help") { appendTerminal(terminal, ["A-OS Terminal 3.5 commands:", "/info  /kill  /py install  /restart  /shutdown  /ai  /family", "/linux apps  /linux open <app id>", "/delete partitions a-os", "/run-<filename>indesktop  C://<file location>", "Installed A-OS also accepts Debian commands such as ls, cd, cp, mv, grep, find, python3 and apt-cache."]); return true; }
+    if (value === "/help") { appendTerminal(terminal, ["A-OS Terminal 4.0 commands:", "/info  /kill  /py install  /restart  /shutdown  /ai  /family", "/linux apps  /linux open <app id>", "/delete partitions a-os", "/run-<filename>indesktop  C://<file location>", "SYS User: type help without a slash for 42 A-OS administration commands.", "Installed A-OS also accepts Debian commands such as ls, cd, cp, mv, grep, find, python3 and apt-cache."]); return true; }
     var desktopMatch = value.match(/^\/run-(.+)indesktop$/i);
     if (desktopMatch) {
       var desktopFile = files().find(function (file) { return String(file.name || "").toLowerCase() === desktopMatch[1].toLowerCase(); });
