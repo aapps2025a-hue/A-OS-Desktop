@@ -73,7 +73,7 @@ class Element {
   }
 }
 
-function harness(search = "") {
+function harness(search = "", includeLegacyEntries = false) {
   const listeners = {};
   const body = new Element("body");
   const desktop = new Element("main");
@@ -85,6 +85,14 @@ function harness(search = "") {
   const launcherGrid = new Element("div");
   launcherGrid.appendChild(new Element("button"));
   launcher.appendChild(launcherGrid);
+  if (includeLegacyEntries) {
+    const oldTaskbarEntry = new Element("button");
+    oldTaskbarEntry.id = "aos-windows-apps-taskbar";
+    shelf.appendChild(oldTaskbarEntry);
+    const oldLauncherEntry = new Element("button");
+    oldLauncherEntry.className = "aos-windows-apps-launcher";
+    launcherGrid.appendChild(oldLauncherEntry);
+  }
   desktop.append(shelf, launcher);
   body.appendChild(desktop);
   const document = {
@@ -136,17 +144,13 @@ function pressAltSevenTimes(test) {
   for (let index = 0; index < 7; index += 1) test.listeners.keydown[0](event);
 }
 
-const website = harness();
-assert.ok(website.body.querySelector("#aos-windows-apps-taskbar"), "Windows Apps must be present on the taskbar");
-assert.ok(website.body.querySelector(".aos-windows-apps-launcher"), "Windows Apps must be present in the app menu");
+const website = harness("", true);
+assert.equal(website.body.querySelector("#aos-windows-apps-taskbar"), null, "Windows Apps must stay off the taskbar");
+assert.equal(website.body.querySelector(".aos-windows-apps-launcher"), null, "Windows Apps must stay out of the app menu");
 for (let index = 0; index < 6; index += 1) {
   website.listeners.keydown[0]({key: "Alt", repeat: false, preventDefault() {}, stopPropagation() {}});
 }
 assert.equal(website.body.querySelector(".aos-windows-companion-layer"), null, "six Alt presses must stay hidden");
-
-const websiteTaskbar = harness();
-websiteTaskbar.body.querySelector("#aos-windows-apps-taskbar").click();
-assert.ok(websiteTaskbar.body.querySelector(".aos-windows-companion-layer"), "taskbar entry must open the Windows companion panel");
 
 const websiteSeven = harness();
 pressAltSevenTimes(websiteSeven);
@@ -164,4 +168,4 @@ pressAltSevenTimes(hosted);
 assert.equal(hosted.window.AOS_WINDOWS_COMPANION.connected, true, "loopback host handshake must connect");
 assert.ok(hosted.body.querySelector(".aos-windows-companion-layer"), "connected host must show the launcher panel");
 
-console.log("PASS: app menu, taskbar, seven Alt presses, and loopback host all open Windows Apps");
+console.log("PASS: Windows Apps stays hidden while seven Alt presses and loopback host still work");

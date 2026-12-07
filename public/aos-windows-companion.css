@@ -9,15 +9,6 @@
   backdrop-filter: blur(8px);
 }
 
-.aos-windows-apps-taskbar img,
-.aos-windows-apps-launcher img {
-  object-fit: contain;
-}
-
-.aos-windows-apps-taskbar img {
-  pointer-events: none;
-}
-
 .aos-windows-companion-panel {
   width: min(520px, calc(100vw - 28px));
   overflow: hidden;

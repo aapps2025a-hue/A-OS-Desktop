@@ -2,7 +2,6 @@
   "use strict";
 
   var DOWNLOAD_URL = "https://github.com/aapps2025a-hue/A-OS-Desktop/raw/refs/heads/main/public/downloads/A-OS-for-Windows-Setup.exe";
-  var APP_ICON = "./assets/icons/This PC.png";
   var TASKBAR_ID = "aos-windows-apps-taskbar";
   var LAUNCHER_CLASS = "aos-windows-apps-launcher";
   var hostMode = new URLSearchParams(window.location.search).get("aosWindowsHost") === "1";
@@ -115,42 +114,12 @@
     (connected ? footer.querySelector('[data-primary="true"]') : close).focus();
   }
 
-  function installTaskbarEntry() {
-    var shelf = document.querySelector(".shelf");
-    if (!shelf || document.getElementById(TASKBAR_ID)) return;
-    var button = document.createElement("button");
-    button.id = TASKBAR_ID;
-    button.type = "button";
-    button.className = "shelf-icon aos-windows-apps-taskbar";
-    button.title = "Open Windows apps";
-    button.setAttribute("aria-label", "Windows Apps");
-    button.innerHTML = '<img src="' + APP_ICON + '" alt="">';
-    button.addEventListener("click", showPanel);
-    shelf.appendChild(button);
-  }
-
-  function installLauncherEntries() {
-    document.querySelectorAll(".launcher").forEach(function (launcher) {
-      if (launcher.querySelector("." + LAUNCHER_CLASS)) return;
-      var grids = Array.from(launcher.children).filter(function (child) {
-        return child.tagName === "DIV" && child.querySelector("button");
-      });
-      var grid = grids[0];
-      if (!grid) return;
-      var button = document.createElement("button");
-      button.type = "button";
-      button.className = LAUNCHER_CLASS;
-      button.title = "Open an installed Windows program";
-      button.setAttribute("aria-label", "Windows Apps");
-      button.innerHTML = '<span><img src="' + APP_ICON + '" alt=""></span>Windows Apps';
-      button.addEventListener("click", showPanel);
-      grid.appendChild(button);
+  function removeVisibleEntries() {
+    var taskbarEntry = document.getElementById(TASKBAR_ID);
+    if (taskbarEntry) taskbarEntry.remove();
+    document.querySelectorAll("." + LAUNCHER_CLASS).forEach(function (entry) {
+      entry.remove();
     });
-  }
-
-  function installLaunchers() {
-    installTaskbarEntry();
-    installLauncherEntries();
   }
 
   window.addEventListener("message", function (event) {
@@ -201,9 +170,9 @@
     get connected() { return connected; }
   };
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", installLaunchers, {once: true});
-  else installLaunchers();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", removeVisibleEntries, {once: true});
+  else removeVisibleEntries();
   if (typeof MutationObserver === "function") {
-    new MutationObserver(installLaunchers).observe(document.documentElement || document.body, {childList: true, subtree: true});
+    new MutationObserver(removeVisibleEntries).observe(document.documentElement || document.body, {childList: true, subtree: true});
   }
 })();
