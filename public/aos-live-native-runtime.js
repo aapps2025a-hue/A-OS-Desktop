@@ -580,8 +580,11 @@
   }
 
   function scheduleScan() {
-    window.clearTimeout(mutationTimer);
-    mutationTimer = window.setTimeout(scanPage, 60);
+    if (mutationTimer) return;
+    mutationTimer = window.setTimeout(function () {
+      mutationTimer = 0;
+      scanPage();
+    }, 60);
   }
 
   function confirmPower(action) {
