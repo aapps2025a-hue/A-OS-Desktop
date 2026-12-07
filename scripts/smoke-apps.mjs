@@ -184,34 +184,38 @@ async function main() {
     await waitFor(`Boolean(window.AOS_SYS_USER && document.querySelector('.desktop.aos-reference-shell'))`, "the SYS User runtime and reference shell");
     const initial = await evaluate(`(() => {
       const profiles = JSON.parse(localStorage.getItem('aos-profiles') || '[]');
-      const sys = profiles.find((profile) => profile && profile.name === 'SYS User');
+      const files = JSON.parse(localStorage.getItem('aos-files') || '[]');
       return {
-        profile:Boolean(sys && sys.role === 'administrator'),
+        hidden:!profiles.some((profile) => profile && profile.name === 'SYS User') && !document.querySelector('[data-aos-sys-user-launcher]'),
         password:localStorage.getItem('aos-profile-password-SYS%20User'),
+        folder:Boolean(files.find((file) => file.id === 'aos-sys-user-home' && file.systemPath === 'C://Users/SYSUSER')),
+        app:Boolean(files.find((file) => file.id === 'aos-sys-user-open-app' && file.name === 'open.app')),
         commandCount:Number((window.AOS_SYS_USER.commands()[0].match(/command set \\((\\d+)/i) || [])[1] || 0)
       };
     })()`);
-    if (!initial.profile || initial.password !== "AOS4-SYS" || initial.commandCount < 20) {
+    if (!initial.hidden || !initial.folder || !initial.app || initial.password !== "AOS4-SYS" || initial.commandCount < 20) {
       throw new Error(`SYS User provisioning failed: ${JSON.stringify(initial)}`);
     }
 
-    await evaluate(`window.AOS_SYS_USER.activate()`);
-    const sysDesktopDeadline = Date.now() + 30000;
-    while (Date.now() < sysDesktopDeadline && !(await evaluate(`Boolean(window.AOS_SYS_USER && window.AOS_SYS_USER.isActive() && document.querySelector('.desktop.aos-reference-shell'))`))) {
-      await evaluate(`(() => {
-        const input = document.querySelector('input[type="password"]');
-        if (input) {
-          const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-          setter.call(input, 'AOS4-SYS');
-          input.dispatchEvent(new Event('input', {bubbles:true}));
-          input.dispatchEvent(new Event('change', {bubbles:true}));
-        }
-        const button = [...document.querySelectorAll('button')].find((item) => ['Continue', 'Unlock', 'Sign in'].includes(item.textContent.trim()));
-        if (button) button.click();
-      })()`);
-      await sleep(250);
-    }
-    await waitFor(`Boolean(window.AOS_SYS_USER && window.AOS_SYS_USER.isActive() && document.querySelector('.desktop.aos-reference-shell'))`, "the active SYS User desktop", 1000);
+    await evaluate(`(() => {
+      ${appButton("Files")}.click();
+      window.dispatchEvent(new CustomEvent('aos-files-navigate', {detail:{path:'C://Users/SYSUSER/'}}));
+    })()`);
+    await waitFor(`Boolean(document.querySelector('.aos-files-location-input') && document.querySelector('.aos-files-location-input').value === 'C://Users/SYSUSER/')`, "the hidden SYSUSER folder path");
+    await waitFor(`Boolean([...document.querySelectorAll('.system-window button b')].find((item) => item.textContent.trim() === 'open.app'))`, "open.app inside the hidden SYSUSER folder");
+    await evaluate(`(() => {
+      const name = [...document.querySelectorAll('.system-window button b')].find((item) => item.textContent.trim() === 'open.app');
+      name.closest('button').dispatchEvent(new MouseEvent('dblclick', {bubbles:true, cancelable:true, view:window}));
+    })()`);
+    await waitFor(`Boolean(document.querySelector('.aos-sys-auth input[type="password"]'))`, "the hidden SYS User password dialog");
+    await evaluate(`(() => {
+      const input = document.querySelector('.aos-sys-auth input[type="password"]');
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      setter.call(input, 'AOS4-SYS');
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+      input.closest('form').requestSubmit();
+    })()`);
+    await waitFor(`Boolean(window.AOS_SYS_USER && window.AOS_SYS_USER.isActive())`, "the hidden SYS User session", 1000);
     await evaluate(`${appButton("Terminal")}.click()`);
     await waitFor(`Boolean(document.querySelector('.system-terminal form input'))`, "the SYS User terminal");
     const terminalResult = await evaluate(`(async () => {
@@ -234,7 +238,7 @@ async function main() {
       const file = JSON.parse(localStorage.getItem('aos-files') || '[]').find((item) => item && item.name === 'SYS Test.txt');
       return {
         title:terminal.querySelector('header').innerText,
-        whoami:text.includes('SYS User (administrator)'),
+        whoami:text.includes('SYS User (administrator session)'),
         help:text.includes('42 commands'),
         file:Boolean(file),
         listed:text.includes('[file] SYS Test.txt'),
@@ -273,7 +277,7 @@ async function main() {
     if (!shell.fullWidth || !shell.bottom || shell.background !== "rgb(57, 175, 242)" || !shell.launcherRound || !shell.searchLabel || !shell.status || !shell.avatar || !shell.panel) {
       throw new Error(`Reference shell failed: ${JSON.stringify(shell)}`);
     }
-    console.log("PASS: reference desktop shell, SYS User administrator profile, 42 Terminal commands, A-OS file creation, and Settings controls");
+    console.log("PASS: hidden open.app SYS session, reference desktop shell, 42 Terminal commands, A-OS file creation, and Settings controls");
     cdp.socket.close();
     return;
   }
@@ -295,11 +299,11 @@ async function main() {
         windowMode:"default",
         devCode:"<!doctype html><title>Window Bar Test</title><p>Window bar test</p>"
       });
-      await new Promise((resolve) => setTimeout(resolve, 250));
+      await new Promise((resolve) => setTimeout(resolve, 420));
       const entries = [
         ["Files", document.querySelector('.system-window:not(.aos-filedrop-window):not(.aos-screenshot-window) > header'), '.window-controls-center', ':scope > div:first-child', ':scope > div:last-child img'],
         ["FileDrop", document.querySelector('.aos-filedrop-titlebar'), '.aos-filedrop-controls', ':scope > span', ':scope > img'],
-        ["A-AI", document.querySelector('.aos-ai-chat-window > header'), 'button[aria-label^="Close"]', ':scope > span', ':scope > img'],
+        ["A-AI", document.querySelector('.aos-ai-chat-window > header'), '.aos-unified-window-controls', ':scope > span', ':scope > img'],
         ["A-Store app", document.querySelector('.astore-app-window > .astore-window-head'), '.astore-window-controls', ':scope > span', ':scope > img']
       ];
       const inspected = entries.map(([name, header, controlSelector, titleSelector, iconSelector]) => {
@@ -314,16 +318,48 @@ async function main() {
           name,
           present:true,
           height:Math.round(headerBounds.height),
+          cssHeight:getComputedStyle(header).height,
+          hostTransform:getComputedStyle(header.parentElement).transform,
           background:getComputedStyle(header).backgroundColor,
+          blur:getComputedStyle(header).backdropFilter,
+          controls:control ? control.querySelectorAll('button').length : 0,
           centerDelta:Math.round(centerDelta),
           titleLeft:Boolean(title && title.getBoundingClientRect().left < headerBounds.left + headerBounds.width / 2),
           iconRight:Boolean(icon && icon.getBoundingClientRect().right > headerBounds.left + headerBounds.width * .75)
         };
       });
       const reference = inspected[0];
-      return {inspected, passed:inspected.every((item) => item.present && item.height === 43 && item.background === reference.background && item.centerDelta <= 2 && item.titleLeft && item.iconRight)};
+      const aiWindow = document.querySelector('.aos-ai-chat-window');
+      const fullscreen = aiWindow && aiWindow.querySelector('[data-aos-unified-control="fullscreen"]');
+      if (fullscreen) fullscreen.click();
+      const fullscreenWorks = Boolean(aiWindow && aiWindow.classList.contains('aos-window-fullscreen'));
+      if (fullscreen) fullscreen.click();
+      const filesWindow = document.querySelector('.system-window:not(.aos-filedrop-window):not(.aos-screenshot-window)');
+      const filesFullscreen = filesWindow && [...filesWindow.querySelectorAll('.aos-unified-window-controls button')].find((button) => /maximize|fullscreen|restore/i.test(button.getAttribute('aria-label') || button.title || ''));
+      if (filesFullscreen) filesFullscreen.click();
+      const systemFullscreenWorks = Boolean(filesWindow && filesWindow.classList.contains('aos-window-fullscreen'));
+      if (filesFullscreen) filesFullscreen.click();
+      const close = aiWindow && aiWindow.querySelector('.aos-unified-window-close');
+      if (close) close.click();
+      const closingStarted = Boolean(aiWindow && aiWindow.classList.contains('aos-window-closing'));
+      await new Promise((resolve) => setTimeout(resolve, 240));
+      const closingFinished = Boolean(aiWindow && (!aiWindow.isConnected || aiWindow.hidden || getComputedStyle(aiWindow).display === 'none'));
+      const closeAnimationWorks = Boolean(close && closingStarted && closingFinished);
+      return {inspected, fullscreenWorks, systemFullscreenWorks, closeAnimationWorks, passed:fullscreenWorks && systemFullscreenWorks && closeAnimationWorks && inspected.every((item) => item.present && item.cssHeight === '43px' && item.background === reference.background && item.blur !== 'none' && item.controls >= 3 && item.centerDelta <= 2 && item.titleLeft && item.iconRight)};
     })()`);
     if (!result.passed) throw new Error(`Classic window-bar smoke failed: ${JSON.stringify(result.inspected)}`);
+    await cdp.send("Emulation.setDeviceMetricsOverride", {width:390,height:844,deviceScaleFactor:1,mobile:true,screenWidth:390,screenHeight:844});
+    await sleep(320);
+    const mobileBars = await evaluate(`(() => {
+      const headers = [...document.querySelectorAll('.aos-unified-titlebar')].filter((header) => header.getClientRects().length);
+      return headers.map((header) => {
+        const controls = header.querySelector('.aos-unified-window-controls');
+        const hb = header.getBoundingClientRect();
+        const cb = controls && controls.getBoundingClientRect();
+        return {inside:Boolean(cb && cb.left >= hb.left - 1 && cb.right <= hb.right + 1), height:getComputedStyle(header).height};
+      });
+    })()`);
+    if (!mobileBars.length || mobileBars.some((item) => !item.inside || item.height !== "43px")) throw new Error(`Mobile window-bar layout failed: ${JSON.stringify(mobileBars)}`);
     console.log("PASS: Files, FileDrop, A-AI, and A-Store apps share the original A-OS title bar");
     cdp.socket.close();
     return;

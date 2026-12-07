@@ -804,13 +804,21 @@
   function resolveFilesAddress(address) {
     var parts = String(address || "").replace(/\\/g, "/").trim().split("/").filter(Boolean);
     var usersIndex = parts.findIndex(function (part) { return part.toLowerCase() === "users"; });
-    if (usersIndex >= 0) parts = parts.slice(usersIndex + 2);
+    var requestedUser = "";
+    if (usersIndex >= 0) {
+      requestedUser = parts[usersIndex + 1] || "";
+      parts = parts.slice(usersIndex + 2);
+    }
+    var files = storedFiles();
+    var userRoot = requestedUser && files.find(function (item) {
+      return item && item.type === "folder" && String(item.systemPath || "").toLowerCase() === ("c://users/" + requestedUser).toLowerCase();
+    });
+    if (userRoot && !parts.length) return {folder: userRoot.id, fileId: ""};
     if (!parts.length) return {folder: "home", fileId: ""};
     var first = parts.shift().toLowerCase();
     var known = ["home", "os", "root", "documents", "downloads"];
-    var current = first === "os" || first === "root" ? "root" : first === "documents" ? "documents" : first === "downloads" ? "downloads" : "home";
-    if (known.indexOf(first) === -1) parts.unshift(first);
-    var files = storedFiles();
+    var current = userRoot ? userRoot.id : first === "os" || first === "root" ? "root" : first === "documents" ? "documents" : first === "downloads" ? "downloads" : "home";
+    if (userRoot || known.indexOf(first) === -1) parts.unshift(first);
     var fileId = "";
     parts.forEach(function (part, index) {
       var choices = current === "home" ? ["root", "documents", "downloads"] : [current];
@@ -855,7 +863,7 @@
     var pins = readJson(QUICK_FILE_PINS_KEY, []);
     if (!Array.isArray(pins)) pins = [];
     var files = storedFiles().filter(function (file) {
-      return file && pins.indexOf(file.id) === -1;
+      return file && !file.protected && pins.indexOf(file.id) === -1;
     }).slice(0, 24);
     picker.innerHTML = '<b>Choose a file or folder</b>' + (files.length ? files.map(function (file) {
       return '<button type="button" data-aqs-pick-pin="' + escapeHtml(file.id) + '"><span>' + (file.type === "folder" ? "Folder" : "File") + '</span><b>' + escapeHtml(file.name) + '</b></button>';
@@ -930,8 +938,10 @@
       input.addEventListener("focus", function () { input.select(); });
       bar.appendChild(input);
     }
-    if (document.activeElement !== input && input.value !== pathSpan.textContent.trim()) input.value = pathSpan.textContent.trim();
     var current = resolveFilesAddress(pathSpan.textContent.trim());
+    var currentFolder = storedFiles().find(function (item) { return item && item.id === current.folder && item.systemPath; });
+    var displayPath = currentFolder ? currentFolder.systemPath + "/" : pathSpan.textContent.trim();
+    if (document.activeElement !== input && input.value !== displayPath) input.value = displayPath;
     if (root.dataset.aosFilesLocationReady !== "true") {
       root.dataset.aosFilesLocationReady = "true";
       var saved = readJson(FILES_LAST_LOCATION_KEY, null);

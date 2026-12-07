@@ -1,0 +1,172 @@
+:root {
+  --aos-unified-titlebar-bg: rgba(235, 246, 250, .72);
+  --aos-unified-titlebar-border: rgba(85, 118, 138, .28);
+  --aos-unified-titlebar-text: #152b3a;
+  --aos-unified-titlebar-hover: rgba(92, 132, 156, .16);
+}
+
+.system-window > header.aos-unified-titlebar,
+.astore-app-window > .astore-window-head.aos-unified-titlebar,
+.astore-dev-window > .astore-window-head.aos-unified-titlebar,
+.aos-filedrop-window > .aos-filedrop-titlebar.aos-unified-titlebar,
+.aos-screenshot-window > .aos-screenshot-titlebar.aos-unified-titlebar,
+.aos-ai-chat-window > header.aos-unified-titlebar,
+.aos-ai-file-workspace > header.aos-unified-titlebar {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  height: 43px !important;
+  min-height: 43px !important;
+  padding: 0 12px !important;
+  overflow: visible !important;
+  border-bottom: 1px solid var(--aos-unified-titlebar-border) !important;
+  color: var(--aos-unified-titlebar-text) !important;
+  background: var(--aos-unified-titlebar-bg) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.78), 0 4px 16px rgba(31,63,82,.08) !important;
+  backdrop-filter: blur(22px) saturate(1.42) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.42) !important;
+}
+
+html.glassmorphism-mode .system-window > header.aos-unified-titlebar,
+html.glassmorphism-mode .astore-app-window > .astore-window-head.aos-unified-titlebar,
+html.glassmorphism-mode .astore-dev-window > .astore-window-head.aos-unified-titlebar,
+html.glassmorphism-mode .aos-filedrop-window > .aos-filedrop-titlebar.aos-unified-titlebar,
+html.glassmorphism-mode .aos-screenshot-window > .aos-screenshot-titlebar.aos-unified-titlebar,
+html.glassmorphism-mode .aos-ai-chat-window > header.aos-unified-titlebar,
+html.glassmorphism-mode .aos-ai-file-workspace > header.aos-unified-titlebar {
+  background: var(--aos-unified-titlebar-bg) !important;
+}
+
+.aos-unified-titlebar > span,
+.aos-unified-titlebar > div:first-child {
+  min-width: 0 !important;
+  margin-right: auto !important;
+}
+
+.aos-unified-titlebar > img:first-child,
+.aos-unified-titlebar > div:last-child {
+  margin-left: auto !important;
+}
+
+.aos-unified-window-controls {
+  position: absolute !important;
+  z-index: 5 !important;
+  top: 0 !important;
+  left: 50% !important;
+  display: flex !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  height: 100% !important;
+  margin: 0 !important;
+  transform: translateX(-50%) !important;
+}
+
+.aos-unified-window-controls > button {
+  position: relative !important;
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: var(--aos-unified-titlebar-text) !important;
+  background: transparent !important;
+  font: 500 16px/1 "Segoe UI Symbol", "Segoe UI", sans-serif !important;
+  box-shadow: none !important;
+  transform: none !important;
+  cursor: pointer !important;
+}
+
+.aos-unified-window-controls > button:hover { background: var(--aos-unified-titlebar-hover) !important; }
+.aos-unified-window-controls > button.aos-unified-window-close:hover { color: #fff !important; background: #df3350 !important; }
+
+.aos-unified-window-controls > .aos-unified-window-minimize::before {
+  content: "";
+  width: 11px;
+  border-top: 1.5px solid currentColor;
+}
+
+.aos-unified-window-controls > .aos-unified-window-fullscreen::before {
+  content: "";
+  width: 11px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+}
+
+.aos-unified-window-controls > .aos-unified-window-minimize,
+.aos-unified-window-controls > .aos-unified-window-fullscreen { font-size: 0 !important; }
+
+.aos-window-fullscreen {
+  position: fixed !important;
+  z-index: 2147482500 !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  max-width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  transform: none !important;
+}
+
+@keyframes aos-window-experience-open {
+  from { opacity: 0; transform: translateY(18px) scale(.965); filter: saturate(.86); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: none; }
+}
+
+@keyframes aos-window-experience-close {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(13px) scale(.965); }
+}
+
+@keyframes aos-window-experience-minimize {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(36px) scale(.88); }
+}
+
+.aos-window-opening { animation: aos-window-experience-open 250ms cubic-bezier(.2,.86,.24,1) both !important; }
+.aos-window-closing { pointer-events: none !important; animation: aos-window-experience-close 175ms cubic-bezier(.55,.05,.72,.25) both !important; }
+.aos-window-minimizing { pointer-events: none !important; animation: aos-window-experience-minimize 170ms cubic-bezier(.45,.05,.72,.25) both !important; transform-origin: 50% 100% !important; }
+.aos-window-mode-shift { transition: inset 220ms ease, width 220ms ease, height 220ms ease, border-radius 220ms ease !important; }
+
+.dark-mode,
+.dark-theme {
+  --aos-unified-titlebar-bg: rgba(17, 34, 49, .72);
+  --aos-unified-titlebar-border: rgba(185, 213, 230, .18);
+  --aos-unified-titlebar-text: #edf8fc;
+  --aos-unified-titlebar-hover: rgba(210, 235, 248, .12);
+}
+
+@media (max-width: 560px) {
+  .aos-unified-window-controls > button {
+    flex-basis: 36px !important;
+    width: 36px !important;
+    min-width: 36px !important;
+  }
+
+  .aos-unified-titlebar > span,
+  .aos-unified-titlebar > div:first-child {
+    max-width: calc(50% - 62px) !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .aos-unified-titlebar > img:first-child,
+  .aos-unified-titlebar > div:last-child {
+    max-width: 34px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aos-window-opening,
+  .aos-window-closing,
+  .aos-window-minimizing { animation: none !important; }
+}

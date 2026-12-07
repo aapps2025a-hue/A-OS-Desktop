@@ -8,6 +8,10 @@
   var DEFAULT_PASSWORD = "AOS4-SYS";
   var PROFILE_KEY = "aos-profiles";
   var FILES_KEY = "aos-files";
+  var SESSION_KEY = "aos-sys-user-session";
+  var SYS_FOLDER_ID = "aos-sys-user-home";
+  var SYS_APP_ID = "aos-sys-user-open-app";
+  var SYS_PATH = "C://Users/SYSUSER";
   var APP_KEYS = ["aos-dev-apps", "aos-installed-apps"];
   var WIDGET_KEY = "aos-desktop-widgets";
   var SHORTCUT_KEY = "aos-taskbar-desktop-shortcuts";
@@ -41,27 +45,26 @@
   }
 
   function isSysUser() {
-    return profileName() === PROFILE_NAME;
+    return sessionStorage.getItem(SESSION_KEY) === "true";
   }
 
   function ensureProfile() {
     var profiles = readArray(PROFILE_KEY).map(function (profile, index) {
       if (typeof profile === "string") return {name: profile, email: "", role: index === 0 ? "administrator" : "standard"};
       return profile && typeof profile === "object" ? profile : null;
-    }).filter(Boolean);
-    var sys = profiles.find(function (profile) { return profile.name === PROFILE_NAME; });
-    if (!sys) {
-      sys = {name: PROFILE_NAME, email: PROFILE_EMAIL, role: "administrator", system: true};
-      profiles.push(sys);
-    } else {
-      sys.email = sys.email || PROFILE_EMAIL;
-      sys.role = "administrator";
-      sys.system = true;
+    }).filter(function (profile) { return profile && profile.name !== PROFILE_NAME; });
+    if (!profiles.length) profiles.push({name: "Person", email: "", role: "administrator"});
+    if (profileName() === PROFILE_NAME) {
+      var fallback = profiles[0];
+      localStorage.setItem("aos-profile", fallback.name || "Person");
+      localStorage.setItem("aos-email", fallback.email || "");
+      localStorage.setItem("aos-password", localStorage.getItem(passwordKey(fallback.name)) || "");
     }
     writeJson(PROFILE_KEY, profiles);
     if (localStorage.getItem(passwordKey(PROFILE_NAME)) === null) localStorage.setItem(passwordKey(PROFILE_NAME), DEFAULT_PASSWORD);
-    if (localStorage.getItem(workspaceKey(PROFILE_NAME)) === null) localStorage.setItem(workspaceKey(PROFILE_NAME), "{}");
-    return sys;
+    localStorage.removeItem(workspaceKey(PROFILE_NAME));
+    ensureSystemFiles();
+    return {name: PROFILE_NAME, email: PROFILE_EMAIL, role: "administrator", system: true, hidden: true};
   }
 
   function notify(message) {
@@ -69,7 +72,7 @@
   }
 
   function requireSys() {
-    if (!isSysUser()) throw new Error("This action requires the SYS User administrator profile.");
+    if (!isSysUser()) throw new Error("Open " + SYS_PATH + "/open.app to start a SYS User administrator session.");
   }
 
   function confirmAction(message, phrase) {
@@ -171,6 +174,50 @@
     window.dispatchEvent(new CustomEvent("aos-files-change"));
   }
 
+  function ensureSystemFiles() {
+    var items = readArray(FILES_KEY);
+    var changed = false;
+    var folder = items.find(function (item) { return item && item.id === SYS_FOLDER_ID; });
+    if (!folder) {
+      items.push({
+        id: SYS_FOLDER_ID,
+        name: "SYSUSER",
+        type: "folder",
+        parent: "root",
+        icon: "Files.png",
+        mime: "inode/directory",
+        systemPath: SYS_PATH,
+        protected: true
+      });
+      changed = true;
+    } else if (folder.systemPath !== SYS_PATH || folder.parent !== "root") {
+      folder.systemPath = SYS_PATH;
+      folder.parent = "root";
+      folder.protected = true;
+      changed = true;
+    }
+    var app = items.find(function (item) { return item && item.id === SYS_APP_ID; });
+    if (!app) {
+      items.push({
+        id: SYS_APP_ID,
+        name: "open.app",
+        type: "file",
+        parent: SYS_FOLDER_ID,
+        content: JSON.stringify({type: "aos-system-entry", action: "open-sys-user"}),
+        icon: "Profile.png",
+        mime: "application/x-aos-sys-user",
+        protected: true
+      });
+      changed = true;
+    } else if (app.parent !== SYS_FOLDER_ID || app.mime !== "application/x-aos-sys-user") {
+      app.parent = SYS_FOLDER_ID;
+      app.mime = "application/x-aos-sys-user";
+      app.protected = true;
+      changed = true;
+    }
+    if (changed) saveFiles(items);
+  }
+
   function fileByName(name) {
     var wanted = String(name || "").toLowerCase();
     return files().find(function (file) { return String(file.name || "").toLowerCase() === wanted; });
@@ -221,7 +268,7 @@
       "logs  logs clear  branding clear  clipboard clear  history clear",
       "notifications clear  wallpaper reset  taskbar reset  cache clear",
       "settings export  settings reset  reboot",
-      "Administrator changes require the SYS User profile and confirmation."
+      "Administrator changes require the hidden SYS User session and confirmation."
     ];
   }
 
@@ -272,7 +319,7 @@
       "branding", "clipboard", "history", "notifications", "wallpaper", "taskbar", "cache", "settings", "reboot"
     ].indexOf(name) >= 0;
     if (!recognized) return false;
-    if (commandNeedsSys(name) && !isSysUser()) throw new Error("Switch to the SYS User profile to run this administrator command.");
+    if (commandNeedsSys(name) && !isSysUser()) throw new Error("Open " + SYS_PATH + "/open.app to run this administrator command.");
 
     if (name === "clear") {
       var main = terminalMain(terminal);
@@ -280,14 +327,14 @@
       return true;
     }
     if (name === "help") appendTerminal(terminal, commandHelp());
-    else if (name === "whoami") appendTerminal(terminal, [profileName() + (isSysUser() ? " (administrator)" : " (standard user)")]);
-    else if (name === "status") appendTerminal(terminal, ["A-OS Desktop 4.0 is running.", "Network: " + (navigator.onLine === false ? "offline" : "online"), "Profile: " + profileName()]);
+    else if (name === "whoami") appendTerminal(terminal, [isSysUser() ? "SYS User (administrator session)" : profileName() + " (standard user)"]);
+    else if (name === "status") appendTerminal(terminal, ["A-OS Desktop 4.0 is running.", "Network: " + (navigator.onLine === false ? "offline" : "online"), "Profile: " + profileName(), "SYS session: " + (isSysUser() ? "active" : "hidden")]);
     else if (name === "version") appendTerminal(terminal, ["A-OS Desktop 4.0", "A-OS Terminal 4.0 SYS"]);
     else if (name === "uptime") appendTerminal(terminal, [Math.floor((Date.now() - startedAt) / 1000) + " seconds"]);
     else if (name === "date") appendTerminal(terminal, [new Date().toLocaleDateString("en-GB")]);
     else if (name === "time") appendTerminal(terminal, [new Date().toLocaleTimeString("en-GB")]);
     else if (name === "echo") appendTerminal(terminal, [tokens.join(" ")]);
-    else if (name === "pwd") appendTerminal(terminal, ["C://Users/" + profileName() + "/Home"]);
+    else if (name === "pwd") appendTerminal(terminal, [isSysUser() ? SYS_PATH : "C://Users/" + profileName() + "/Home"]);
     else if (name === "ls") appendTerminal(terminal, files().length ? files().map(function (file) { return (file.type === "folder" ? "[folder] " : "[file] ") + file.name; }) : ["Home is empty."]);
     else if (name === "tree") appendTerminal(terminal, ["C://Users/" + profileName() + "/Home"].concat(files().map(function (file) { return "  |-- " + file.name; })));
     else if (name === "cat") {
@@ -334,7 +381,7 @@
     } else if (name === "users") appendTerminal(terminal, readArray(PROFILE_KEY).map(function (profile) { return (profile.name || profile) + ((profile.role || "standard") === "administrator" ? " [administrator]" : " [standard]"); }));
     else if (name === "user" && sub === "remove") {
       var userName = tokens.slice(1).join(" ");
-      if (!userName || userName === PROFILE_NAME) throw new Error("SYS User cannot remove itself.");
+      if (!userName || userName === PROFILE_NAME) throw new Error("The hidden SYS User session is not a removable profile.");
       if (!confirmAction("Remove the A-OS profile " + userName + " and its saved workspace?", "REMOVE USER")) { appendTerminal(terminal, ["User removal cancelled."]); return true; }
       var nextProfiles = readArray(PROFILE_KEY).filter(function (profile) { return (profile.name || profile) !== userName; });
       writeJson(PROFILE_KEY, nextProfiles);
@@ -345,7 +392,6 @@
       var nextPassword = window.prompt("Enter a new SYS User password (at least 4 characters).");
       if (!nextPassword || nextPassword.length < 4) throw new Error("Password was not changed. It must have at least 4 characters.");
       localStorage.setItem(passwordKey(PROFILE_NAME), nextPassword);
-      localStorage.setItem("aos-password", nextPassword);
       appendTerminal(terminal, ["SYS User password changed."]);
     } else if (name === "apps") {
       var apps = APP_KEYS.flatMap(function (key) { return readArray(key); });
@@ -419,41 +465,85 @@
     return handled;
   }
 
-  function switchToSysUser() {
-    var profile = ensureProfile();
+  function openSettings() {
+    var settings = Array.from(document.querySelectorAll("button[aria-label]"))
+      .find(function (button) { return button.getAttribute("aria-label") === "Settings"; });
+    if (settings) settings.click();
+  }
+
+  function endSysSession() {
+    sessionStorage.removeItem(SESSION_KEY);
+    document.querySelectorAll(".aos-sys-admin-panel,.aos-sys-auth").forEach(function (element) { element.remove(); });
+    scheduleScan();
+    notify("SYS User administrator session ended.");
+  }
+
+  function openSysUser() {
+    ensureProfile();
     if (isSysUser()) {
-      var settings = Array.from(document.querySelectorAll("button[aria-label]"))
-        .find(function (button) { return button.getAttribute("aria-label") === "Settings"; });
-      if (settings) settings.click();
+      openSettings();
       notify("SYS User controls are available in Settings and Terminal.");
       return;
     }
-    if (!window.AOS_USER_PROFILES) {
-      localStorage.setItem("aos-profile", PROFILE_NAME);
-      localStorage.setItem("aos-email", PROFILE_EMAIL);
-      localStorage.setItem("aos-password", localStorage.getItem(passwordKey(PROFILE_NAME)) || DEFAULT_PASSWORD);
-      location.reload();
+    var existing = document.querySelector(".aos-sys-auth");
+    if (existing) {
+      existing.querySelector("input").focus();
       return;
     }
-    sessionStorage.setItem("aos-skip-login", "true");
-    window.AOS_USER_PROFILES.activate(profile, false);
-    location.reload();
+    var dialog = document.createElement("section");
+    dialog.className = "aos-sys-auth";
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-labelledby", "aos-sys-auth-title");
+    dialog.innerHTML = [
+      '<form class="aos-sys-auth-card">',
+      '<header><span><img src="./assets/icons/Profile.png" alt=""><b id="aos-sys-auth-title">open.app</b></span><button type="button" aria-label="Close">&times;</button></header>',
+      '<main><img src="./assets/icons/Profile.png" alt=""><h2>SYS User</h2><p>Administrator access for this A-OS session.</p><label><span>Password</span><input type="password" autocomplete="current-password" required></label><output role="status"></output></main>',
+      '<footer><button type="button" data-cancel>Cancel</button><button type="submit" class="primary">Open</button></footer>',
+      '</form>'
+    ].join("");
+    var form = dialog.querySelector("form");
+    var input = dialog.querySelector("input");
+    var status = dialog.querySelector("output");
+    var close = function () {
+      dialog.classList.add("aos-sys-auth-closing");
+      window.setTimeout(function () { dialog.remove(); }, 170);
+    };
+    dialog.querySelector('header button[aria-label="Close"]').addEventListener("click", close);
+    dialog.querySelector("[data-cancel]").addEventListener("click", close);
+    dialog.addEventListener("pointerdown", function (event) { if (event.target === dialog) close(); });
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var expected = localStorage.getItem(passwordKey(PROFILE_NAME)) || DEFAULT_PASSWORD;
+      if (input.value !== expected) {
+        input.value = "";
+        status.textContent = "Wrong password.";
+        form.classList.remove("aos-sys-auth-error");
+        void form.offsetWidth;
+        form.classList.add("aos-sys-auth-error");
+        input.focus();
+        return;
+      }
+      sessionStorage.setItem(SESSION_KEY, "true");
+      close();
+      scheduleScan();
+      window.setTimeout(openSettings, 190);
+      notify("SYS User administrator session started.");
+    });
+    document.body.appendChild(dialog);
+    window.setTimeout(function () { input.focus(); }, 30);
   }
 
-  function addLauncher() {
-    var launcher = document.querySelector(".launcher");
-    if (!launcher || launcher.querySelector("[data-aos-sys-user-launcher]")) return;
-    var sample = Array.from(launcher.querySelectorAll("button")).find(function (button) { return button.querySelector("img"); });
-    if (!sample) return;
-    var button = document.createElement("button");
-    button.type = "button";
-    button.className = sample.className;
-    button.dataset.aosSysUserLauncher = "true";
-    button.title = isSysUser() ? "Open SYS User controls" : "Switch to SYS User";
-    button.setAttribute("aria-label", "SYS User");
-    button.innerHTML = '<img src="./assets/icons/Profile.png" alt=""><span>SYS User</span>';
-    button.addEventListener("click", switchToSysUser);
-    launcher.appendChild(button);
+  function removeVisibleSysEntries() {
+    document.querySelectorAll("[data-aos-sys-user-launcher]").forEach(function (element) { element.remove(); });
+    document.querySelectorAll(".launcher button,[role='dialog'] button,.login-modern button").forEach(function (button) {
+      var label = (button.getAttribute("aria-label") || "") + " " + (button.textContent || "");
+      if (/\bSYS User\b/i.test(label)) button.remove();
+    });
+    document.querySelectorAll(".desktop-files > button").forEach(function (button) {
+      var name = button.querySelector("b");
+      if (name && name.textContent.trim().toUpperCase() === "SYSUSER") button.remove();
+    });
   }
 
   function settingsWindow() {
@@ -477,9 +567,12 @@
       var password = window.prompt("Enter a new SYS User password (at least 4 characters).");
       if (password && password.length >= 4) {
         localStorage.setItem(passwordKey(PROFILE_NAME), password);
-        localStorage.setItem("aos-password", password);
         message = "SYS User password changed.";
       } else if (password !== null) message = "Password was not changed; use at least 4 characters.";
+    }
+    if (action === "end") {
+      endSysSession();
+      return;
     }
     if (action === "settings" && confirmAction("Reset SYS User settings while keeping profiles, passwords and files?", "RESET SETTINGS")) message = "Reset " + safeSettingsReset() + " settings. Restart A-OS to apply.";
     var status = panel.querySelector("[data-aos-sys-status]");
@@ -505,6 +598,7 @@
       '<button type="button" data-sys-action="session">Clear history</button>',
       '<button type="button" data-sys-action="password">Change password</button>',
       '<button type="button" data-sys-action="export">Export settings</button>',
+      '<button type="button" data-sys-action="end">End SYS session</button>',
       '<button type="button" class="danger" data-sys-action="settings">Reset settings</button>',
       '</div>',
       '<div class="aos-sys-command-note"><b>Terminal 4.0 SYS</b><span>Type <code>help</code> for 42 A-OS commands.</span></div>',
@@ -532,14 +626,13 @@
     if (!desktop) return;
     desktop.classList.add("aos-reference-shell");
     desktop.classList.toggle("aos-sys-user-active", isSysUser());
+    var oldAvatar = desktop.querySelector("button.aos-reference-avatar");
+    if (oldAvatar) oldAvatar.remove();
     if (!desktop.querySelector(".aos-reference-avatar")) {
-      var avatar = document.createElement("button");
-      avatar.type = "button";
+      var avatar = document.createElement("div");
       avatar.className = "aos-reference-avatar";
-      avatar.title = "Open SYS User";
-      avatar.setAttribute("aria-label", "Open SYS User profile");
+      avatar.setAttribute("aria-hidden", "true");
       avatar.textContent = "A";
-      avatar.addEventListener("click", switchToSysUser);
       desktop.appendChild(avatar);
     }
     var shelf = desktop.querySelector(":scope > .shelf");
@@ -572,7 +665,8 @@
   function scan() {
     scanQueued = false;
     document.documentElement.classList.toggle("aos-sys-user", isSysUser());
-    addLauncher();
+    removeVisibleSysEntries();
+    if (!isSysUser()) document.querySelectorAll(".aos-sys-admin-panel").forEach(function (panel) { panel.remove(); });
     addAdminPanel();
     addReferenceShell();
     enhanceTerminal();
@@ -591,12 +685,30 @@
     defaultPassword: DEFAULT_PASSWORD,
     ensure: ensureProfile,
     isActive: isSysUser,
-    activate: switchToSysUser,
+    activate: openSysUser,
+    open: openSysUser,
+    close: endSysSession,
+    path: SYS_PATH + "/open.app",
     runCommand: runCommand,
     commands: commandHelp
   };
 
   document.addEventListener("submit", terminalCapture, true);
+  window.addEventListener("aos-open-with", function (event) {
+    var file = event.detail && event.detail.file;
+    if (!file || (file.id !== SYS_APP_ID && file.mime !== "application/x-aos-sys-user")) return;
+    if (event.cancelable) event.preventDefault();
+    openSysUser();
+  }, true);
+  document.addEventListener("dblclick", function (event) {
+    var button = event.target && event.target.closest && event.target.closest("button");
+    if (!button || !button.closest(".system-window")) return;
+    var name = button.querySelector("b");
+    if (!name || name.textContent.trim().toLowerCase() !== "open.app") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    openSysUser();
+  }, true);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () {
     scan();
     new MutationObserver(scheduleScan).observe(document.body, {childList: true, subtree: true});

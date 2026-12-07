@@ -53,15 +53,19 @@
     };
   }
 
-  function parseFiles() {
+  function allFiles() {
     try {
       var value = JSON.parse(localStorage.getItem("aos-files") || "[]");
-      return Array.isArray(value) ? value.filter(function (file) {
-        return file && file.type !== "folder" && !file.__deletedAt && !/^os-/i.test(String(file.id || ""));
-      }) : [];
+      return Array.isArray(value) ? value : [];
     } catch (_) {
       return [];
     }
+  }
+
+  function parseFiles() {
+    return allFiles().filter(function (file) {
+      return file && !file.protected && file.type !== "folder" && !file.__deletedAt && !/^os-/i.test(String(file.id || ""));
+    });
   }
 
   function escapeHtml(value) {
@@ -89,7 +93,7 @@
   }
 
   function uniqueAosName(name) {
-    var files = parseFiles();
+    var files = allFiles();
     var used = new Set(files.map(function (file) { return String(file.name || "").toLowerCase(); }));
     if (!used.has(String(name).toLowerCase())) return name;
     var dot = name.lastIndexOf(".");
@@ -112,7 +116,7 @@
   async function importLocalFiles(fileList) {
     var incoming = Array.from(fileList || []).slice(0, 12);
     if (!incoming.length) return;
-    var files = parseFiles();
+    var files = allFiles();
     var added = [];
     for (var index = 0; index < incoming.length; index += 1) {
       var file = incoming[index];

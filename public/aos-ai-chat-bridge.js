@@ -112,7 +112,7 @@
   }
 
   function textFile(file) {
-    if (!file || file.type !== "file" || file.__deletedAt) return false;
+    if (!file || file.protected || file.type !== "file" || file.__deletedAt) return false;
     var mime = String(file.mime || "").toLowerCase();
     var name = String(file.name || "").toLowerCase();
     if (mime.indexOf("text/") === 0 || /json|javascript|xml|yaml/.test(mime)) return true;
