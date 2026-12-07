@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=A-OS Advanced Terminal
+Comment=Run Debian commands and A-OS Python tools
+Exec=xterm -T "A-OS Advanced Terminal" -fa "DejaVu Sans Mono" -fs 11 -bg "#070b22" -fg "#f5fbff" -e python3 /usr/local/lib/aos/advanced_terminal.py
+Icon=aos-advanced-terminal
+Terminal=false
+Categories=System;TerminalEmulator;
+StartupNotify=true

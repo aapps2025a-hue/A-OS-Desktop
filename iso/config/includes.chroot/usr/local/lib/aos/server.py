@@ -5,7 +5,7 @@ from pathlib import Path
 from threading import Lock, Thread, Timer
 from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
-from urllib.parse import urlparse
+from urllib.parse import quote, unquote, urlparse
 import hashlib
 import base64
 import binascii
@@ -57,6 +57,8 @@ MIN_ALONGSIDE_BYTES = 32 * GIB
 AUTO_SPACE_BYTES = MIN_ALONGSIDE_BYTES + 4 * MIB
 MIN_WINDOWS_REMAIN_BYTES = 32 * GIB
 NTFS_RESIZE_MARGIN_BYTES = 8 * MIB
+LINUX_APPLICATION_ROOTS = (Path("/usr/share/applications"), Path("/home/aos/.local/share/applications"))
+LINUX_ICON_ROOTS = (Path("/usr/share/icons"), Path("/home/aos/.local/share/icons"))
 EFI_SYSTEM_GUID = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
 WINDOWS_LOADER = ("EFI", "Microsoft", "Boot", "bootmgfw.efi")
 os.chdir(PACKAGED_ROOT)
@@ -340,11 +342,57 @@ def open_native_browser(value):
     return address
 
 
-def linux_applications():
+def resolve_linux_icon(icon_value):
+    value = str(icon_value or "").strip()
+    if not value:
+        return None
+    direct = Path(value)
+    if direct.is_absolute():
+        try:
+            direct = direct.resolve(strict=True)
+        except (OSError, RuntimeError):
+            return None
+        if direct.is_file() and direct.suffix.lower() in {".png", ".svg", ".jpg", ".jpeg", ".webp"} and direct.stat().st_size <= 8 * MIB:
+            return direct
+        return None
+    if Path(value).name != value or not re.fullmatch(r"[A-Za-z0-9._+-]+", value):
+        return None
+    icon_name = Path(value).stem if Path(value).suffix.lower() in {".png", ".svg", ".jpg", ".jpeg", ".webp"} else value
+    extensions = [Path(value).suffix.lower()] if Path(value).suffix else [".png", ".svg", ".webp", ".jpg"]
+    sizes = ("scalable", "512x512", "256x256", "128x128", "96x96", "64x64", "48x48", "32x32", "24x24", "16x16")
+    contexts = ("apps", "categories", "devices", "actions")
+    for root in LINUX_ICON_ROOTS:
+        if not root.is_dir():
+            continue
+        try:
+            themes = sorted(path for path in root.iterdir() if path.is_dir())
+        except OSError:
+            continue
+        for theme in themes:
+            for size in sizes:
+                for context in contexts:
+                    for extension in extensions:
+                        candidate = theme / size / context / (icon_name + extension)
+                        try:
+                            if candidate.is_file() and candidate.stat().st_size <= 8 * MIB:
+                                return candidate.resolve()
+                        except OSError:
+                            continue
+    for pixmap_root in (Path("/usr/share/pixmaps"), Path("/home/aos/.local/share/pixmaps")):
+        for extension in extensions:
+            candidate = pixmap_root / (icon_name + extension)
+            try:
+                if candidate.is_file() and candidate.stat().st_size <= 8 * MIB:
+                    return candidate.resolve()
+            except OSError:
+                continue
+    return None
+
+
+def linux_application_records():
     applications = []
     seen = set()
-    roots = [Path("/usr/share/applications"), Path("/home/aos/.local/share/applications")]
-    for root in roots:
+    for root in LINUX_APPLICATION_ROOTS:
         if not root.is_dir():
             continue
         for desktop_file in sorted(root.glob("*.desktop")):
@@ -361,7 +409,7 @@ def linux_applications():
                 if "=" not in line or line.startswith("#"):
                     continue
                 key, value = line.split("=", 1)
-                if key in {"Name", "NoDisplay", "Hidden", "Type"}:
+                if key in {"Name", "Comment", "Icon", "NoDisplay", "Hidden", "Type"}:
                     values[key] = value.strip()
             if values.get("Type", "Application") != "Application":
                 continue
@@ -370,9 +418,33 @@ def linux_applications():
             name = values.get("Name", "").strip()
             if not name:
                 continue
-            applications.append({"id": app_id, "name": name})
+            icon_path = resolve_linux_icon(values.get("Icon"))
+            applications.append({
+                "id": app_id,
+                "name": name,
+                "comment": values.get("Comment", "").strip(),
+                "icon": "/__aos/linux/icon/" + quote(app_id, safe="") if icon_path else "",
+                "_icon_path": icon_path,
+            })
             seen.add(app_id)
-    return {"ok": True, "apps": sorted(applications, key=lambda app: app["name"].lower())}
+    return sorted(applications, key=lambda app: app["name"].lower())
+
+
+def linux_applications():
+    applications = []
+    for record in linux_application_records():
+        applications.append({key: value for key, value in record.items() if not key.startswith("_")})
+    return {"ok": True, "apps": applications}
+
+
+def linux_application_icon(identifier):
+    requested = str(identifier or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9._+-]+", requested):
+        raise RuntimeError("Invalid Linux application icon")
+    match = next((app for app in linux_application_records() if app["id"].lower() == requested.lower()), None)
+    if not match or not match.get("_icon_path"):
+        raise RuntimeError("Linux application icon not found")
+    return match["_icon_path"]
 
 
 def launch_linux_application(identifier):
@@ -1990,6 +2062,19 @@ class AosHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _binary_file(self, path):
+        try:
+            body = path.read_bytes()
+        except OSError as error:
+            raise RuntimeError("Linux application icon could not be read") from error
+        if len(body) > 8 * MIB:
+            raise RuntimeError("Linux application icon is too large")
+        self.send_response(200)
+        self.send_header("Content-Type", mimetypes.guess_type(path.name)[0] or "application/octet-stream")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def _body(self):
         length = min(int(self.headers.get("Content-Length", "0") or 0), MAX_BODY)
         if not length:
@@ -2004,6 +2089,12 @@ class AosHandler(SimpleHTTPRequestHandler):
         if route.startswith("/__aos/"):
             if not self._same_machine_request():
                 self._json(403, {"ok": False, "error": "Local A-OS request required"})
+                return
+            if route.startswith("/__aos/linux/icon/"):
+                try:
+                    self._binary_file(linux_application_icon(unquote(route[len("/__aos/linux/icon/"):])))
+                except RuntimeError as error:
+                    self._json(404, {"ok": False, "error": str(error)})
                 return
             routes = {
                 "/__aos/system": system_state,

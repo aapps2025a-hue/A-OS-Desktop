@@ -9,6 +9,9 @@ xinit
 openbox
 chromium
 python3
+python3-tk
+xterm
+libgtk-3-bin
 curl
 ca-certificates
 parted

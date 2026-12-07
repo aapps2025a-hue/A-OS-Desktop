@@ -179,6 +179,31 @@ async function main() {
     await sleep(250);
   }
   await waitFor(`${appButton("Files")} != null`, "the A-OS desktop", 1000);
+  await waitFor(`Boolean(window.AOS_LINUX_APPS && ${appButton("Linux Apps")} && ${appButton("Advanced Terminal")})`, "the Linux Apps and Advanced Terminal launchers");
+  await evaluate(`${appButton("Linux Apps")}.click()`);
+  await waitFor(`Boolean(document.querySelector('#aos-linux-apps-window:not([hidden]) [data-linux-grid]'))`, "the Linux Apps browser");
+  await evaluate(`document.querySelector('#aos-linux-apps-window [aria-label="Close"]').click()`);
+  await waitFor(`!document.querySelector('#aos-linux-apps-window')`, "the Linux Apps browser to close");
+  await evaluate(`${appButton("Advanced Terminal")}.click()`);
+  await waitFor(`Boolean(document.querySelector('#aos-advanced-terminal-window:not([hidden]) [data-advanced-terminal-input]'))`, "Advanced Terminal");
+  const advancedTerminal = await evaluate(`({
+    title: document.querySelector('#aos-advanced-terminal-window header').innerText,
+    output: document.querySelector('.aos-advanced-terminal-output').innerText,
+    icon: document.querySelector('#aos-advanced-terminal-window header img').getAttribute('src')
+  })`);
+  if (!advancedTerminal.title.includes("Advanced Terminal") || !advancedTerminal.output.includes("Debian shell and Python 3") || !advancedTerminal.icon.includes("Advanced%20Terminal.png")) {
+    throw new Error(`Advanced Terminal did not load correctly: ${JSON.stringify(advancedTerminal)}`);
+  }
+  await evaluate(`document.querySelector('#aos-advanced-terminal-window [aria-label="Close"]').click()`);
+  await waitFor(`!document.querySelector('#aos-advanced-terminal-window')`, "Advanced Terminal to close");
+
+  if (process.env.AOS_LINUX_APPS_SMOKE === "1") {
+    const visibleArea = await evaluate("document.body.getBoundingClientRect().width > 900 && document.body.getBoundingClientRect().height > 500");
+    if (!visibleArea) throw new Error("A-OS rendered an empty or undersized page");
+    console.log("A-OS Linux Apps and Advanced Terminal smoke test passed");
+    cdp.socket.close();
+    return;
+  }
 
   if (process.env.AOS_SYS_SMOKE === "1") {
     await waitFor(`Boolean(window.AOS_SYS_USER && document.querySelector('.desktop.aos-reference-shell'))`, "the SYS User runtime and reference shell");

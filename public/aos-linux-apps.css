@@ -1,0 +1,254 @@
+.aos-linux-window {
+  position: fixed;
+  z-index: 2147481800;
+  top: clamp(54px, 9vh, 96px);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  width: min(920px, calc(100vw - 32px));
+  height: min(650px, calc(100dvh - 116px));
+  min-width: 320px;
+  min-height: 360px;
+  overflow: hidden;
+  border: 1px solid rgba(73, 112, 135, .48);
+  border-radius: 8px;
+  color: #142b3b;
+  background: #edf7fa;
+  box-shadow: 0 28px 90px rgba(2, 18, 31, .45);
+  transform: translateX(-50%);
+  font-family: "TT Norms", Inter, system-ui, sans-serif;
+}
+
+.aos-linux-window[hidden] { display: none !important; }
+
+.aos-linux-window > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 43px;
+  padding: 0 12px;
+  cursor: move;
+  user-select: none;
+}
+
+.aos-linux-window-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.aos-linux-window-title img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.aos-linux-window-title span { display: grid; min-width: 0; }
+.aos-linux-window-title b { font-size: 13px; }
+.aos-linux-window-title small { color: #526d7d; font-size: 10px; }
+
+.aos-linux-window .window-controls-center > button {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.aos-linux-apps-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  background: #f7fbfc;
+}
+
+.aos-linux-apps-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid #cadbe3;
+  background: #e8f3f7;
+}
+
+.aos-linux-apps-search {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #a7c0cc;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.aos-linux-apps-search input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  color: #122a3a;
+  background: transparent;
+  font: 13px inherit;
+}
+
+.aos-linux-apps-toolbar button,
+.aos-linux-terminal-toolbar button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #7d9fb0;
+  border-radius: 7px;
+  color: #123148;
+  background: #fff;
+  font: 800 12px inherit;
+  cursor: pointer;
+}
+
+.aos-linux-apps-toolbar button:hover,
+.aos-linux-terminal-toolbar button:hover { background: #d9edf5; }
+
+.aos-linux-app-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 10px;
+  align-content: start;
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+}
+
+.aos-linux-app-card {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-height: 76px;
+  padding: 10px;
+  text-align: left;
+  border: 1px solid #bed0d9;
+  border-radius: 7px;
+  color: #142b3b;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(27, 63, 82, .08);
+  cursor: pointer;
+}
+
+.aos-linux-app-card:hover,
+.aos-linux-app-card:focus-visible {
+  border-color: #398cb2;
+  background: #eef9fd;
+  outline: none;
+}
+
+.aos-linux-app-card img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+}
+
+.aos-linux-app-card span { display: grid; gap: 3px; min-width: 0; }
+.aos-linux-app-card b { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.aos-linux-app-card small { color: #607987; font-size: 10px; line-height: 1.25; }
+
+.aos-linux-apps-empty {
+  grid-column: 1 / -1;
+  align-self: center;
+  max-width: 430px;
+  margin: 42px auto;
+  text-align: center;
+  color: #536e7c;
+  font-size: 13px;
+}
+
+.aos-linux-apps-status {
+  min-height: 34px;
+  padding: 9px 13px;
+  border-top: 1px solid #cadbe3;
+  color: #4c6877;
+  background: #e8f3f7;
+  font-size: 11px;
+}
+
+.aos-advanced-terminal-window {
+  width: min(980px, calc(100vw - 32px));
+  height: min(680px, calc(100dvh - 112px));
+  color: #eef8ff;
+  background: #070b1f;
+}
+
+.aos-linux-terminal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-bottom: 1px solid #27335f;
+  background: #10183a;
+}
+
+.aos-linux-terminal-toolbar span { color: #9eafd1; font-size: 11px; }
+.aos-linux-terminal-toolbar button { color: #eaf6ff; border-color: #4b5ba1; background: #172251; }
+.aos-linux-terminal-toolbar button:disabled { opacity: .45; cursor: default; }
+
+.aos-advanced-terminal-output {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+  color: #eaf7ff;
+  background: linear-gradient(115deg, #050818, #191b69 58%, #3132c9);
+  font: 12px/1.52 "DejaVu Sans Mono", Consolas, monospace;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.aos-advanced-terminal-form {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border-top: 1px solid #27335f;
+  background: #080d27;
+  font: 12px "DejaVu Sans Mono", Consolas, monospace;
+}
+
+.aos-advanced-terminal-form label { color: #58d8ff; font-weight: 800; }
+.aos-advanced-terminal-form input {
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #43538e;
+  border-radius: 6px;
+  outline: 0;
+  color: #fff;
+  background: #11183d;
+  font: inherit;
+}
+
+.aos-advanced-terminal-form input:focus { border-color: #55c6f4; }
+.aos-advanced-terminal-form button {
+  height: 36px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 6px;
+  color: #071423;
+  background: #58d8ff;
+  font: 900 12px inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 620px) {
+  .aos-linux-window { top: 48px; width: calc(100vw - 16px); height: calc(100dvh - 90px); }
+  .aos-linux-app-grid { grid-template-columns: 1fr; }
+  .aos-linux-apps-toolbar { flex-wrap: wrap; }
+  .aos-linux-apps-search { flex-basis: 100%; }
+  .aos-linux-terminal-toolbar span { display: none; }
+  .aos-advanced-terminal-form { grid-template-columns: auto minmax(0, 1fr); }
+  .aos-advanced-terminal-form button { grid-column: 1 / -1; }
+}
+

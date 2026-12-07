@@ -472,6 +472,51 @@ Boot0007* A-OS
         self.assertIn("systemctl enable aos-filedrop.service", hook)
         self.assertIn("cp filedrop/__init__.py filedrop/filedrop_service.py", workflow)
 
+    def test_iso_packages_advanced_terminal_and_linux_app_launcher(self):
+        config = REPOSITORY / "iso/config"
+        packages = (config / "package-lists/aos.list.chroot").read_text()
+        desktop_entry = (config / "includes.chroot/usr/share/applications/aos-advanced-terminal.desktop").read_text()
+        terminal_source = (config / "includes.chroot/usr/local/lib/aos/advanced_terminal.py").read_text(encoding="utf-8")
+        for package in ("xterm", "python3-tk", "libgtk-3-bin"):
+            self.assertIn(package, packages)
+        self.assertIn("Name=A-OS Advanced Terminal", desktop_entry)
+        self.assertIn("python3 /usr/local/lib/aos/advanced_terminal.py", desktop_entry)
+        self.assertIn("Icon=aos-advanced-terminal", desktop_entry)
+        self.assertTrue((config / "includes.chroot/usr/share/icons/hicolor/256x256/apps/aos-advanced-terminal.png").is_file())
+        self.assertIn('versi = "A-OS V4.0"', terminal_source)
+        compile(terminal_source, "advanced_terminal.py", "exec")
+
+    def test_linux_application_catalog_includes_native_icons(self):
+        original_app_roots = SERVER.LINUX_APPLICATION_ROOTS
+        original_icon_roots = SERVER.LINUX_ICON_ROOTS
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            applications = root / "applications"
+            icon_root = root / "icons"
+            icon = icon_root / "AOS" / "scalable" / "apps" / "sample-app.svg"
+            applications.mkdir()
+            icon.parent.mkdir(parents=True)
+            icon.write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
+            (applications / "sample.desktop").write_text(
+                "[Desktop Entry]\nType=Application\nName=Sample Linux App\n"
+                "Comment=Runs on Debian\nIcon=sample-app\n"
+            )
+            SERVER.LINUX_APPLICATION_ROOTS = (applications,)
+            SERVER.LINUX_ICON_ROOTS = (icon_root,)
+            try:
+                catalog = SERVER.linux_applications()
+                resolved = SERVER.linux_application_icon("sample")
+            finally:
+                SERVER.LINUX_APPLICATION_ROOTS = original_app_roots
+                SERVER.LINUX_ICON_ROOTS = original_icon_roots
+        self.assertEqual(catalog["apps"], [{
+            "id": "sample",
+            "name": "Sample Linux App",
+            "comment": "Runs on Debian",
+            "icon": "/__aos/linux/icon/sample",
+        }])
+        self.assertEqual(resolved.name, "sample-app.svg")
+
     def test_volume_state_reads_pipewire_default_sink(self):
         with patch.object(SERVER, "run_as_aos", return_value=(0, "Volume: 0.65 [MUTED]", "")):
             state = SERVER.volume_state()
