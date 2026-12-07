@@ -251,4 +251,3 @@
   .aos-advanced-terminal-form { grid-template-columns: auto minmax(0, 1fr); }
   .aos-advanced-terminal-form button { grid-column: 1 / -1; }
 }
-
