@@ -24,7 +24,7 @@
 
   var BUILT_INS = [
     {slug: "a-store-dev", name: "A-Store Dev", description: "Build, review, publish, and update A-Store apps from a folder or A-OS Files.", category: "Tools", version: "1.0.0", logo: asset("Code.png"), preview: asset("Code.png"), builtin: true, trusted: true, downloads: 1000},
-    {slug: "a-ai", name: "A-AI", description: "The A-OS assistant for ideas, questions, and everyday work.", category: "Productivity", version: "1.0.0", logo: asset("AI Services (Hidden App).png"), preview: asset("AI Services (Hidden App).png"), url: "https://a-ai.web.app/", builtin: true, trusted: true, downloads: 1800},
+    {slug: "a-ai", name: "A-AI", description: "The voice-first A-OS assistant for device commands, spoken replies, questions, and everyday work.", category: "Productivity", version: "2.0.0", logo: asset("AI Services (Hidden App).png"), preview: asset("AI Services (Hidden App).png"), url: "https://a-os-desktop.web.app/a-os-ai.html", builtin: true, trusted: true, downloads: 1800},
     {slug: "youtube", name: "YouTube", description: "Watch videos and channels in the YouTube web app.", category: "Entertainment", version: "1.0.0", logo: asset("Video.png"), preview: asset("Video.png"), url: "https://www.youtube.com/", builtin: true, trusted: true, downloads: 4200},
     {slug: "wikipedia", name: "Wikipedia", description: "Read and search the free encyclopedia.", category: "Education", version: "1.0.0", logo: asset("Internet.png"), preview: asset("Internet.png"), url: "https://www.wikipedia.org/", builtin: true, trusted: true, downloads: 2100},
     {slug: "weba", name: "WebA", description: "Open the WebA application collection.", category: "Web", version: "1.0.0", logo: asset("Internet.png"), preview: asset("Internet.png"), url: "https://weba-online.web.app/", builtin: true, trusted: true, downloads: 1450}
@@ -698,6 +698,7 @@
     app = normalizeApp(app);
     options = options || {};
     if (app.slug === "a-store-dev") return openDeveloper();
+    if (app.slug === "a-ai" && window.AOS_AI_HOME_BRIDGE) return window.AOS_AI_HOME_BRIDGE.open();
     var existing = Array.from(document.querySelectorAll(".astore-app-instance[data-a-store-slug]")).find(function (layer) {
       return layer.dataset.aStoreSlug === app.slug;
     });

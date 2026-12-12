@@ -205,6 +205,48 @@ async function main() {
     return;
   }
 
+  if (process.env.AOS_AI_HOME_SMOKE === "1") {
+    await waitFor(`Boolean(window.AOS_AI_HOME_BRIDGE && ${appButton("AI shortcut")})`, "the A-AI Home desktop bridge");
+    await evaluate(`${appButton("AI shortcut")}.click()`);
+    await waitFor(`Boolean(document.querySelector('.aos-ai-home-window iframe'))`, "the A-AI Home window");
+    await waitFor(`Boolean(document.querySelector('.aos-ai-home-window iframe').contentWindow.AOS_AI_HOME)`, "the A-AI Home assistant runtime");
+    const initialAssistant = await evaluate(`(() => {
+      const windowElement = document.querySelector('.aos-ai-home-window');
+      const frameDocument = windowElement.querySelector('iframe').contentDocument;
+      return {
+        title: windowElement.querySelector('header').innerText,
+        prompt: frameDocument.querySelector('#assistantInput').placeholder,
+        voice: frameDocument.querySelector('#voiceSupport').textContent,
+        remoteOverlay: Boolean(document.querySelector('.sparkle-embed'))
+      };
+    })()`);
+    if (!initialAssistant.title.includes("A-AI Home") || !initialAssistant.prompt.includes("Ask A-AI") || initialAssistant.remoteOverlay) {
+      throw new Error(`A-AI Home window did not replace the old overlay: ${JSON.stringify(initialAssistant)}`);
+    }
+    await evaluate(`document.querySelector('.aos-ai-home-window iframe').contentWindow.AOS_AI_HOME.ask('What time is it?')`);
+    await waitFor(`document.querySelector('.aos-ai-home-window iframe').contentDocument.querySelector('#conversation').innerText.includes('It is')`, "a local A-AI answer");
+    await evaluate(`(() => {
+      const frameWindow = document.querySelector('.aos-ai-home-window iframe').contentWindow;
+      frameWindow.__aosLastSpoken = '';
+      Object.defineProperty(frameWindow, 'speechSynthesis', { configurable:true, value:{
+        cancel(){},
+        speak(utterance){ frameWindow.__aosLastSpoken = utterance.text; utterance.onstart?.(); utterance.onend?.(); }
+      }});
+      frameWindow.fetch = async () => new frameWindow.Response(JSON.stringify({answer:'The A-AI model is speaking from the A-OS home screen.'}), {status:200, headers:{'Content-Type':'application/json'}});
+      frameWindow.AOS_AI_HOME.ask('Explain where you are answering from.');
+    })()`);
+    await waitFor(`document.querySelector('.aos-ai-home-window iframe').contentDocument.querySelector('#conversation').innerText.includes('A-AI model is speaking')`, "the A-AI model answer on the home screen");
+    const spokenModelAnswer = await evaluate(`document.querySelector('.aos-ai-home-window iframe').contentWindow.__aosLastSpoken`);
+    if (!spokenModelAnswer.includes("A-AI model is speaking")) throw new Error(`A-AI did not speak the model answer: ${spokenModelAnswer}`);
+    await evaluate(`document.querySelector('.aos-ai-home-window iframe').contentWindow.AOS_AI_HOME.ask('Open Files')`);
+    await waitFor(`Boolean([...document.querySelectorAll('.system-window')].find((item) => item.innerText.includes('Files')))`, "A-AI opening Files");
+    const assistantMinimized = await evaluate(`document.querySelector('.aos-ai-home-window').dataset.minimized === 'true'`);
+    if (!assistantMinimized) throw new Error("A-AI Home did not minimize after opening an A-OS app");
+    console.log("PASS: A-AI Home types, answers with the model, speaks replies, launches A-OS apps, and replaces the old remote overlay");
+    cdp.socket.close();
+    return;
+  }
+
   if (process.env.AOS_SYS_SMOKE === "1") {
     await waitFor(`Boolean(window.AOS_SYS_USER && document.querySelector('.desktop.aos-reference-shell'))`, "the SYS User runtime and reference shell");
     const initial = await evaluate(`(() => {

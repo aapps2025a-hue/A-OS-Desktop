@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en" data-aos-surface="assistant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>A-AI Home | A-OS</title>
+    <meta name="description" content="A-AI Home is the voice-first assistant for A-OS." />
+    <link rel="icon" type="image/png" href="./assets/icons/AI Services (Hidden App).png" />
+    <link rel="stylesheet" href="./aos-ai-home.css?v=20261212-homeai2" />
+  </head>
+  <body>
+    <main class="aai-shell">
+      <header class="aai-topbar">
+        <a class="aai-brand" href="./a-os.html" aria-label="Return to A-OS">
+          <img src="./assets/icons/AI Services (Hidden App).png" alt="" />
+          <span><b>A-AI</b><small>Home assistant</small></span>
+        </a>
+        <div class="aai-topbar-actions">
+          <span class="aai-privacy"><i></i><span>Microphone off</span></span>
+          <button class="aai-icon-button" id="chatToggle" type="button" title="Open A-AI chat" aria-label="Open A-AI chat">
+            <span aria-hidden="true">A</span>
+          </button>
+          <a class="aai-back" href="./a-os.html">A-OS Desktop</a>
+        </div>
+      </header>
+
+      <section class="aai-workspace">
+        <aside class="aai-device-rail" aria-label="Device information">
+          <div class="aai-clock-block">
+            <time id="homeTime">--:--</time>
+            <p id="homeDate">Loading date...</p>
+          </div>
+          <div class="aai-device-row">
+            <span>Internet</span>
+            <b id="networkStatus">Checking...</b>
+          </div>
+          <div class="aai-device-row">
+            <span>Battery</span>
+            <b id="batteryStatus">Checking...</b>
+          </div>
+          <div class="aai-device-row">
+            <span>Voice</span>
+            <b id="voiceSupport">Checking...</b>
+          </div>
+          <button class="aai-wake-toggle" id="wakeToggle" type="button" aria-pressed="false">
+            <span class="aai-toggle-track"><i></i></span>
+            <span><b>Hey A</b><small>Wake-word listening</small></span>
+          </button>
+        </aside>
+
+        <section class="aai-stage" aria-label="A-AI assistant">
+          <div class="aai-greeting">
+            <p id="greetingLabel">Good day</p>
+            <h1>What can I help with?</h1>
+          </div>
+
+          <button class="aai-orb" id="assistantOrb" type="button" aria-label="Talk to A-AI" aria-pressed="false">
+            <span class="aai-orb-ring aai-orb-ring-one"></span>
+            <span class="aai-orb-ring aai-orb-ring-two"></span>
+            <span class="aai-orb-core">
+              <img src="./assets/icons/AI Services (Hidden App).png" alt="" />
+            </span>
+          </button>
+
+          <div class="aai-listening-bars" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <p class="aai-state" id="assistantState" role="status">Select the microphone or say “Hey A” after enabling voice.</p>
+
+          <div class="aai-conversation" id="conversation" aria-live="polite">
+            <article class="aai-message aai-message-assistant">
+              <span>A</span>
+              <p>I can open A-OS apps, report device status, answer with the A-AI model, and speak every reply from your home screen.</p>
+            </article>
+          </div>
+
+          <form class="aai-composer" id="assistantForm">
+            <button id="microphoneButton" type="button" aria-label="Start listening" title="Start listening">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.7 3.7 0 0 0 3.7-3.7V6.7a3.7 3.7 0 1 0-7.4 0v4.6A3.7 3.7 0 0 0 12 15Zm7-4a1 1 0 0 0-2 0 5 5 0 0 1-10 0 1 1 0 0 0-2 0 7 7 0 0 0 6 6.9V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.1A7 7 0 0 0 19 11Z"/></svg>
+            </button>
+            <label for="assistantInput" class="sr-only">Ask A-AI</label>
+            <input id="assistantInput" autocomplete="off" placeholder="Ask A-AI or type an A-OS command" />
+            <button class="aai-send" type="submit" aria-label="Send" title="Send">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.4 20.4 17.8-7.5a1 1 0 0 0 0-1.8L3.4 3.6A1 1 0 0 0 2 4.7l1.7 5.7 8.1 1.6-8.1 1.6L2 19.3a1 1 0 0 0 1.4 1.1Z"/></svg>
+            </button>
+          </form>
+
+          <div class="aai-suggestions" aria-label="Suggested commands">
+            <button type="button" data-prompt="Open Files">Open Files</button>
+            <button type="button" data-prompt="How is my internet?">Internet</button>
+            <button type="button" data-prompt="What is my battery level?">Battery</button>
+            <button type="button" data-prompt="What can you do?">Try A-AI</button>
+          </div>
+        </section>
+
+        <aside class="aai-chat-drawer" id="chatDrawer" aria-label="A-AI Chat" aria-hidden="true">
+          <header>
+            <span><b>A-AI Chat</b><small>Full chat workspace</small></span>
+            <button type="button" id="chatClose" aria-label="Close A-AI chat" title="Close">×</button>
+          </header>
+          <iframe id="chatFrame" title="A-AI Chat" data-src="https://a-ai.web.app/askembed" sandbox="allow-scripts allow-forms allow-same-origin allow-modals allow-downloads allow-popups" allow="clipboard-read; clipboard-write"></iframe>
+        </aside>
+      </section>
+
+      <footer class="aai-command-dock" aria-label="A-OS quick actions">
+        <button type="button" data-command="open-files"><img src="./assets/icons/Files.png" alt="" /><span>Files</span></button>
+        <button type="button" data-command="open-browser"><img src="./assets/icons/Internet.png" alt="" /><span>Internet</span></button>
+        <button type="button" data-command="open-terminal"><img src="./assets/icons/Terminal.png" alt="" /><span>Terminal</span></button>
+        <button type="button" data-command="open-settings"><img src="./assets/icons/Settings.png" alt="" /><span>Settings</span></button>
+        <button type="button" data-command="open-store"><img src="./assets/icons/Downloads.png" alt="" /><span>A-Store</span></button>
+      </footer>
+    </main>
+    <script src="./aos-ai-home.js?v=20261212-homeai2"></script>
+  </body>
+</html>
