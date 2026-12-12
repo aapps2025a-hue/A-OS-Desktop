@@ -240,9 +240,10 @@ async function main() {
     if (!spokenModelAnswer.includes("A-AI model is speaking")) throw new Error(`A-AI did not speak the model answer: ${spokenModelAnswer}`);
     await evaluate(`document.querySelector('.aos-ai-home-window iframe').contentWindow.AOS_AI_HOME.ask('Open Files')`);
     await waitFor(`Boolean([...document.querySelectorAll('.system-window')].find((item) => item.innerText.includes('Files')))`, "A-AI opening Files");
+    await waitFor(`Boolean([...document.querySelectorAll('.system-window')].find((item) => item.innerText.includes('Files') && item.classList.contains('aos-window-fullscreen')))`, "A-AI opening Files in full screen");
     const assistantMinimized = await evaluate(`document.querySelector('.aos-ai-home-window').dataset.minimized === 'true'`);
     if (!assistantMinimized) throw new Error("A-AI Home did not minimize after opening an A-OS app");
-    console.log("PASS: A-AI Home types, answers with the model, speaks replies, launches A-OS apps, and replaces the old remote overlay");
+    console.log("PASS: A-AI Home types, answers with the model, speaks replies, launches A-OS apps full screen, and replaces the old remote overlay");
     cdp.socket.close();
     return;
   }

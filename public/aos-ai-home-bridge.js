@@ -3,6 +3,15 @@
 
   if (window.AOS_AI_HOME_BRIDGE) return;
   var zIndex = 2147482100;
+  var APP_WINDOW_SELECTOR = [
+    ".system-window",
+    ".astore-app-window",
+    ".astore-dev-window",
+    ".aos-filedrop-window",
+    ".aos-screenshot-window",
+    ".aos-ai-chat-window",
+    ".aos-ai-file-workspace"
+  ].join(",");
   var channel = null;
   try { channel = new BroadcastChannel("aos-ai-home"); } catch (_) {}
 
@@ -22,10 +31,54 @@
     }) || null;
   }
 
+  function visible(element) {
+    return Boolean(element && element.isConnected && !element.hidden && element.getClientRects().length && getComputedStyle(element).display !== "none");
+  }
+
+  function appWindow(names, windowsBeforeOpen) {
+    var wanted = (Array.isArray(names) ? names : [names]).map(function (name) { return String(name).toLowerCase(); });
+    var windows = Array.from(document.querySelectorAll(APP_WINDOW_SELECTOR)).filter(visible);
+    var matches = windows.filter(function (windowElement) {
+      var header = windowElement.querySelector(":scope > header, :scope > .astore-window-head");
+      var label = String(windowElement.getAttribute("aria-label") || (header && header.textContent) || "").trim().toLowerCase();
+      return wanted.some(function (name) { return label.indexOf(name) !== -1; });
+    });
+    var newWindows = windows.filter(function (windowElement) { return !windowsBeforeOpen.has(windowElement); });
+    var candidates = matches.length ? matches : newWindows;
+    return candidates[candidates.length - 1] || null;
+  }
+
+  function fullscreen(windowElement) {
+    if (!windowElement || windowElement.classList.contains("aos-window-fullscreen")) return Boolean(windowElement);
+    if (window.AOS_WINDOW_EXPERIENCE && window.AOS_WINDOW_EXPERIENCE.refresh) window.AOS_WINDOW_EXPERIENCE.refresh();
+    var controls = Array.from(windowElement.querySelectorAll("button"));
+    var button = windowElement.querySelector(".aos-unified-window-fullscreen,[data-window-maximize],[data-fd-maximize]") || controls.find(function (control) {
+      var label = String(control.getAttribute("aria-label") || control.title || control.textContent || "").toLowerCase();
+      return /maximi[sz]e|fullscreen|full screen|restore/.test(label) || label.trim() === "□";
+    });
+    if (button) button.click();
+    if (!windowElement.classList.contains("aos-window-fullscreen")) windowElement.classList.add("aos-window-fullscreen");
+    windowElement.dataset.aosAiFullscreen = "true";
+    return true;
+  }
+
+  function fullscreenOpenedApp(names, windowsBeforeOpen) {
+    var attempts = 0;
+    function attempt() {
+      var windowElement = appWindow(names, windowsBeforeOpen);
+      if (windowElement && fullscreen(windowElement)) return;
+      attempts += 1;
+      if (attempts < 12) window.setTimeout(attempt, 50);
+    }
+    window.requestAnimationFrame(attempt);
+  }
+
   function openApp(names) {
     var button = appButton(names);
     if (!button) return false;
+    var windowsBeforeOpen = new Set(document.querySelectorAll(APP_WINDOW_SELECTOR));
     button.click();
+    fullscreenOpenedApp(names, windowsBeforeOpen);
     return true;
   }
 
