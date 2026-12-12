@@ -6,7 +6,7 @@
     <title>A-AI Home | A-OS</title>
     <meta name="description" content="A-AI Home is the voice-first assistant for A-OS." />
     <link rel="icon" type="image/png" href="./assets/icons/AI Services (Hidden App).png" />
-    <link rel="stylesheet" href="./aos-ai-home.css?v=20261212-homeai2" />
+    <link rel="stylesheet" href="./aos-ai-home.css?v=20261212-homeai3" />
   </head>
   <body>
     <main class="aai-shell">
@@ -21,6 +21,23 @@
             <span aria-hidden="true">A</span>
           </button>
           <a class="aai-back" href="./a-os.html">A-OS Desktop</a>
+        </div>
+        <div class="aai-app-bar" id="appBar" hidden>
+          <div class="aai-app-clock">
+            <time id="appBarTime">--:--</time>
+            <span id="appBarTitle">A-OS app</span>
+          </div>
+          <nav class="aai-app-controls" aria-label="App window controls">
+            <button id="appMinimize" type="button" title="Minimize" aria-label="Minimize app">
+              <img src="./assets/icons/Less.png" alt="" />
+            </button>
+            <button id="appMaximize" type="button" title="Restore" aria-label="Restore app window">
+              <img src="./assets/icons/More.png" alt="" />
+            </button>
+            <button id="appClose" type="button" title="Close" aria-label="Close app">
+              <img src="./assets/icons/Cross.png" alt="" />
+            </button>
+          </nav>
         </div>
       </header>
 
@@ -102,6 +119,14 @@
         </aside>
       </section>
 
+      <section class="aai-app-host" id="appHost" data-maximized="true" aria-hidden="true">
+        <div class="aai-app-loading" id="appLoading" role="status">
+          <img src="./assets/icons/AI Services (Hidden App).png" alt="" />
+          <span><b>Opening A-OS app</b><small>Preparing the desktop...</small></span>
+        </div>
+        <iframe id="appFrame" title="A-OS application" data-src="./a-os.html?aiAppHost=1" allow="clipboard-read; clipboard-write; fullscreen; autoplay; encrypted-media; picture-in-picture"></iframe>
+      </section>
+
       <footer class="aai-command-dock" aria-label="A-OS quick actions">
         <button type="button" data-command="open-files"><img src="./assets/icons/Files.png" alt="" /><span>Files</span></button>
         <button type="button" data-command="open-browser"><img src="./assets/icons/Internet.png" alt="" /><span>Internet</span></button>
@@ -110,6 +135,6 @@
         <button type="button" data-command="open-store"><img src="./assets/icons/Downloads.png" alt="" /><span>A-Store</span></button>
       </footer>
     </main>
-    <script src="./aos-ai-home.js?v=20261212-homeai2"></script>
+    <script src="./aos-ai-home.js?v=20261212-homeai3"></script>
   </body>
 </html>

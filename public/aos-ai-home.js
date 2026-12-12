@@ -14,6 +14,8 @@
   var listening = false;
   var manualListen = false;
   var speaking = false;
+  var pendingVoiceText = "";
+  var voiceRequestSubmitted = false;
   var voiceReplies = true;
   var modelRequest = 0;
   var modelHistory = [];
@@ -40,7 +42,16 @@
     chatToggle: document.getElementById("chatToggle"),
     chatDrawer: document.getElementById("chatDrawer"),
     chatClose: document.getElementById("chatClose"),
-    chatFrame: document.getElementById("chatFrame")
+    chatFrame: document.getElementById("chatFrame"),
+    appBar: document.getElementById("appBar"),
+    appBarTime: document.getElementById("appBarTime"),
+    appBarTitle: document.getElementById("appBarTitle"),
+    appHost: document.getElementById("appHost"),
+    appFrame: document.getElementById("appFrame"),
+    appLoading: document.getElementById("appLoading"),
+    appMinimize: document.getElementById("appMinimize"),
+    appMaximize: document.getElementById("appMaximize"),
+    appClose: document.getElementById("appClose")
   };
 
   try { assistantChannel = new BroadcastChannel("aos-ai-home"); } catch (_) {}
@@ -54,6 +65,7 @@
   function updateClock() {
     var now = new Date();
     els.time.textContent = now.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+    els.appBarTime.textContent = now.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
     els.date.textContent = now.toLocaleDateString([], {weekday: "long", day: "numeric", month: "long"});
     var hour = now.getHours();
     els.greeting.textContent = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -338,6 +350,115 @@
     return delivered;
   }
 
+  var APP_NAMES = {
+    "open-files": "Files",
+    "open-settings": "Settings",
+    "open-terminal": "Terminal",
+    "open-browser": "OSInternet",
+    "open-store": "A-Store",
+    "open-filedrop": "FileDrop",
+    "open-linux-apps": "Linux Apps",
+    "open-advanced-terminal": "Advanced Terminal",
+    "web-search": "OSInternet"
+  };
+  var pendingApp = null;
+  var appLaunchTimer = 0;
+  var noLockUnlockAttempted = false;
+
+  function setAppMinimized(minimized) {
+    els.appHost.dataset.minimized = minimized ? "true" : "false";
+    els.appMinimize.setAttribute("aria-label", minimized ? "Restore app" : "Minimize app");
+    els.appMinimize.title = minimized ? "Restore" : "Minimize";
+  }
+
+  function setAppMaximized(maximized) {
+    els.appHost.dataset.maximized = maximized ? "true" : "false";
+    els.appMaximize.setAttribute("aria-label", maximized ? "Restore app window" : "Maximize app window");
+    els.appMaximize.title = maximized ? "Restore" : "Maximize";
+  }
+
+  function closeStandaloneApp() {
+    window.clearTimeout(appLaunchTimer);
+    pendingApp = null;
+    noLockUnlockAttempted = false;
+    document.body.dataset.appOpen = "false";
+    els.appBar.hidden = true;
+    els.appHost.setAttribute("aria-hidden", "true");
+    els.appHost.dataset.ready = "false";
+    setAppMinimized(false);
+    setAppMaximized(true);
+    els.appFrame.removeAttribute("src");
+    els.input.focus();
+  }
+
+  function unlockNoLockSession(frameWindow, frameDocument) {
+    if (noLockUnlockAttempted || localStorage.getItem("aos-no-locking") !== "true") return false;
+    var input = frameDocument.querySelector('input[type="password"]');
+    if (!input) return false;
+    var profile = localStorage.getItem("aos-profile") || "Person";
+    var password = localStorage.getItem("aos-profile-password-" + profile) ||
+      localStorage.getItem("aos-profile-password-" + encodeURIComponent(profile)) ||
+      localStorage.getItem("aos-password") || "";
+    if (!password) return false;
+    var button = Array.from(frameDocument.querySelectorAll("button")).find(function (item) {
+      return /^(continue|unlock|sign in)$/i.test(String(item.textContent || "").trim()) && !item.disabled;
+    });
+    if (!button) return false;
+    noLockUnlockAttempted = true;
+    var setter = Object.getOwnPropertyDescriptor(frameWindow.HTMLInputElement.prototype, "value").set;
+    setter.call(input, password);
+    input.dispatchEvent(new frameWindow.Event("input", {bubbles: true}));
+    input.dispatchEvent(new frameWindow.Event("change", {bubbles: true}));
+    button.click();
+    return true;
+  }
+
+  function launchPendingApp(attempt) {
+    if (!pendingApp || !els.appFrame.contentWindow) return;
+    var frameWindow = els.appFrame.contentWindow;
+    var frameDocument = null;
+    try { frameDocument = frameWindow.document; } catch (_) {}
+    var bridge = frameWindow.AOS_AI_HOME_BRIDGE;
+    var appLabel = APP_NAMES[pendingApp.command] || pendingApp.title;
+    var unlockRequired = frameDocument && Boolean(frameDocument.querySelector('input[type="password"]'));
+    var buttonReady = frameDocument && Array.from(frameDocument.querySelectorAll("button")).some(function (button) {
+      var label = String(button.getAttribute("aria-label") || button.textContent || "").toLowerCase();
+      return label.indexOf(String(appLabel).toLowerCase()) !== -1 || ((pendingApp.command === "open-browser" || pendingApp.command === "web-search") && label.indexOf("internet") !== -1);
+    });
+    if (bridge && buttonReady && bridge.run(pendingApp.command, pendingApp.detail || {})) {
+      els.appHost.dataset.ready = "true";
+      els.appLoading.querySelector("small").textContent = pendingApp.title + " is ready";
+      return;
+    }
+    if (unlockRequired && unlockNoLockSession(frameWindow, frameDocument)) {
+      els.appLoading.querySelector("small").textContent = "Unlocking A-OS...";
+    } else if (unlockRequired) {
+      els.appHost.dataset.ready = "true";
+      els.appFrame.title = "Unlock A-OS to open " + pendingApp.title;
+    }
+    if (attempt < 900 || unlockRequired) appLaunchTimer = window.setTimeout(function () { launchPendingApp(attempt + 1); }, 100);
+    else els.appLoading.querySelector("small").textContent = "A-OS could not open " + pendingApp.title + ".";
+  }
+
+  function openStandaloneApp(command, title, detail) {
+    if (embedded) return false;
+    pendingApp = {command: command, title: title || APP_NAMES[command] || "A-OS app", detail: detail || {}};
+    window.clearTimeout(appLaunchTimer);
+    document.body.dataset.appOpen = "true";
+    els.appBar.hidden = false;
+    els.appBarTitle.textContent = pendingApp.title;
+    els.appHost.setAttribute("aria-hidden", "false");
+    els.appHost.dataset.ready = "false";
+    els.appLoading.querySelector("b").textContent = "Opening " + pendingApp.title;
+    els.appLoading.querySelector("small").textContent = "Preparing the A-OS desktop...";
+    noLockUnlockAttempted = false;
+    setAppMinimized(false);
+    setAppMaximized(true);
+    if (!els.appFrame.getAttribute("src")) els.appFrame.src = els.appFrame.dataset.src;
+    else launchPendingApp(0);
+    return true;
+  }
+
   function openChat(prompt) {
     els.chatDrawer.dataset.open = "true";
     els.chatDrawer.setAttribute("aria-hidden", "false");
@@ -369,17 +490,9 @@
     var value = text.toLowerCase().replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
     var mapped = commandMap(value);
     if (mapped) {
-      sendDesktopCommand(mapped);
-      var appName = ({
-        "open-files": "Files",
-        "open-settings": "Settings",
-        "open-terminal": "Terminal",
-        "open-browser": "OSInternet",
-        "open-store": "A-Store",
-        "open-filedrop": "FileDrop",
-        "open-linux-apps": "Linux Apps",
-        "open-advanced-terminal": "Advanced Terminal"
-      })[mapped];
+      var delivered = sendDesktopCommand(mapped);
+      var appName = APP_NAMES[mapped];
+      if (!delivered) openStandaloneApp(mapped, appName);
       answer("Opening " + appName + " in A-OS.", true);
       return;
     }
@@ -415,7 +528,9 @@
     }
     var search = value.match(/^(?:search(?: the web)? for|look up)\s+(.+)/);
     if (search && search[1]) {
-      sendDesktopCommand("web-search", {query: search[1]});
+      var searchDetail = {query: search[1]};
+      var searchDelivered = sendDesktopCommand("web-search", searchDetail);
+      if (!searchDelivered) openStandaloneApp("web-search", "OSInternet", searchDetail);
       answer("Searching the web for " + search[1] + ".", true);
       return;
     }
@@ -457,6 +572,8 @@
     recognition.maxAlternatives = 1;
     recognition.onstart = function () {
       listening = true;
+      pendingVoiceText = "";
+      voiceRequestSubmitted = false;
       els.privacy.dataset.active = "true";
       els.privacyText.textContent = wakeEnabled && !manualListen ? "Listening for Hey A" : "Listening";
       setState("listening", wakeEnabled && !manualListen ? "Say “Hey A” followed by a request." : "I’m listening...");
@@ -471,6 +588,7 @@
       }
       var visibleTranscript = (finalText + interim).trim();
       if (visibleTranscript) {
+        pendingVoiceText = visibleTranscript;
         els.input.value = visibleTranscript;
         els.input.dispatchEvent(new Event("input", {bubbles: true}));
       }
@@ -478,6 +596,8 @@
       if (!finalText.trim()) return;
       var heard = finalText.trim();
       if (manualListen) {
+        voiceRequestSubmitted = true;
+        pendingVoiceText = "";
         els.input.value = heard;
         processRequest(heard);
         window.setTimeout(function () {
@@ -489,6 +609,8 @@
       if (/^\s*(?:hey\s+)?(?:a[\s-]?ai|a)\b/i.test(heard)) {
         var request = stripWakeWord(heard);
         if (request) {
+          voiceRequestSubmitted = true;
+          pendingVoiceText = "";
           els.input.value = request;
           processRequest(request);
           window.setTimeout(function () {
@@ -510,11 +632,34 @@
       }
     };
     recognition.onend = function () {
+      var endedManualListen = manualListen;
+      var endedWithText = pendingVoiceText.trim();
       listening = false;
       els.privacy.dataset.active = "false";
       els.privacyText.textContent = "Microphone off";
       if (!speaking) setState("idle", wakeEnabled ? "Say “Hey A” when you need me." : "Select the microphone to talk.");
-      if (wakeEnabled && !manualListen && !speaking) window.setTimeout(function () { startRecognition(false); }, 500);
+      if (!voiceRequestSubmitted && endedWithText) {
+        if (endedManualListen) {
+          voiceRequestSubmitted = true;
+          els.input.value = endedWithText;
+          processRequest(endedWithText);
+          window.setTimeout(function () {
+            if (els.input.value === endedWithText) els.input.value = "";
+          }, 450);
+        } else if (/^\s*(?:hey\s+)?(?:a[\s-]?ai|a)\b/i.test(endedWithText)) {
+          var endedRequest = stripWakeWord(endedWithText);
+          if (endedRequest) {
+            voiceRequestSubmitted = true;
+            els.input.value = endedRequest;
+            processRequest(endedRequest);
+            window.setTimeout(function () {
+              if (els.input.value === endedRequest) els.input.value = "";
+            }, 450);
+          }
+        }
+      }
+      pendingVoiceText = "";
+      if (wakeEnabled && !endedManualListen && !speaking) window.setTimeout(function () { startRecognition(false); }, 500);
       manualListen = false;
     };
   }
@@ -560,6 +705,18 @@
   });
   els.chatClose.addEventListener("click", closeChat);
   els.chatFrame.addEventListener("load", function () { chatReady = true; flushChatQueue(); });
+  els.appFrame.addEventListener("load", function () {
+    if (!els.appFrame.getAttribute("src") || !pendingApp) return;
+    launchPendingApp(0);
+  });
+  els.appMinimize.addEventListener("click", function () {
+    setAppMinimized(els.appHost.dataset.minimized !== "true");
+  });
+  els.appMaximize.addEventListener("click", function () {
+    setAppMinimized(false);
+    setAppMaximized(els.appHost.dataset.maximized !== "true");
+  });
+  els.appClose.addEventListener("click", closeStandaloneApp);
   window.addEventListener("keydown", function (event) {
     if (event.key === "Escape") closeChat();
     if ((event.ctrlKey || event.metaKey) && event.key === " ") {
@@ -577,6 +734,8 @@
     ask: function (text) { return processRequest(text); },
     listen: function () { startRecognition(true); },
     openChat: openChat,
+    openApp: function (command) { return openStandaloneApp(command, APP_NAMES[command]); },
+    closeApp: closeStandaloneApp,
     stop: stopRecognition
   };
 })();

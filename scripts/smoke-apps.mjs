@@ -243,7 +243,58 @@ async function main() {
     await waitFor(`Boolean([...document.querySelectorAll('.system-window')].find((item) => item.innerText.includes('Files') && item.classList.contains('aos-window-fullscreen')))`, "A-AI opening Files in full screen");
     const assistantMinimized = await evaluate(`document.querySelector('.aos-ai-home-window').dataset.minimized === 'true'`);
     if (!assistantMinimized) throw new Error("A-AI Home did not minimize after opening an A-OS app");
-    console.log("PASS: A-AI Home types, answers with the model, speaks replies, launches A-OS apps full screen, and replaces the old remote overlay");
+    await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: `
+      class AOSVoiceEndRecognition {
+        start() {
+          this.onstart?.();
+          setTimeout(() => {
+            this.onresult?.({resultIndex:0,results:[{0:{transcript:'What time is it'},length:1,isFinal:false}]});
+            setTimeout(() => this.onend?.(), 30);
+          }, 30);
+        }
+        stop() { this.onend?.(); }
+      }
+      window.SpeechRecognition = AOSVoiceEndRecognition;
+      window.webkitSpeechRecognition = AOSVoiceEndRecognition;
+    `});
+    const assistantUrl = new URL("a-os-ai.html", url).href;
+    await cdp.send("Page.navigate", {url: assistantUrl});
+    await waitFor(`Boolean(window.AOS_AI_HOME && document.querySelector('#appHost'))`, "the standalone A-AI Home app host");
+    await evaluate(`window.AOS_AI_HOME.listen()`);
+    await waitFor(`document.querySelector('#conversation').innerText.includes('What time is it') && document.querySelector('#conversation').innerText.includes('It is')`, "voice input to submit when speech ends");
+    await evaluate(`window.AOS_AI_HOME.ask('Open Settings')`);
+    await waitFor(`document.body.dataset.appOpen === 'true' && document.querySelector('#appBar:not([hidden])')`, "the standalone A-AI app title bar");
+    await waitFor(`Boolean(document.querySelector('#appFrame').contentWindow.AOS_AI_HOME_BRIDGE)`, "the embedded A-OS desktop bridge", 50000);
+    try {
+      await waitFor(`Boolean([...document.querySelector('#appFrame').contentDocument.querySelectorAll('.system-window')].find((item) => item.innerText.includes('Settings') && item.classList.contains('aos-window-fullscreen')))`, "Settings opening full screen inside standalone A-AI", 50000);
+    } catch (error) {
+      const frameDebug = await evaluate(`(() => {
+        const frame = document.querySelector('#appFrame');
+        const frameDocument = frame && frame.contentDocument;
+        return {
+          src: frame && frame.getAttribute('src'),
+          readyState: frameDocument && frameDocument.readyState,
+          title: frameDocument && frameDocument.title,
+          text: frameDocument && frameDocument.body && frameDocument.body.innerText.replace(/\\s+/g, ' ').slice(0, 700),
+          buttons: frameDocument ? [...frameDocument.querySelectorAll('button')].map((button) => button.getAttribute('aria-label') || button.textContent.trim()).filter(Boolean).slice(0, 80) : [],
+          bridge: Boolean(frame && frame.contentWindow && frame.contentWindow.AOS_AI_HOME_BRIDGE),
+          hostReady: document.querySelector('#appHost').dataset.ready,
+          loading: document.querySelector('#appLoading').innerText
+        };
+      })()`);
+      throw new Error(`${error.message} Frame debug: ${JSON.stringify(frameDebug)}`);
+    }
+    const appChrome = await evaluate(`({
+      title: document.querySelector('#appBarTitle').textContent,
+      time: document.querySelector('#appBarTime').textContent,
+      minimize: document.querySelector('#appMinimize').getAttribute('aria-label'),
+      maximize: document.querySelector('#appMaximize').getAttribute('aria-label'),
+      close: document.querySelector('#appClose').getAttribute('aria-label')
+    })`);
+    if (appChrome.title !== "Settings" || !/^\d{2}:\d{2}$/.test(appChrome.time) || !appChrome.minimize.includes("Minimize") || !appChrome.maximize.includes("Restore") || !appChrome.close.includes("Close")) {
+      throw new Error(`Standalone A-AI app chrome is incomplete: ${JSON.stringify(appChrome)}`);
+    }
+    console.log("PASS: A-AI auto-submits speech, answers with voice, and opens real A-OS apps full screen with clock and window controls");
     cdp.socket.close();
     return;
   }
