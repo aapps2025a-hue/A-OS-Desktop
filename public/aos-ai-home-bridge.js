@@ -92,7 +92,6 @@
     else if (command === "open-store") ok = openApp(["A-Store"]);
     else if (command === "open-filedrop") ok = openApp(["FileDrop", "File Drop"]);
     else if (command === "open-linux-apps") ok = openApp(["Linux Apps"]);
-    else if (command === "open-advanced-terminal") ok = openApp(["Advanced Terminal"]);
     else if (command === "web-search") {
       ok = openApp(["OSInternet", "Internet"]);
       window.setTimeout(function () {

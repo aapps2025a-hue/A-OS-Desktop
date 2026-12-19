@@ -492,13 +492,10 @@
     if (value === "/ai") { if (!openNamedApp("A-AI")) window.open("https://a-ai.web.app", "_blank"); appendTerminal(terminal, ["Opening A-AI."]); return true; }
     if (value === "/family") { openFamily(); appendTerminal(terminal, ["Family Device opened. Administrator password required."]); return true; }
     if (value === "/linux") {
-      if (window.AOS_LINUX_APPS) window.AOS_LINUX_APPS.open();
-      appendTerminal(terminal, ["Opening Linux Apps."]);
-      return true;
-    }
-    if (value === "/advanced terminal") {
-      if (window.AOS_LINUX_APPS) window.AOS_LINUX_APPS.openTerminal();
-      appendTerminal(terminal, ["Opening Advanced Terminal."]);
+      if (window.AOS_LINUX_APPS) {
+        window.AOS_LINUX_APPS.open();
+        appendTerminal(terminal, ["Opening Linux Apps."]);
+      } else appendTerminal(terminal, ["Linux Apps is available only in the A-OS ISO."]);
       return true;
     }
     if (value === "/delete partitions a-os") {
@@ -531,7 +528,7 @@
       appendTerminal(terminal, [launched.message || "Linux application opened."]);
       return true;
     }
-    if (value === "/help") { appendTerminal(terminal, ["A-OS Terminal 4.0 commands:", "/info  /kill  /py install  /restart  /shutdown  /ai  /family", "/linux  /linux apps  /linux open <app id>  /advanced terminal", "/delete partitions a-os", "/run-<filename>indesktop  C://<file location>", "Installed A-OS also accepts Debian commands such as ls, cd, cp, mv, grep, find, python3 and apt-cache."]); return true; }
+    if (value === "/help") { appendTerminal(terminal, ["A-OS Terminal 4.0 commands:", "/info  /kill  /py install  /restart  /shutdown  /ai  /family", "/linux  /linux apps  /linux open <app id>", "/delete partitions a-os", "/run-<filename>indesktop  C://<file location>", "Installed A-OS also accepts Debian commands such as ls, cd, cp, mv, grep, find, python3 and apt-cache."]); return true; }
     var desktopMatch = value.match(/^\/run-(.+)indesktop$/i);
     if (desktopMatch) {
       var desktopFile = files().find(function (file) { return String(file.name || "").toLowerCase() === desktopMatch[1].toLowerCase(); });
@@ -568,7 +565,7 @@
     if (!form) return;
     var input = form.querySelector("input");
     var command = input && input.value.trim();
-    var aosCommand = /^\/(info|kill|py install|restart|shutdown|ai|family|help|delete partitions a-os|linux|linux apps|linux open\s+|advanced terminal)/i.test(command || "") || /^\/run-.+indesktop$/i.test(command || "") || /^C:\/\//i.test(command || "");
+    var aosCommand = /^\/(info|kill|py install|restart|shutdown|ai|family|help|delete partitions a-os|linux|linux apps|linux open\s+)/i.test(command || "") || /^\/run-.+indesktop$/i.test(command || "") || /^C:\/\//i.test(command || "");
     if (!command || (!window.AOS_NATIVE_BRIDGE && !aosCommand)) return;
     event.preventDefault();
     event.stopPropagation();

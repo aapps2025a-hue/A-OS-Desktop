@@ -2,12 +2,10 @@
   "use strict";
 
   if (window.AOS_LINUX_APPS) return;
+  if (new URLSearchParams(window.location.search).get("aosLiveIso") !== "1") return;
 
-  var TERMINAL_ICON = "./assets/icons/Advanced%20Terminal.png";
   var LINUX_ICON = "./assets/icons/System.png";
   var FALLBACK_ICON = "./assets/icons/Unnamed%20app.png";
-  var advancedHistory = [];
-  var advancedHistoryIndex = 0;
   var zIndex = 2147481800;
 
   function nativeRequest(path, body) {
@@ -150,7 +148,9 @@
     function load() {
       status.textContent = "Checking installed applications...";
       nativeRequest("/__aos/linux/apps").then(function (result) {
-        apps = Array.isArray(result.apps) ? result.apps : [];
+        apps = (Array.isArray(result.apps) ? result.apps : []).filter(function (app) {
+          return app.id !== "aos-advanced-terminal" && app.id !== "aos-advanced-terminal.desktop";
+        });
         status.textContent = apps.length + " Linux application" + (apps.length === 1 ? "" : "s") + " found.";
         render();
       }).catch(function (error) {
@@ -164,72 +164,6 @@
     main.querySelector("[data-linux-refresh]").addEventListener("click", load);
     load();
     search.focus();
-  }
-
-  function appendTerminal(output, text) {
-    var value = String(text == null ? "" : text);
-    output.textContent += (output.textContent ? "\n" : "") + value;
-    output.scrollTop = output.scrollHeight;
-  }
-
-  function openAdvancedTerminal() {
-    var shell = createWindow("aos-advanced-terminal-window", "Advanced Terminal", "Debian shell and Python tools", TERMINAL_ICON, "aos-advanced-terminal-window");
-    if (!shell.created) {
-      var currentInput = shell.windowElement.querySelector("[data-advanced-terminal-input]");
-      if (currentInput) currentInput.focus();
-      return;
-    }
-    var toolbar = document.createElement("div");
-    toolbar.className = "aos-linux-terminal-toolbar";
-    toolbar.innerHTML = '<span>Real commands run as the unprivileged A-OS user.</span><button type="button" data-native-terminal>Open full native mode</button>';
-    var output = document.createElement("pre");
-    output.className = "aos-advanced-terminal-output";
-    output.textContent = "A-OS Advanced Terminal 4.0\nDebian shell and Python 3\n" + (window.AOS_NATIVE_BRIDGE ? "Type a command to begin." : "Install or boot A-OS to run native commands.");
-    var form = document.createElement("form");
-    form.className = "aos-advanced-terminal-form";
-    form.innerHTML = '<label for="aos-advanced-terminal-input">aos$</label><input id="aos-advanced-terminal-input" data-advanced-terminal-input autocomplete="off" spellcheck="false" placeholder="python3, ls, pwd, grep..."><button type="submit">Run</button>';
-    shell.windowElement.append(toolbar, output, form);
-    var input = form.querySelector("input");
-    var nativeButton = toolbar.querySelector("[data-native-terminal]");
-    nativeButton.disabled = !window.AOS_NATIVE_BRIDGE;
-    nativeButton.addEventListener("click", function () {
-      nativeButton.disabled = true;
-      nativeRequest("/__aos/linux/launch", {id: "aos-advanced-terminal"}).then(function (result) {
-        appendTerminal(output, result.message || "Opened full native mode.");
-      }).catch(function (error) {
-        appendTerminal(output, "Error: " + (error.message || error));
-      }).finally(function () { nativeButton.disabled = false; });
-    });
-    form.addEventListener("submit", function (event) {
-      event.preventDefault();
-      var command = input.value.trim();
-      if (!command) return;
-      input.value = "";
-      advancedHistory.push(command);
-      advancedHistoryIndex = advancedHistory.length;
-      appendTerminal(output, "aos$ " + command);
-      if (command === "clear") {
-        output.textContent = "";
-        return;
-      }
-      var cwd = localStorage.getItem("aos-advanced-terminal-cwd") || "/home/aos";
-      nativeRequest("/__aos/terminal", {command: command, cwd: cwd}).then(function (result) {
-        if (result.cwd) localStorage.setItem("aos-advanced-terminal-cwd", result.cwd);
-        if (result.output) appendTerminal(output, result.output);
-        if (result.error) appendTerminal(output, result.error);
-        if (!result.output && !result.error) appendTerminal(output, result.exitCode === 0 ? "Command completed." : "Command exited with code " + result.exitCode + ".");
-      }).catch(function (error) {
-        appendTerminal(output, "Error: " + (error.message || error));
-      });
-    });
-    input.addEventListener("keydown", function (event) {
-      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-      event.preventDefault();
-      if (event.key === "ArrowUp") advancedHistoryIndex = Math.max(0, advancedHistoryIndex - 1);
-      else advancedHistoryIndex = Math.min(advancedHistory.length, advancedHistoryIndex + 1);
-      input.value = advancedHistory[advancedHistoryIndex] || "";
-    });
-    input.focus();
   }
 
   function launcherButton(launcher, key, label, icon, action) {
@@ -264,11 +198,9 @@
   function installLaunchers() {
     document.querySelectorAll(".launcher").forEach(function (launcher) {
       launcherButton(launcher, "apps", "Linux Apps", LINUX_ICON, openLinuxApps);
-      launcherButton(launcher, "terminal", "Advanced Terminal", TERMINAL_ICON, openAdvancedTerminal);
     });
     document.querySelectorAll(".shelf").forEach(function (shelf) {
       shelfButton(shelf, "apps", "Linux Apps", LINUX_ICON, openLinuxApps);
-      shelfButton(shelf, "terminal", "Advanced Terminal", TERMINAL_ICON, openAdvancedTerminal);
     });
   }
 
@@ -279,7 +211,6 @@
 
   window.AOS_LINUX_APPS = {
     open: openLinuxApps,
-    openTerminal: openAdvancedTerminal,
     refresh: installLaunchers
   };
 

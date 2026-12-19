@@ -320,7 +320,6 @@
     var value = text.toLowerCase();
     if (/\b(open|show|launch)\b.*\b(files?|documents?)\b/.test(value)) return "open-files";
     if (/\b(open|show|launch)\b.*\b(settings?|preferences?)\b/.test(value)) return "open-settings";
-    if (/\b(open|show|launch)\b.*\b(advanced terminal)\b/.test(value)) return "open-advanced-terminal";
     if (/\b(open|show|launch)\b.*\b(terminal|command line|console)\b/.test(value)) return "open-terminal";
     if (/\b(open|show|launch)\b.*\b(internet|browser|web)\b/.test(value)) return "open-browser";
     if (/\b(open|show|launch)\b.*\b(store|a-store|app store)\b/.test(value)) return "open-store";
@@ -358,7 +357,6 @@
     "open-store": "A-Store",
     "open-filedrop": "FileDrop",
     "open-linux-apps": "Linux Apps",
-    "open-advanced-terminal": "Advanced Terminal",
     "web-search": "OSInternet"
   };
   var pendingApp = null;
