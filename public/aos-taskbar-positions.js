@@ -188,7 +188,7 @@
       if (login.querySelector(".login-power-controls")) return;
       var controls = document.createElement("div");
       controls.className = "login-power-controls";
-      controls.innerHTML = '<button type="button" data-lock-power="restart"><img src="/assets/icons/Reboot.png" alt=""><span>Restart</span></button><button type="button" data-lock-power="hibernate"><img src="/assets/icons/Shutdown.png" alt=""><span>Hibernate</span></button><button type="button" data-lock-power="shutdown"><img src="/assets/icons/Shutdown.png" alt=""><span>Shut down</span></button>';
+      controls.innerHTML = '<button type="button" data-lock-power="restart"><img src="/public/assets/icons/Reboot.png" alt=""><span>Restart</span></button><button type="button" data-lock-power="hibernate"><img src="/public/assets/icons/Shutdown.png" alt=""><span>Hibernate</span></button><button type="button" data-lock-power="shutdown"><img src="/public/assets/icons/Shutdown.png" alt=""><span>Shut down</span></button>';
       controls.addEventListener("click", function (event) {
         var button = event.target.closest("button[data-lock-power]");
         if (button) showPowerScreen(login, button.dataset.lockPower);
