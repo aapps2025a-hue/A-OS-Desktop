@@ -170,3 +170,19 @@ html.glassmorphism-mode .aos-ai-file-workspace > header.aos-unified-titlebar {
   .aos-window-closing,
   .aos-window-minimizing { animation: none !important; }
 }
+
+/* Draw one icon; the bundled controls also use ::before as an enlarged hit area. */
+html body .aos-unified-titlebar .aos-unified-window-controls > button.aos-unified-window-fullscreen > *,
+html body .aos-unified-titlebar .aos-unified-window-controls > button.aos-unified-window-minimize > * { display:none!important; }
+html body .aos-unified-titlebar .aos-unified-window-controls > button.aos-unified-window-fullscreen::before,
+html body .aos-unified-titlebar .aos-unified-window-controls > button.aos-unified-window-minimize::before {
+  content:""!important; position:absolute!important; top:50%!important; left:50%!important;
+  right:auto!important; bottom:auto!important; transform:translate(-50%,-50%)!important;
+  width:11px!important; height:9px!important; border:1.5px solid currentColor!important;
+  border-radius:0!important; background:none!important; box-shadow:none!important; pointer-events:none!important;
+}
+html body .aos-unified-titlebar .aos-unified-window-controls > button.aos-unified-window-minimize::before {
+  height:0!important; border:0!important; border-top:1.5px solid currentColor!important;
+}
+html body .aos-unified-titlebar .aos-unified-window-controls > button.aos-unified-window-fullscreen::after,
+html body .aos-unified-titlebar .aos-unified-window-controls > button.aos-unified-window-minimize::after { content:none!important; display:none!important; }

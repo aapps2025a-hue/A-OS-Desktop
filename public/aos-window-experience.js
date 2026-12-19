@@ -140,7 +140,7 @@
 
   function handleControl(event) {
     var button = event.target && event.target.closest && event.target.closest("button");
-    if (!button) return;
+    if (!button || !button.closest(CONTROL_SELECTOR)) return;
     var windowElement = windowForControl(button);
     if (!windowElement) return;
     var kind = button.dataset.aosUnifiedControl || labelFor(button);
@@ -177,7 +177,7 @@
     scan(true);
     document.addEventListener("click", handleControl, true);
     document.addEventListener("keydown", function (event) {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented) return;
       var fullscreen = Array.from(document.querySelectorAll(FULLSCREEN_SELECTOR)).pop();
       if (!fullscreen) return;
       var button = Array.from(fullscreen.querySelectorAll(".aos-unified-window-controls button")).find(function (item) { return labelFor(item) === "fullscreen"; });

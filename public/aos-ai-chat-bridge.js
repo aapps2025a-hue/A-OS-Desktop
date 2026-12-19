@@ -734,9 +734,9 @@
     var save = document.createElement("button");
     save.type = "button";
     save.draggable = true;
-    save.title = "Drag this chat to the desktop";
-    save.setAttribute("aria-label", "Drag or save chat to desktop");
-    save.innerHTML = '<img src="' + CHAT_ICON + '" alt=""><span>Save chat</span>';
+    save.title = "Add this chat to home, or drag it to the desktop";
+    save.setAttribute("aria-label", "Add chat to home");
+    save.innerHTML = '<img src="' + CHAT_ICON + '" alt=""><span>Add to home</span>';
     var embed = document.createElement("button");
     embed.type = "button";
     embed.title = "Open this chat in a movable A-OS window";
