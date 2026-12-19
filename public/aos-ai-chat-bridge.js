@@ -741,7 +741,7 @@
     embed.type = "button";
     embed.title = "Open this chat in a movable A-OS window";
     embed.setAttribute("aria-label", "Open embedded chat window");
-    embed.innerHTML = '<img src="./assets/icons/OS Logo.png" alt=""><span>Embed</span>';
+    embed.innerHTML = '<img src="./assets/icons/OS Logo.png" alt=""><span>Window</span>';
     tools.append(save, embed);
     overlay.appendChild(tools);
     var dragged = false;
