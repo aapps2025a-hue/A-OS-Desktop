@@ -200,100 +200,6 @@ async function main() {
     return;
   }
 
-  if (process.env.AOS_AI_HOME_SMOKE === "1") {
-    await waitFor(`Boolean(window.AOS_AI_HOME_BRIDGE && ${appButton("AI shortcut")})`, "the A-AI Home desktop bridge");
-    await evaluate(`${appButton("AI shortcut")}.click()`);
-    await waitFor(`Boolean(document.querySelector('.aos-ai-home-window iframe'))`, "the A-AI Home window");
-    await waitFor(`Boolean(document.querySelector('.aos-ai-home-window iframe').contentWindow.AOS_AI_HOME)`, "the A-AI Home assistant runtime");
-    const initialAssistant = await evaluate(`(() => {
-      const windowElement = document.querySelector('.aos-ai-home-window');
-      const frameDocument = windowElement.querySelector('iframe').contentDocument;
-      return {
-        title: windowElement.querySelector('header').innerText,
-        prompt: frameDocument.querySelector('#assistantInput').placeholder,
-        voice: frameDocument.querySelector('#voiceSupport').textContent,
-        remoteOverlay: Boolean(document.querySelector('.sparkle-embed'))
-      };
-    })()`);
-    if (!initialAssistant.title.includes("A-AI Home") || !initialAssistant.prompt.includes("Ask A-AI") || initialAssistant.remoteOverlay) {
-      throw new Error(`A-AI Home window did not replace the old overlay: ${JSON.stringify(initialAssistant)}`);
-    }
-    await evaluate(`document.querySelector('.aos-ai-home-window iframe').contentWindow.AOS_AI_HOME.ask('What time is it?')`);
-    await waitFor(`document.querySelector('.aos-ai-home-window iframe').contentDocument.querySelector('#conversation').innerText.includes('It is')`, "a local A-AI answer");
-    await evaluate(`(() => {
-      const frameWindow = document.querySelector('.aos-ai-home-window iframe').contentWindow;
-      frameWindow.__aosLastSpoken = '';
-      Object.defineProperty(frameWindow, 'speechSynthesis', { configurable:true, value:{
-        cancel(){},
-        speak(utterance){ frameWindow.__aosLastSpoken = utterance.text; utterance.onstart?.(); utterance.onend?.(); }
-      }});
-      frameWindow.fetch = async () => new frameWindow.Response(JSON.stringify({answer:'The A-AI model is speaking from the A-OS home screen.'}), {status:200, headers:{'Content-Type':'application/json'}});
-      frameWindow.AOS_AI_HOME.ask('Explain where you are answering from.');
-    })()`);
-    await waitFor(`document.querySelector('.aos-ai-home-window iframe').contentDocument.querySelector('#conversation').innerText.includes('A-AI model is speaking')`, "the A-AI model answer on the home screen");
-    const spokenModelAnswer = await evaluate(`document.querySelector('.aos-ai-home-window iframe').contentWindow.__aosLastSpoken`);
-    if (!spokenModelAnswer.includes("A-AI model is speaking")) throw new Error(`A-AI did not speak the model answer: ${spokenModelAnswer}`);
-    await evaluate(`document.querySelector('.aos-ai-home-window iframe').contentWindow.AOS_AI_HOME.ask('Open Files')`);
-    await waitFor(`Boolean([...document.querySelectorAll('.system-window')].find((item) => item.innerText.includes('Files')))`, "A-AI opening Files");
-    await waitFor(`Boolean([...document.querySelectorAll('.system-window')].find((item) => item.innerText.includes('Files') && item.classList.contains('aos-window-fullscreen')))`, "A-AI opening Files in full screen");
-    const assistantMinimized = await evaluate(`document.querySelector('.aos-ai-home-window').dataset.minimized === 'true'`);
-    if (!assistantMinimized) throw new Error("A-AI Home did not minimize after opening an A-OS app");
-    await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: `
-      class AOSVoiceEndRecognition {
-        start() {
-          this.onstart?.();
-          setTimeout(() => {
-            this.onresult?.({resultIndex:0,results:[{0:{transcript:'What time is it'},length:1,isFinal:false}]});
-            setTimeout(() => this.onend?.(), 30);
-          }, 30);
-        }
-        stop() { this.onend?.(); }
-      }
-      window.SpeechRecognition = AOSVoiceEndRecognition;
-      window.webkitSpeechRecognition = AOSVoiceEndRecognition;
-    `});
-    const assistantUrl = new URL("a-os-ai.html", url).href;
-    await cdp.send("Page.navigate", {url: assistantUrl});
-    await waitFor(`Boolean(window.AOS_AI_HOME && document.querySelector('#appHost'))`, "the standalone A-AI Home app host");
-    await evaluate(`window.AOS_AI_HOME.listen()`);
-    await waitFor(`document.querySelector('#conversation').innerText.includes('What time is it') && document.querySelector('#conversation').innerText.includes('It is')`, "voice input to submit when speech ends");
-    await evaluate(`window.AOS_AI_HOME.ask('Open Settings')`);
-    await waitFor(`document.body.dataset.appOpen === 'true' && document.querySelector('#appBar:not([hidden])')`, "the standalone A-AI app title bar");
-    await waitFor(`Boolean(document.querySelector('#appFrame').contentWindow.AOS_AI_HOME_BRIDGE)`, "the embedded A-OS desktop bridge", 50000);
-    try {
-      await waitFor(`Boolean([...document.querySelector('#appFrame').contentDocument.querySelectorAll('.system-window')].find((item) => item.innerText.includes('Settings') && item.classList.contains('aos-window-fullscreen')))`, "Settings opening full screen inside standalone A-AI", 50000);
-    } catch (error) {
-      const frameDebug = await evaluate(`(() => {
-        const frame = document.querySelector('#appFrame');
-        const frameDocument = frame && frame.contentDocument;
-        return {
-          src: frame && frame.getAttribute('src'),
-          readyState: frameDocument && frameDocument.readyState,
-          title: frameDocument && frameDocument.title,
-          text: frameDocument && frameDocument.body && frameDocument.body.innerText.replace(/\\s+/g, ' ').slice(0, 700),
-          buttons: frameDocument ? [...frameDocument.querySelectorAll('button')].map((button) => button.getAttribute('aria-label') || button.textContent.trim()).filter(Boolean).slice(0, 80) : [],
-          bridge: Boolean(frame && frame.contentWindow && frame.contentWindow.AOS_AI_HOME_BRIDGE),
-          hostReady: document.querySelector('#appHost').dataset.ready,
-          loading: document.querySelector('#appLoading').innerText
-        };
-      })()`);
-      throw new Error(`${error.message} Frame debug: ${JSON.stringify(frameDebug)}`);
-    }
-    const appChrome = await evaluate(`({
-      title: document.querySelector('#appBarTitle').textContent,
-      time: document.querySelector('#appBarTime').textContent,
-      minimize: document.querySelector('#appMinimize').getAttribute('aria-label'),
-      maximize: document.querySelector('#appMaximize').getAttribute('aria-label'),
-      close: document.querySelector('#appClose').getAttribute('aria-label')
-    })`);
-    if (appChrome.title !== "Settings" || !/^\d{2}:\d{2}$/.test(appChrome.time) || !appChrome.minimize.includes("Minimize") || !appChrome.maximize.includes("Restore") || !appChrome.close.includes("Close")) {
-      throw new Error(`Standalone A-AI app chrome is incomplete: ${JSON.stringify(appChrome)}`);
-    }
-    console.log("PASS: A-AI auto-submits speech, answers with voice, and opens real A-OS apps full screen with clock and window controls");
-    cdp.socket.close();
-    return;
-  }
-
   const retiredSysUser = await evaluate(`Boolean(window.AOS_SYS_USER || document.querySelector('.desktop.aos-reference-shell, .aos-sys-admin-panel, .aos-reference-status'))`);
   if (retiredSysUser) throw new Error("Retired SYS User or reference taskbar is still active");
 
@@ -380,7 +286,7 @@ async function main() {
     return;
   }
 
-  if (process.env.AOS_AI_CHAT_SMOKE === "1") {
+  if (process.env.AOS_AI_CHAT_SMOKE === "1" || process.env.AOS_AI_HOME_SMOKE === "1") {
     await waitFor(`Boolean(window.AOS_AI_CHAT_BRIDGE)`, "the A-AI chat bridge");
     const result = await evaluate(`(async () => {
       const api = window.AOS_AI_CHAT_BRIDGE;
@@ -419,7 +325,8 @@ async function main() {
       const editResult = await editPromise;
       const edited = JSON.parse(localStorage.getItem("aos-files") || "[]").find((file) => file.id === "ai-edit-smoke");
       return {
-        toolbar: Boolean(toolbar && toolbar.querySelector('[draggable="true"]')),
+        toolbar: Boolean(toolbar && toolbar.querySelector('[draggable="true"][aria-label="Add chat to home"]')),
+        smallEmbed: Boolean(document.querySelector('.sparkle-embed iframe[src="https://a-ai.web.app/askembed"]') && !document.querySelector('.aos-ai-home-window')),
         shortcut: Boolean(shortcut && shortcut.draggable),
         chatFile: Boolean(chatFile && chatFile.name.endsWith(".aichat") && chatFile.mime === "application/x-aos-ai-chat"),
         window: Boolean(chatWindow && chatWindow.querySelector('iframe[src^="https://a-ai.web.app/"]') && chatWindow.querySelector(".aos-ai-window-share")),
