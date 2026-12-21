@@ -1094,8 +1094,10 @@
       status.insertBefore(date, account || null);
     }
     var now = new Date();
-    var weekday = new Intl.DateTimeFormat([], {weekday: "short"}).format(now);
-    var calendarDate = new Intl.DateTimeFormat([], {month: "short", day: "numeric"}).format(now);
+    var region = document.documentElement.dataset.aosRegion;
+    var locale = region && Intl.Locale ? new Intl.Locale(navigator.language, {region:region}).toString() : undefined;
+    var weekday = new Intl.DateTimeFormat(locale, {weekday: "short"}).format(now);
+    var calendarDate = new Intl.DateTimeFormat(locale, {month: "short", day: "numeric"}).format(now);
     if (date.querySelector("b").textContent !== weekday) date.querySelector("b").textContent = weekday;
     if (date.querySelector("small").textContent !== calendarDate) date.querySelector("small").textContent = calendarDate;
     if (!status.querySelector(".aos-status-battery")) {
