@@ -46,6 +46,23 @@
       out.textContent = "Storage is full. Changes apply to this session only.";
     }); }
   }
+  function choosePack(pack) {
+    save({pack});
+    window.dispatchEvent(new CustomEvent("aos-icon-pack-change", {detail:pack}));
+  }
+  window.AOSDeviceIcons = {
+    previews() { choices.forEach(loadPack); },
+    restore(settings) {
+      // Import an existing Language selection once, before profile packs take precedence.
+      if (!settings.devicePackSynced && settings.iconPack === "Default") settings.iconPack = prefs.pack;
+      settings.devicePackSynced = true;
+      this.applyProfile(settings.iconPack);
+    },
+    applyProfile(name) {
+      const pack = choices.includes(name) ? name : "Default";
+      if (prefs.pack !== pack) save({pack});
+    }
+  };
   function picker() {
     choices.forEach(loadPack);
     const panel = document.createElement("fieldset");
@@ -73,7 +90,7 @@
       const text = document.createElement("b");
       text.textContent = name;
       button.append(text);
-      button.onclick = () => save({pack:name});
+      button.onclick = () => choosePack(name);
       panel.querySelector(".art-choices").append(button);
       logo.add(new Option(name,name));
     }
