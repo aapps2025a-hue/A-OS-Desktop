@@ -98,8 +98,10 @@
     screen.id = POWER_SCREEN_ID;
     screen.className = "aos-lock-power-screen";
     var heading = mode === "restart" ? "Restarting A-OS" : mode === "hibernate" ? "A-OS is hibernating" : "A-OS is shut down";
-    var message = mode === "restart" ? "Starting system services..." : mode === "hibernate" ? "Your open work is saved. Wake this device to continue where you left off." : "This browser session has powered off. Reload the page to start A-OS again.";
-    screen.innerHTML = '<img src="/assets/icons/OS Logo.png" alt=""><h1>' + heading + '</h1><p>' + message + '</p>' + (mode === "hibernate" && !nativePower ? '<button type="button">Wake A-OS</button>' : '');
+    var message = mode === "restart" ? "Starting system services..." : mode === "hibernate" ? "Your open work is saved. Wake this device to continue where you left off." : nativePower ? "Powering off..." : "";
+    screen.innerHTML = '<img src="./assets/icons/OS Logo.png" alt=""><h1>' + heading + '</h1>' +
+      (message ? '<p>' + message + '</p>' : '') +
+      (nativePower || mode === "restart" ? '' : '<button type="button">' + (mode === "hibernate" ? 'Wake A-OS' : 'Boot up') + '</button>');
     host.appendChild(screen);
     if (nativePower) {
       window.aosPowerBridge.perform(mode).catch(function (error) {
@@ -110,7 +112,12 @@
     }
     if (mode === "shutdown") {
       document.title = "A-OS is shut down";
-      window.setTimeout(function () { try { window.close(); } catch (_) {} }, 350);
+      var boot = screen.querySelector("button");
+      boot.addEventListener("click", function () {
+        localStorage.removeItem(POWER_STATE_KEY);
+        window.location.reload();
+      });
+      boot.focus();
       return;
     }
     if (mode === "hibernate") {
@@ -127,6 +134,10 @@
       else window.location.reload();
     }, 1400);
   }
+
+  window.addEventListener("aos-web-shutdown", function () {
+    showPowerScreen(null, "shutdown");
+  });
 
   function restorePowerState() {
     if (localStorage.getItem(POWER_STATE_KEY) === "off" && !document.getElementById(POWER_SCREEN_ID)) showPowerScreen(null, "shutdown");

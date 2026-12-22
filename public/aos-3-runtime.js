@@ -486,7 +486,7 @@
     if (value === "/restart" || value === "/shutdown") {
       var action = value.slice(1);
       try { await nativeRequest("/__aos/power/" + action, {}); }
-      catch (_) { if (action === "restart") window.location.reload(); else window.close(); }
+      catch (_) { if (action === "restart") window.location.reload(); else window.dispatchEvent(new Event("aos-web-shutdown")); }
       return true;
     }
     if (value === "/ai") { if (!openNamedApp("A-AI")) window.open("https://a-ai.web.app", "_blank"); appendTerminal(terminal, ["Opening A-AI."]); return true; }
