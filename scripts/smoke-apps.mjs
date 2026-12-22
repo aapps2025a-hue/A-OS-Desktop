@@ -17,8 +17,7 @@ const requiredApps = [
   "Settings",
   "Terminal",
   "Storage",
-  "MediaView",
-  "DeviceSource"
+  "MediaView"
 ];
 
 if (!chrome) throw new Error("Set AOS_CHROME_BIN to a Chromium or Chrome executable");
@@ -179,6 +178,10 @@ async function main() {
     await sleep(250);
   }
   await waitFor(`${appButton("Files")} != null`, "the A-OS desktop", 1000);
+  for (const label of ["DeviceSource", "Versions", "OS Center"]) {
+    if (await evaluate(`Boolean(${appButton(label)})`)) throw new Error(label + " is still on the taskbar");
+  }
+  console.log("Verified DeviceSource, Versions and OS Center are absent from the desktop");
   const advancedEntry = await evaluate(`Boolean(${appButton("Advanced Terminal")} || (window.AOS_LINUX_APPS && window.AOS_LINUX_APPS.openTerminal))`);
   if (advancedEntry) throw new Error("Advanced Terminal must not be available");
   if (nativeIso) {
