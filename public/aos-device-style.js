@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const key = "aos-device-style";
-  const choices = ["Default", "GradientIcon", "OldShadow"];
+  const choices = ["Default", "GradientIcon", "OldShadow", "A-Emoji 3D"];
   const root = document.documentElement;
   const regions = ("AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW").split(" ");
   function read() {
@@ -15,7 +15,7 @@
   }
   let prefs = read();
   function loadPack(name) {
-    if (name === "Default" || document.getElementById("art-" + name)) return;
+    if (name === "Default" || name === "A-Emoji 3D" || document.getElementById("art-" + name)) return;
     const link = document.createElement("link");
     link.id = "art-" + name;
     link.rel = "stylesheet";
@@ -23,7 +23,7 @@
     document.head.append(link);
   }
   function apply() {
-    const logo = prefs.logo === "Match" ? prefs.pack : prefs.logo;
+    const logo = prefs.logo === "Match" ? (prefs.pack === "A-Emoji 3D" ? "Default" : prefs.pack) : prefs.logo;
     loadPack(prefs.pack);
     loadPack(logo);
     root.dataset.aosPack = prefs.pack;
@@ -84,7 +84,7 @@
         const image = document.createElement("img");
         image.alt = "";
         image.dataset.packPreview = name + "-" + icon;
-        image.src = "./assets/icons/" + icon + ".png";
+        image.src = name === "A-Emoji 3D" ? window.aosEmojiIcon(icon === "Internet" ? "weba" : icon.toLowerCase()) : "./assets/icons/" + icon + ".png";
         button.append(image);
       }
       const text = document.createElement("b");
@@ -92,7 +92,7 @@
       button.append(text);
       button.onclick = () => choosePack(name);
       panel.querySelector(".art-choices").append(button);
-      logo.add(new Option(name,name));
+      if (name !== "A-Emoji 3D") logo.add(new Option(name,name));
     }
     const names = typeof Intl.DisplayNames === "function" ? new Intl.DisplayNames(navigator.languages,{type:"region"}) : null;
     regions.map(code => [names?.of(code) || code,code]).sort((a,b) => a[0].localeCompare(b[0]))
@@ -140,4 +140,25 @@
         (n.matches(".hero-setup,.language-settings,.setup-content") || n.querySelector(".hero-setup,.language-settings"))))) mount();
     }).observe(document.body,{childList:true,subtree:true});
   },{once:true});
+})();
+
+(() => {
+  const style=document.createElement("style");
+  style.textContent=`
+    .custom-wall{display:grid;gap:12px;padding:14px;border:1px solid #8195ac55;border-radius:16px;margin:10px 0 16px;min-width:0;background:#83adcc0b}
+    .custom-wall .wall-sources,.custom-wall form,.custom-wall .wall-preview{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .custom-wall button,.custom-wall input,.custom-wall select{font:inherit;font-size:14px;border-radius:10px;padding:10px 13px;border:1px solid #8499ad66;color:inherit;background:transparent;min-width:0;max-width:100%}
+    .custom-wall button{cursor:pointer;font-weight:600}
+    .custom-wall input{flex:1 1 190px}
+    .custom-wall select{width:100%}
+    .dark-mode .custom-wall select{color-scheme:dark}
+    .custom-wall button[aria-pressed=true],.custom-wall .wall-preview button{background:#086fca;color:white}
+    .custom-wall button:hover{box-shadow:0 0 0 2px #318bdb55}
+    .custom-wall button:disabled{opacity:.65;cursor:default}
+    .custom-wall .wall-preview{justify-content:space-between}
+    .custom-wall .wall-preview img{width:min(230px,100%);aspect-ratio:16/9;object-fit:cover;border-radius:10px}
+    .custom-wall small{font-size:13px;line-height:1.5}
+    .custom-wall [role=alert]{color:#ce4c40}
+  `;
+  document.head.append(style);
 })();
