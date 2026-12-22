@@ -153,7 +153,9 @@
 
   function readShortcuts() {
     var shortcuts = readJson(SHORTCUTS_KEY, []);
-    return Array.isArray(shortcuts) ? shortcuts : [];
+    return Array.isArray(shortcuts) ? shortcuts.filter(function (shortcut) {
+      return shortcut && !/^(Device ?Source|(?:A-OS )?Versions|OS Center)$/i.test(shortcut.label);
+    }) : [];
   }
 
   function saveShortcuts(shortcuts) {

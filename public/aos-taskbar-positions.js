@@ -28,22 +28,6 @@
     ".aos-quick-symbol-setting input:after{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #07182d44;transition:transform .2s}",
     ".aos-quick-symbol-setting input:checked{background:#1184d3}",
     ".aos-quick-symbol-setting input:checked:after{transform:translateX(18px)}",
-    ".system-window .os-center-app{color:#e9f2f8!important;background:#07111a!important;width:100%!important;height:calc(100% - 43px)!important;min-height:0!important;display:block!important;overflow:auto!important}",
-    ".aos-os-center-runtime{min-height:100%;color:#eaf4fa;background:#07111a;font-family:Inter,system-ui,sans-serif;padding:0 0 34px;overflow:auto}",
-    ".aos-os-center-hero{background:#0c1c29;border-bottom:1px solid #ffffff1b;padding:30px;display:grid;grid-template-columns:64px 1fr;gap:18px;align-items:center}",
-    ".aos-os-center-hero img{width:60px;height:60px;object-fit:contain}",
-    ".aos-os-center-hero small,.aos-os-center-section>small{color:#61d9e7;letter-spacing:1.2px;font-size:9px;font-weight:900}",
-    ".aos-os-center-hero h1{font-size:26px;margin:3px 0 4px}",
-    ".aos-os-center-hero p,.aos-os-center-card p{color:#9db0be;margin:0;line-height:1.5}",
-    ".aos-os-center-main{max-width:980px;margin:auto;padding:24px;display:grid;gap:18px}",
-    ".aos-os-center-status{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}",
-    ".aos-os-center-card,.aos-os-center-section{background:#0d1a25;border:1px solid #ffffff1d;border-radius:8px;padding:18px}",
-    ".aos-os-center-card{display:grid;gap:5px}.aos-os-center-card b{font-size:17px}.aos-os-center-card span{color:#6ce0a9;font-size:10px;font-weight:850}",
-    ".aos-os-center-section h2{font-size:19px;margin:5px 0 14px}",
-    ".aos-os-center-actions{display:flex;flex-wrap:wrap;gap:9px}",
-    ".aos-os-center-actions button,.aos-os-center-actions a{color:#06131d;background:#67d9e7;border:0;border-radius:7px;padding:11px 14px;font-weight:850;text-decoration:none;cursor:pointer}",
-    ".aos-os-center-actions .secondary{color:#eaf4fa;background:#193246;border:1px solid #3b5a70}",
-    ".aos-os-center-result{color:#9ee8c4;min-height:18px;margin:13px 0 0;font-size:11px;font-weight:750}",
     ".login-power-controls{position:absolute;right:22px;bottom:20px;z-index:25;display:flex;gap:9px}",
     ".login-power-controls button{color:#fff;background:#071827d9;border:1px solid #ffffff48;border-radius:8px;display:flex;align-items:center;gap:8px;padding:9px 12px;font-weight:800;box-shadow:0 8px 28px #0005;cursor:pointer}",
     ".login-power-controls img{width:24px;height:24px;object-fit:contain}",
@@ -51,7 +35,7 @@
     ".tv-desktop-mode>.aos-lock-power-screen{position:absolute}",
     ".aos-lock-power-screen img{width:88px;height:88px;object-fit:contain}.aos-lock-power-screen h1,.aos-lock-power-screen p{margin:0}",
     ".aos-lock-power-screen p{color:#9fb2c1}.aos-lock-power-screen button{color:#07111a;background:#69dbea;border:0;border-radius:8px;padding:12px 18px;font-weight:900;cursor:pointer}",
-    "@media(max-width:700px){.aos-os-center-status{grid-template-columns:1fr}.aos-os-center-hero{grid-template-columns:48px 1fr;padding:22px}.aos-os-center-hero img{width:46px;height:46px}.login-power-controls{right:12px;bottom:10px}.login-power-controls span{display:none}}",
+    "@media(max-width:700px){.login-power-controls{right:12px;bottom:10px}.login-power-controls span{display:none}}",
     "@media (hover:none) and (pointer:coarse){.desktop #aos-custom-pointer{display:block}.desktop,.desktop *{cursor:auto!important}}"
   ].join("");
   document.head.appendChild(style);
@@ -94,40 +78,6 @@
         applyQuickButtonPreference();
       });
       label.insertAdjacentElement("afterend", toggleLabel);
-    });
-  }
-
-  function osCenterHtml() {
-    return '<div class="aos-os-center-runtime">' +
-      '<header class="aos-os-center-hero"><img src="/assets/icons/OS Logo.png" alt=""><div><small>A-OS SYSTEM</small><h1>A-OS Operating System Center</h1><p>Manage this A-OS installation, verify protection, and open system services.</p></div></header>' +
-      '<main class="aos-os-center-main">' +
-        '<section class="aos-os-center-status"><article class="aos-os-center-card"><span>OPERATIONAL</span><b>System status</b><p>A-OS Desktop is running normally.</p></article><article class="aos-os-center-card"><span>ACTIVE</span><b>Security service</b><p>Real-time scanning is enabled.</p></article><article class="aos-os-center-card"><span>CURRENT</span><b>Release channel</b><p>A-OS 4.0 stable.</p></article></section>' +
-        '<section class="aos-os-center-section"><small>DEVICE ACTIONS</small><h2>System tools</h2><div class="aos-os-center-actions"><button type="button" data-os-center-action="updates">Check for updates</button><button type="button" class="secondary" data-os-center-action="files">Open Files</button><a class="secondary" href="https://a-os-tv.web.app" target="_blank" rel="noopener">Open A-OS TV</a></div><p class="aos-os-center-result" data-os-center-result>OS Center is ready.</p></section>' +
-        '<section class="aos-os-center-section"><small>ABOUT THIS DEVICE</small><h2>Complete A-OS environment</h2><p>A-OS Files, Security, A-Store, OSInternet, desktop apps, profiles, and device settings are available from this installation.</p></section>' +
-      '</main></div>';
-  }
-
-  function enhanceOsCenter() {
-    document.querySelectorAll(".system-window").forEach(function (windowElement) {
-      var title = windowElement.querySelector("header b, header strong");
-      if (!title || title.textContent.trim() !== "OS Center") return;
-      if (windowElement.querySelector(".aos-os-center-runtime")) return;
-      Array.from(windowElement.children).forEach(function (child) {
-        if (child.matches("header") || child.matches("button[aria-label*='Resize'], .window-resize, .resize-handle")) return;
-        child.remove();
-      });
-      var root = document.createElement("section");
-      root.className = "os-center-app";
-      root.innerHTML = osCenterHtml();
-      windowElement.appendChild(root);
-      root.querySelector("[data-os-center-action='updates']").addEventListener("click", function () {
-        var result = root.querySelector("[data-os-center-result]");
-        result.textContent = navigator.onLine ? "A-OS is up to date. Security definitions are current." : "Connect to the internet to check for updates.";
-      });
-      root.querySelector("[data-os-center-action='files']").addEventListener("click", function () {
-        var files = document.querySelector('.shelf [aria-label="Files"]');
-        if (files) files.click();
-      });
     });
   }
 
@@ -218,7 +168,6 @@
   function enhance() {
     addSettingsControls();
     applyQuickButtonPreference();
-    enhanceOsCenter();
     addLockPowerControls();
     addQuickHibernate();
     restorePowerState();
