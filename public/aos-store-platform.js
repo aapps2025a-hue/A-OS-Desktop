@@ -22,8 +22,20 @@
   var appWindowCascade = 0;
   var STORE_WEB_RUNTIME = "https://scramjet.mercurywork.shop/";
 
+  var santaGames = {
+    slug: "santa-games", name: "Santa Games", category: "Games", version: "1.0.0",
+    description: "Wrap presents in the elf workshop or follow Santa’s Christmas Eve flight. Try the tracker preview any time of year.",
+    logo: "./assets/emojis/aos-complete/svg/1f385.svg", preview: "./santa-games.jpg",
+    url: new URL("./santa-games.html", document.baseURI).href, builtin: true, trusted: true, downloads: 0
+  };
+
+  function playSantaGames() {
+    openApp(santaGames);
+  }
+
   var BUILT_INS = [
     {slug: "a-store-dev", name: "A-Store Dev", description: "Build, review, publish, and update A-Store apps from a folder or A-OS Files.", category: "Tools", version: "1.0.0", logo: asset("Code.png"), preview: asset("Code.png"), builtin: true, trusted: true, downloads: 1000},
+    santaGames,
     {slug: "a-ai", name: "A-AI", description: "The A-OS assistant for ideas, questions, and everyday work.", category: "Productivity", version: "2.0.0", logo: asset("AI Services (Hidden App).png"), preview: asset("AI Services (Hidden App).png"), url: "https://a-ai.web.app/", builtin: true, trusted: true, downloads: 1800},
     {slug: "youtube", name: "YouTube", description: "Watch videos and channels in the YouTube web app.", category: "Entertainment", version: "1.0.0", logo: asset("Video.png"), preview: asset("Video.png"), url: "https://www.youtube.com/", builtin: true, trusted: true, downloads: 4200},
     {slug: "wikipedia", name: "Wikipedia", description: "Read and search the free encyclopedia.", category: "Education", version: "1.0.0", logo: asset("Internet.png"), preview: asset("Internet.png"), url: "https://www.wikipedia.org/", builtin: true, trusted: true, downloads: 2100},
@@ -335,6 +347,7 @@
     BUILT_INS.concat(localApps(), cloudApps || []).forEach(function (app) {
       app = normalizeApp(app);
       var current = bySlug.get(app.slug);
+      if (current && app.slug === santaGames.slug) return;
       if (!current || Number(app.updatedAt || 0) >= Number(current.updatedAt || 0) || app.builtin) bySlug.set(app.slug, app);
     });
     return Array.from(bySlug.values()).sort(function (left, right) {
@@ -715,11 +728,12 @@
     var files = app.files && typeof app.files === "object" ? app.files : {};
     var packagedDocument = typeof app.devCode === "string" ? app.devCode : "";
     var remote = Boolean(/^https?:\/\//i.test(app.url || "") && !files["index.html"] && !packagedDocument);
-    if (remote && document.documentElement.dataset.aosStoreStandalone === "true") {
+    var santa = app.slug === santaGames.slug;
+    if (remote && !santa && document.documentElement.dataset.aosStoreStandalone === "true") {
       location.href = app.url;
       return;
     }
-    if (!remote && !files["index.html"] && !packagedDocument) return notify("This app does not include index.html.");
+    if (!santa && !remote && !files["index.html"] && !packagedDocument) return notify("This app does not include index.html.");
     var layer = document.createElement("div");
     layer.className = "astore-window-layer astore-shell astore-app-instance astore-window-mode-" + app.windowMode + (options.locked ? " astore-lockscreen-app" : "");
     layer.dataset.aStoreSlug = app.slug;
@@ -739,7 +753,11 @@
     var maximize = layer.querySelector("[data-window-maximize]");
     if (maximize) maximize.addEventListener("click", function () { toggleMaximize(layer); });
     var frame = layer.querySelector("iframe");
-    if (remote) {
+    if (santa) {
+      // Only this bundled game uses the local origin for score and city preferences.
+      frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-modals allow-popups");
+      frame.src = santaGames.url;
+    } else if (remote) {
       frame.setAttribute("sandbox", "allow-scripts allow-forms allow-same-origin allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads allow-presentation");
       frame.setAttribute("allow", "clipboard-read; clipboard-write; fullscreen; autoplay; encrypted-media; picture-in-picture; web-share");
       frame.src = STORE_WEB_RUNTIME + "?goto=" + encodeURIComponent(app.url);
@@ -937,7 +955,7 @@
       section.querySelector("[data-astore-account]").addEventListener("click", openAccountDialog);
     }
     updateAccountControls(section);
-    var community = state.apps.filter(function (app) { return app.slug === "a-store-dev" || !app.builtin; });
+    var community = state.apps.filter(function (app) { return app.slug === "a-store-dev" || app.slug === santaGames.slug || !app.builtin; });
     renderCards(section.querySelector("[data-grid]"), community);
     renderFeatured(section.querySelector("[data-featured]"), community);
   }
@@ -949,6 +967,24 @@
   }
 
   function ensureShelfButton() {
+    var grid = document.querySelector(".launcher > div");
+    if (grid) {
+      var shortcut = grid.querySelector("[data-santa-launch]");
+      var installed = installationState(santaGames) === "open";
+      if (shortcut && !installed) shortcut.remove();
+      if (installed && !shortcut) {
+        shortcut = document.createElement("button");
+        shortcut.type = "button";
+        shortcut.dataset.santaLaunch = "true";
+        shortcut.innerHTML = '<span><img src="' + santaGames.logo + '" alt=""></span>Santa Games';
+        shortcut.onclick = function () {
+          var close = document.querySelector(".launcher header button");
+          if (close) close.click();
+          playSantaGames();
+        };
+        grid.appendChild(shortcut);
+      }
+    }
     var running = Array.from(document.querySelectorAll(".astore-app-instance[data-a-store-slug]")).map(function (layer) {
       return {
         slug: layer.dataset.aStoreSlug,
@@ -1287,6 +1323,7 @@
 
   function init() {
     window.addEventListener("beforeinstallprompt", function (event) { event.preventDefault(); state.installPrompt = event; emit(); });
+    state.apps = mergeCatalog([]);
     var standaloneRoot = document.querySelector("[data-astore-root]");
     if (standaloneRoot) renderStandalone(standaloneRoot);
     var observer = new MutationObserver(function () { enhanceAosStore(false); ensureShelfButton(); });
@@ -1309,6 +1346,7 @@
 
   window.AOS_STORE_PLATFORM = {
     loadCatalog: loadCatalog,
+    playSantaGames: playSantaGames,
     openDeveloper: openDeveloper,
     openDetails: openDetails,
     openApp: openApp,

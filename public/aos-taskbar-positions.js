@@ -478,7 +478,7 @@
   function refresh() {
     var desktop = document.querySelector(".desktop");
     var show = !ignored && inSeason(new Date()) && desktop &&
-      !document.querySelector(".login-modern,.aos-lock-power-screen,.window-full");
+      !document.querySelector('.login-modern,.aos-lock-power-screen,.window-full,[data-a-store-slug="santa-games"]');
     if (!show) {
       if (card) card.hidden = true;
       return;
@@ -487,9 +487,15 @@
       card = document.createElement("aside");
       card.id = "aos-santa-games";
       card.setAttribute("aria-label", "Santa Games");
-      card.innerHTML = '<a href="https://santa-games-north-pole.jsabugueiro.chatgpt.site/" target="_blank" rel="noopener noreferrer" aria-label="Play Santa Games" title="Play Santa Games">' +
+      card.innerHTML = '<a href="./santa-games.html" aria-label="Play Santa Games" title="Play Santa Games">' +
         '<img src="./assets/emojis/aos-complete/svg/1f385.svg" width="36" height="36" alt=""><span>Santa Games</span></a>' +
         '<button type="button" title="Hide Santa Games for this holiday">Ignore</button>';
+      card.querySelector("a").onclick = function (event) {
+        if (window.AOS_STORE_PLATFORM && window.AOS_STORE_PLATFORM.playSantaGames) {
+          event.preventDefault();
+          window.AOS_STORE_PLATFORM.playSantaGames();
+        }
+      };
       card.querySelector("button").onclick = function () {
         ignored = true;
         try { localStorage.setItem(ignoreKey, "yes"); } catch (_) {}
