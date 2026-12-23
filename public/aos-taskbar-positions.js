@@ -22,7 +22,8 @@
     ".desktop.web-window-active.shelf-left .shelf{left:12px!important;right:auto!important}",
     ".desktop.web-window-active.shelf-right .shelf{right:calc(var(--web-panel-width) + 12px)!important;left:auto!important}",
     "}",
-    ".desktop.aos-hide-taskbar-quick .shelf-bird,.desktop.aos-hide-taskbar-quick .shelf-emoji{display:none!important}",
+    ".desktop .shelf .shelf-bird .em-bird{display:block;width:24px;height:24px;margin:auto;background:center/contain no-repeat url('./assets/emojis/aos-complete/svg/1f426.svg');pointer-events:none}",
+    ".desktop.aos-hide-taskbar-quick .shelf-bird{display:none!important}",
     ".aos-quick-symbol-setting{align-items:center!important}",
     ".aos-quick-symbol-setting input{appearance:none;width:42px;height:24px;border:0;border-radius:20px;background:#a7b7c3;position:relative;cursor:pointer;transition:background .2s}",
     ".aos-quick-symbol-setting input:after{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #07182d44;transition:transform .2s}",
@@ -70,7 +71,7 @@
       if (!parent || parent.querySelector(".aos-quick-symbol-setting")) return;
       var toggleLabel = document.createElement("label");
       toggleLabel.className = "select-setting aos-quick-symbol-setting";
-      toggleLabel.innerHTML = '<span><b>Taskbar quick button symbol</b><small>Show the customizable quick-action symbol</small></span><input type="checkbox" aria-label="Show Taskbar quick button symbol">';
+      toggleLabel.innerHTML = '<span><b>Show bird shortcut</b><small>Show the customizable shortcut next to A-AI</small></span><input type="checkbox" aria-label="Show bird shortcut">';
       var input = toggleLabel.querySelector("input");
       input.checked = quickButtonVisible();
       input.addEventListener("change", function () {
@@ -463,4 +464,77 @@
     },
     hasCustom: function () { return Boolean(customCursorSource()); }
   };
+})();
+
+(function () {
+  "use strict";
+  var ignoreKey = "aos-santa-games-ignored-2026";
+  var ignored = false;
+  var card;
+  function inSeason(date) {
+    return date.getFullYear() === 2026 && date.getMonth() === 11 &&
+      date.getDate() >= 22 && date.getDate() <= 24;
+  }
+  function refresh() {
+    var desktop = document.querySelector(".desktop");
+    var show = !ignored && inSeason(new Date()) && desktop &&
+      !document.querySelector(".login-modern,.aos-lock-power-screen,.window-full");
+    if (!show) {
+      if (card) card.hidden = true;
+      return;
+    }
+    if (!card) {
+      card = document.createElement("aside");
+      card.id = "aos-santa-games";
+      card.setAttribute("aria-label", "Santa Games");
+      card.innerHTML = '<a href="https://santa-games-north-pole.jsabugueiro.chatgpt.site/" target="_blank" rel="noopener noreferrer" aria-label="Play Santa Games" title="Play Santa Games">' +
+        '<img src="./assets/emojis/aos-complete/svg/1f385.svg" width="36" height="36" alt=""><span>Santa Games</span></a>' +
+        '<button type="button" title="Hide Santa Games for this holiday">Ignore</button>';
+      card.querySelector("button").onclick = function () {
+        ignored = true;
+        try { localStorage.setItem(ignoreKey, "yes"); } catch (_) {}
+        refresh();
+      };
+      document.body.appendChild(card);
+    }
+    card.hidden = false;
+    card.classList.toggle("right-shelf", desktop.classList.contains("shelf-right"));
+    card.classList.toggle("bottom-shelf", desktop.classList.contains("shelf-bottom"));
+  }
+  function start() {
+    try { ignored = localStorage.getItem(ignoreKey) === "yes"; } catch (_) {}
+    var css = document.createElement("style");
+    css.textContent = `
+      #aos-santa-games{position:fixed;right:16px;bottom:16px;z-index:90;width:94px;overflow:hidden;
+        background:#11283aed;color:white;border:1px solid #ffffff50;border-radius:18px;
+        box-shadow:0 6px 20px #06142642;text-align:center;font:600 12px/1.3 system-ui,sans-serif}
+      #aos-santa-games[hidden],body:has(#backup-toast:not([hidden])) #aos-santa-games{display:none!important}
+      #aos-santa-games.right-shelf{right:calc(var(--aos-taskbar-size,68px) + 24px)}
+      #aos-santa-games.bottom-shelf{bottom:calc(var(--aos-taskbar-size,68px) + 24px)}
+      #aos-santa-games a{display:grid;justify-items:center;gap:4px;padding:8px 0;background:linear-gradient(135deg,#b61932,#851627);color:white;text-decoration:none}
+      #aos-santa-games a:hover{background:#c72741}
+      #aos-santa-games button{width:100%;padding:6px;border:none;background:none;color:#deebf6;font:inherit;cursor:pointer}
+      #aos-santa-games button:hover{background:#ffffff20}
+      #aos-santa-games :focus-visible{outline:2px solid white;outline-offset:-3px}
+    `;
+    document.head.append(css);
+    refresh();
+    var pending = false;
+    new MutationObserver(function () {
+      if (pending || ignored || !inSeason(new Date())) return;
+      pending = true;
+      requestAnimationFrame(function () { pending = false; refresh(); });
+    }).observe(document.body,{subtree:true,childList:true});
+    function midnight() {
+      var now = new Date();
+      var next = new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+      setTimeout(function () {refresh();midnight();},next-now+50);
+    }
+    midnight();
+    document.addEventListener("visibilitychange",refresh);
+    window.addEventListener("storage",function (event) {
+      if (event.key === ignoreKey) {ignored = event.newValue === "yes"; refresh();}
+    });
+  }
+  document.addEventListener("DOMContentLoaded",start,{once:true});
 })();
