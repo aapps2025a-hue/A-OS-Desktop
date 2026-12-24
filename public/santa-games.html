@@ -10,6 +10,20 @@
 /* Interactive OpenStreetMap flight console */
 .tracker-head{padding-bottom:18px}.tracker-layout{grid-template-columns:minmax(0,2.4fr) minmax(290px,1fr);align-items:stretch}.tracker .map-wrap{min-height:510px;touch-action:none;cursor:grab;background:#abd5e4}.tracker .map-wrap.dragging{cursor:grabbing}.tracker .map-card{min-height:560px}.tracker .map-top{background:#fff}.tracker .map-foot{background:#fff}.tracker #fallbackMap,.tracker #world,.tracker #mapTiles{position:absolute;width:100%;height:100%;inset:0}.tracker #fallbackMap{z-index:0}.tracker #mapTiles{z-index:1;overflow:hidden;pointer-events:none}.tracker #mapTiles img{position:absolute;max-width:none;display:block;user-select:none;pointer-events:none}.tracker #world{z-index:2;pointer-events:none}.tracker .sleigh-pin{z-index:4;width:clamp(76px,15vw,120px);height:auto;transform:translate(-50%,-55%);transition:none;font-size:0;filter:drop-shadow(0 3px 4px #182f4250);pointer-events:none}.tracker .sleigh-pin canvas{display:block;width:100%;height:auto}.tracker .sleigh-pin span{width:max-content;margin:auto;font-size:11px;background:#a5181b;padding:4px 10px;box-shadow:0 2px 6px #0002}.tracker .sleigh-pin.flying-art canvas{animation:sleighFloat 1.8s ease-in-out infinite}.tracker .sleigh-pin.left canvas{scale:-1 1}.tracker .home-pin{position:absolute;z-index:3;transform:translate(-50%,-90%);font-size:29px;filter:drop-shadow(0 2px 3px #0004);pointer-events:none}.map-controls{position:absolute;top:13px;left:13px;z-index:6;display:grid;gap:4px}.map-controls button{font-size:23px;border:1px solid #d5e0dc;background:#fff;color:#2d563a;border-radius:8px;width:39px;height:39px;box-shadow:0 2px 7px #0001;line-height:1}.map-controls button:active,.map-controls button.active{background:#e5f4e3}.map-attribution{z-index:6;position:absolute;bottom:0;right:0;font-size:10px;background:#fffD;padding:4px 6px;color:#23455a;text-decoration:none}.map-load{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:6;background:#ffffffe8;box-shadow:0 2px 8px #0002;border-radius:10px;padding:7px 12px;font-size:12px;max-width:85%;text-align:center;pointer-events:none}.your-place{padding:14px 18px}.your-place select{width:100%;padding:10px 32px 10px 10px;border:1px solid #c9d9c8;border-radius:10px;color:var(--ink);font:inherit;margin:7px 0 0;background:#f8fbf8}.your-place .small-link{padding:8px 0;font-size:13px}.your-place p{font-size:12px}.tracker-info{gap:10px}.tracker-info .info-panel{border-radius:16px}.tracker-info h2{font-size:21px}.tracker-info .next-panel{padding:12px 18px}.tracker-info .countdown b{font-size:25px}.tracker-info .countdown small{font-size:10px}.tracker .map-foot .line-legend::before{border-color:#b82125}.tracker-bottom span{max-width:800px}@keyframes sleighFloat{50%{transform:translateY(-3px)}}@media(max-width:750px){.tracker-layout{grid-template-columns:1fr}.tracker .map-wrap{min-height:300px;aspect-ratio:1.55}.tracker .map-card{min-height:0}.tracker-info{grid-template-columns:1fr 1fr}.tracker-info .next-panel{grid-column:unset}.tracker-info .countdown b{font-size:19px}.tracker-info .countdown small{font-size:9px}}@media(max-width:440px){.tracker-info{grid-template-columns:1fr}.tracker-info .countdown b{font-size:30px}.tracker-info .countdown small{font-size:11px}.tracker .sleigh-pin{width:80px}}
 
+
+#chooseFlight{border:1px solid #b2d8be;background:#effaf2;color:#17612b;border-radius:12px;padding:10px 12px;width:100%;margin-top:12px;font-weight:700}
+#chooseFlight kbd{font:600 12px system-ui;margin-left:8px;color:#496754}
+#timeOptions{margin:auto;border:0;border-radius:22px;background:#fffefa;color:#223929;width:min(410px,94vw);padding:22px;box-shadow:0 20px 70px #102f2960;max-height:92vh;overflow:auto}
+#timeOptions::backdrop{background:#071d2e99;backdrop-filter:blur(4px)}
+#timeOptions h2{margin:6px 0 16px;font-size:23px}
+#timeOptions output{display:block;color:#a5181b;font-size:32px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+#timeOptions input{width:100%;accent-color:#b01c28;margin:14px 0;cursor:pointer}
+#timeOptions .times{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:0 0 15px}
+#timeOptions .times button{background:#f0f6ef;color:#19452c;border:1px solid #d5e5d6;padding:10px 4px;font-size:14px;font-weight:bold;border-radius:10px}
+#timeOptions .times button[aria-pressed=true]{color:white;background:#21743a}
+#timeOptions .primary{width:100%;margin:0}
+#timeOptions .small-link{display:block;margin:12px auto 0}
+#cancelTime{float:right;border:0;background:#f3eae6;border-radius:50%;width:30px;height:30px;font-size:20px;color:#842129}
 </style>
 </head>
 <body>
@@ -27,6 +41,20 @@
 <main id="tracker" class="screen content tracker" hidden>
  <header class="topbar"><button class="back" data-open="menu">‹ Menu</button><div class="brand"><span>🎅</span> Santa Games</div><button class="tab-link" data-open="workshop">🎁 Help the elves</button></header>
  <section class="page-head tracker-head"><div class="eyebrow">NORTH POLE FLIGHT CONTROL</div><h1>Santa Tracker</h1><p>Christmas Eve · 7:00 pm – midnight</p></section>
+ <dialog id="timeOptions" aria-labelledby="timeTitle">
+  <button id="cancelTime" aria-label="Close time options">×</button>
+  <div class="eyebrow">CHRISTMAS EVE PREVIEW</div>
+  <h2 id="timeTitle">Where is Santa?</h2>
+  <output id="timeReadout" for="flightMinute"></output>
+  <input id="flightMinute" type="range" min="0" max="300" step="1" aria-label="Flight time" autofocus>
+  <div class="times">
+    <button data-minute="0">7 PM · Take-off</button><button data-minute="60">8 PM</button>
+    <button data-minute="120">9 PM</button><button data-minute="150">9:30 PM · Visit</button>
+    <button data-minute="240">11 PM</button><button data-minute="300">Midnight</button>
+  </div>
+  <button class="primary" id="applyTime">Show Santa on map</button>
+  <button class="small-link" id="clockTime">Use local clock</button>
+ </dialog>
  <div class="tracker-layout">
   <section class="map-card">
    <div class="map-top"><div><span class="live-dot"></span> <strong id="mapStatus">Awaiting take-off</strong></div><span class="map-label" id="flightClock">24 Dec · 7:00 pm</span></div>
@@ -45,7 +73,7 @@
   <aside class="tracker-info">
    <div class="info-panel countdown-panel"><div class="eyebrow" id="countLabel">TIME UNTIL SANTA ARRIVES</div><div class="countdown" id="countdown"></div><p id="countNote">Estimated arrival: 9:30 pm on Christmas Eve.</p></div>
    <div class="info-panel your-place"><label for="homeSelect" class="eyebrow">YOUR PLACE</label><select id="homeSelect" aria-label="Choose your city"></select><button class="small-link" id="locateMe">📍 Use my location</button><p id="placeNote">Choose your city to see your Christmas Eve visit.</p></div>
-   <div class="info-panel"><div class="eyebrow">SANTA'S LOCATION</div><h2 id="location">North Pole 🎄</h2><p id="locationNote">Santa is preparing his sleigh.</p><div class="progressbar"><i id="routeProgress"></i></div><div class="route-number"><span id="routeStops">0 of 16 stops</span><span id="delivered">0 deliveries</span></div><button class="primary" id="previewFlight">▶ Preview Santa's flight</button><button class="small-link" id="resetFlight" hidden>Return to Christmas Eve clock</button></div>
+   <div class="info-panel"><div class="eyebrow">SANTA'S LOCATION</div><h2 id="location">North Pole 🎄</h2><p id="locationNote">Santa is preparing his sleigh.</p><div class="progressbar"><i id="routeProgress"></i></div><div class="route-number"><span id="routeStops">0 of 16 stops</span><span id="delivered">0 deliveries</span></div><button id="chooseFlight" aria-keyshortcuts="Shift+Q" aria-haspopup="dialog">Choose time <kbd>Shift + Q</kbd></button><button class="primary" id="previewFlight">▶ Preview Santa's flight</button><button class="small-link" id="resetFlight" hidden>Return to Christmas Eve clock</button></div>
    <div class="info-panel next-panel"><div class="eyebrow">NEXT STOP</div><h3 id="nextStop">Auckland, New Zealand</h3></div>
   </aside>
  </div>
@@ -87,7 +115,7 @@ video.addEventListener("ended",()=>video.classList.remove("playing"));
 let introSeen=false;try{introSeen=!!sessionStorage.getItem("santaIntroSeen");sessionStorage.setItem("santaIntroSeen","1")}catch{}
 if(introSeen)finishIntro();else introTimer=setTimeout(finishIntro,4700);
 document.addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b){showScreen(b.dataset.open)}})
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!intro.hidden){finishIntro()}else if(e.key==="Escape"&&screen!=="menu"){showScreen("menu")}});
+document.addEventListener("keydown",e=>{if($("#timeOptions").open)return;if(e.key==="Escape"&&!intro.hidden){finishIntro()}else if(e.key==="Escape"&&screen!=="menu"){showScreen("menu")}});
 const toys=[
  {id:"train",name:"Toy train",emoji:"🚂"},{id:"teddy",name:"Teddy bear",emoji:"🧸"},{id:"dino",name:"Dinosaur",emoji:"🦖"},{id:"art",name:"Paint set",emoji:"🎨"},
  {id:"football",name:"Football",emoji:"⚽"},{id:"robot",name:"Robot",emoji:"🤖"},{id:"blocks",name:"Building blocks",emoji:"🧱"},{id:"book",name:"Storybook",emoji:"📚"},
@@ -222,7 +250,7 @@ function timing(date=new Date()){
  const y=date.getFullYear(),start=new Date(y,11,24,19,0,0,0).getTime(),arrival=new Date(y,11,24,21,30,0,0).getTime(),end=new Date(y,11,25,0,0,0,0).getTime();
  return {now:date.getTime(),start,arrival,end};
 }
-function elapsed(t=timing()){return preview?Math.max(0,Math.min(DURATION,previewTime/PREVIEW_SECONDS*DURATION)):Math.max(0,Math.min(DURATION,t.now-t.start))}
+function elapsed(t=timing()){return preview?Math.max(0,Math.min(DURATION,Math.round(previewTime/PREVIEW_SECONDS*DURATION))):Math.max(0,Math.min(DURATION,t.now-t.start))}
 function segmentAt(ms){
  let i=0;while(i<stops.length-1 && ms>=stops[i+1].t)i++;
  if(i===stops.length-1)return {i,f:0,a:stops[i],b:stops[i],lat:stops[i].lat,lon:stops[i].lon,dx:0};
@@ -263,7 +291,50 @@ function updateTracker(){
  $("#sleigh").classList.toggle("flying-art",active&&(!preview||running));
 }
 $("#previewFlight").onclick=()=>{if(!preview){preview=true;previewTime=0;running=true}else if(running)running=false;else{if(previewTime>=PREVIEW_SECONDS)previewTime=0;running=true}lastTick=performance.now();updateTracker()}
-$("#resetFlight").onclick=()=>{preview=false;running=false;previewTime=0;updateTracker()}
+const timeDialog=$("#timeOptions"), minute=$("#flightMinute");
+function renderTime(){
+ const value=Number(minute.value);
+ const label=value===300?"Midnight":formatClock(new Date(timing().start+value*60000));
+ $("#timeReadout").textContent=label;
+ minute.setAttribute("aria-valuetext",label);
+ $$("#timeOptions [data-minute]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.minute)===value)));
+}
+function chooseTime(){
+ if(timeDialog.open)return;
+ minute.value=Math.round(elapsed()/60000);
+ renderTime();
+ timeDialog.showModal();
+}
+$("#chooseFlight").onclick=chooseTime;
+minute.oninput=renderTime;
+$$("#timeOptions [data-minute]").forEach(b=>b.onclick=()=>{minute.value=b.dataset.minute;renderTime()});
+$("#cancelTime").onclick=()=>timeDialog.close();
+function showPosition(){
+ timeDialog.close();
+ const p=segmentAt(elapsed());
+ if(zoom>2)centerOn(p.lat,p.lon);
+ else centerX=centerY=.5;
+ viewDirty=true;
+ updateTracker();drawMap();
+ $("#mapWrap").scrollIntoView({block:"nearest"});
+}
+$("#applyTime").onclick=()=>{
+ preview=true;running=false;
+ previewTime=Number(minute.value)*PREVIEW_SECONDS/300;
+ showPosition();
+};
+$("#clockTime").onclick=$("#resetFlight").onclick=()=>{
+ preview=false;running=false;previewTime=0;
+ showPosition();
+};
+document.addEventListener("keydown",event=>{
+ if(!event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || event.repeat || event.key.toLowerCase()!=="q")return;
+ event.preventDefault();
+ if(timeDialog.open){timeDialog.close();return}
+ if(!intro.hidden)finishIntro();
+ if(screen!=="tracker")showScreen("tracker");
+ chooseTime();
+});
 
 // OSM raster basemap. Only visible tiles are requested; attribution is shown
 // directly on the map. The original drawing remains as a labelled fallback.
