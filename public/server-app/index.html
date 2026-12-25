@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A-OS Server</title>
+<link rel="stylesheet" href="style.css"><script defer src="panel.js"></script></head>
+<body><nav><header><b>Λ</b>A-OS Server</header>
+<small>WORKSPACE</small>
+<button data-page="site">▤　Server</button>
+<button data-page="devices">▣　A-OS Control</button>
+<button data-page="network">◎　Server Hotspot</button>
+<button data-page="radio">ᛒ　Bluetooth</button>
+<footer><span id="status">Connecting…</span></footer></nav>
+<main><div class="row"><h1></h1><span id="badge"></span></div><p id="subtitle"></p>
+<section id="site">
+<div class="row"><strong>Website files</strong><button id="export">Export HTML</button><button id="save" class="blue">Save website</button></div>
+<div id="siteEditor"></div><article><div class="row"><strong>Website access</strong><button id="sharing">Manage access →</button></div><div id="urls"></div></article>
+</section>
+<section id="devices" hidden>
+<article><div class="row"><strong>Pair a PC</strong><button id="invite" class="blue">Generate key</button></div>
+<p>On the other PC, open one of these addresses. In Settings → Apps, enable A-OS Server Control. Open A-OS Control on the desktop. Each key works once for five minutes.</p>
+<div id="addresses"></div><code id="key"></code></article>
+<div id="machines"></div>
+<div id="changes" hidden><div class="row"><h2 id="target"></h2><button id="cancel">Withdraw request</button></div>
+<div class="row"><label>Change<select id="type"><option value="settings">Appearance</option><option value="app">Custom app</option><option value="shell">A-OS source</option></select></label>
+<label id="appName">App name<input id="name" maxlength="32" value="Hello"></label></div>
+<article id="settings"><label>Icon pack<select id="pack"><option>GradientIcon</option><option>Default</option><option>OldShadow</option><option>A-Emoji 3D</option></select></label>
+<label>Taskbar<select id="layout"><option>wide-classic</option><option>wide-centered</option><option>wide-segmented</option><option>floating-unified</option><option>floating-segmented</option></select></label>
+<label>Material<select id="style"><option>Clear</option><option>Glass</option><option>Solid</option></select></label></article>
+<div id="app"></div><div id="shell"></div>
+<p id="hint"></p><button id="send" class="blue">Send for review</button></div>
+</section>
+<section id="network" hidden>
+<article><div class="row"><strong>Local network</strong><button id="lan"></button></div>
+<p>Connect computers to the same trusted Wi-Fi or turn on your system hotspot first. Enabling sharing makes the normal desktop and pairing page reachable over local HTTP. Turning it off disconnects all PCs and stops sharing the website.</p><div id="networkList"></div></article>
+<article><strong>Who can visit the website?</strong><p>Changing access invalidates previous links. Visitors can forward working links.</p>
+<label>Access mode<select id="mode"><option value="off">Offline</option><option value="local">This computer only</option><option value="selected">Selected PCs with individual links</option><option value="link">Anyone with the link</option></select></label>
+<button id="apply" class="blue">Apply access</button><div id="links"></div><div id="people"></div></article></section>
+<section id="radio" hidden><article><strong>Bluetooth Low Energy</strong><p>Choose a nearby accessory you own. Battery and Find actions require the corresponding Bluetooth services. Commands are sent only when you press a button.</p><button id="choose" class="blue">Choose device</button>
+<p id="ble"></p><div id="actions"></div></article></section>
+</main><output hidden></output></body></html>
