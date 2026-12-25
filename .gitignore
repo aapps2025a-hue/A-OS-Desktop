@@ -26,3 +26,7 @@ android/**/.gradle/
 android/**/build/
 android/**/local.properties
 
+
+# Local A-OS Server website drafts
+server/site.json
+server/site.tmp
