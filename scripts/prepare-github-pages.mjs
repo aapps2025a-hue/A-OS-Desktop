@@ -41,3 +41,6 @@ const index = new URL("index.html", output);
 if (!existsSync(index)) cpSync(new URL("download-aos.html", output), index);
 cpSync(index, new URL("404.html", output));
 
+
+// Include the self-hosted edition in the Pages download.
+await import("./package-server.mjs");
