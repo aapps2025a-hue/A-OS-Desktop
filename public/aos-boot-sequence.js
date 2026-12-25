@@ -199,7 +199,9 @@
   if (document.getElementById("aos-boot-sequence")) return;
 
   var currentScript = document.currentScript;
-  var chosen = selectedGif();
+  var chosen = document.documentElement.dataset.aosServer
+    ? {src: "./assets/os/SERVER.gif", duration: 10070}
+    : selectedGif();
   var source = chosen.src;
   if (!/^data:/i.test(source)) {
     var bootImage = new URL(source, currentScript && currentScript.src || location.href);
@@ -222,6 +224,10 @@
   overlay.setAttribute("aria-hidden", "true");
 
   var image = document.createElement("img");
+  if (document.documentElement.dataset.aosServer) {
+    overlay.style.background = "white";
+    image.style.objectFit = "contain";
+  }
   image.alt = "";
   image.decoding = "sync";
   image.src = source;
