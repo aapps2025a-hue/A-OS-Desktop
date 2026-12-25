@@ -1,0 +1,23 @@
+<!doctype html><title>A-OS • Personal edition</title>
+<script>
+const desktop=location.hash==='#online'?'https://aapps2025a-hue.github.io':'http://'+location.hostname+':8788'
+function boot(c){
+ window.opener=null
+ document.open()
+ document.addEventListener('DOMContentLoaded',()=>{
+  const extra=document.createElement('script')
+  extra.textContent=c.js
+  document.body.append(extra)
+ },{once:true})
+ document.write(c.html.replace('</head>',()=>'<style>'+c.css+'</style></head>'))
+ document.close()
+}
+if(opener){
+ addEventListener('message',e=>{
+  if(e.origin!==desktop||e.source!==opener)return
+  sessionStorage.setItem('edition',JSON.stringify(e.data))
+  boot(e.data)
+ })
+ opener.postMessage('ready',desktop)
+}else if(sessionStorage.edition)boot(JSON.parse(sessionStorage.edition))
+</script>
