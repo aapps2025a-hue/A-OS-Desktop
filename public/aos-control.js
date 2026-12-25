@@ -2,7 +2,7 @@
 const server=!!document.documentElement.dataset.aosServer
 const local=location.port==='8788'
 const enabled=()=>!server&&localStorage.getItem('aos-server-control')==='true'
-let address=local?location.hostname:sessionStorage.getItem('aos-control-address')||'127.0.0.1'
+const address=location.hostname
 const host=document.createElement('div'),root=host.attachShadow({mode:'open'})
 host.id='aos-server-tools'
 root.innerHTML=`<style>
@@ -68,6 +68,10 @@ function button(t,fn,parent=area,icon){
  return b
 }
 async function request(action,data={}){
+ if(auth?.online||!local||action==='pair'&&data.key.replace(/[\s-]/g,'').length===20){
+  const cloud=await import('./aos-online.js?v=cloud1')
+  return cloud.client(action,auth,{settings:settings(),...data})
+ }
  const r=await fetch('http://'+address+':8788/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...auth,...data})})
  if(!r.ok)throw Error(await r.text())
  return r.json()
@@ -76,6 +80,22 @@ function show(title){area.replaceChildren();message('');$('h2').textContent=titl
  box.style.left=Math.max(0,Math.min(box.offsetLeft,innerWidth-box.offsetWidth))+'px'
  box.style.top=Math.max(0,Math.min(box.offsetTop,innerHeight-box.offsetHeight-65))+'px'}
 function launch(c){
+ if(c.type==='shell'&&c.online){
+  show(c.name);box.classList.add('big')
+  const frame=el('iframe','')
+  frame.setAttribute('sandbox','allow-scripts')
+  frame.style.height='calc(88vh - 112px)'
+  // A customised desktop runs in an opaque frame without the default profile or pairing keys.
+  const init=`<base href="${new URL('./',location.href).href}"><style>${c.css}</style><script>
+    for(const key of ['localStorage','sessionStorage']){
+     const items=new Map()
+     Object.defineProperty(window,key,{value:{getItem:k=>items.get(k)??null,setItem:(k,v)=>items.set(k,String(v)),removeItem:k=>items.delete(k),clear:()=>items.clear(),key:i=>[...items.keys()][i],get length(){return items.size}}})
+    }
+    document.addEventListener('DOMContentLoaded',()=>{const extra=document.createElement('script');extra.textContent=${JSON.stringify(c.js).replaceAll('<','\\u003c')};document.body.append(extra)})
+   </script>`
+  frame.srcdoc=c.html.replace(/<head[^>]*>/i,t=>t+init)
+  return
+ }
  if(c.type==='shell'){
   pendingWindow={win:window.open('http://'+address+':8789/'+(local?'':'#online'),'_blank'),c}
   if(!pendingWindow.win)message('Allow pop-ups to open this desktop.')
@@ -98,7 +118,7 @@ function openServer(){
  const frame=el('iframe','',box)
  frame.title='Server'
  frame.allow='bluetooth'
- frame.src=local&&location.hostname==='127.0.0.1'?'http://127.0.0.1:8787/index.html':'./server-app/index.html'
+ frame.src=local&&location.hostname==='127.0.0.1'?'http://127.0.0.1:8787/index.html':'./server-app/index.html?v=cloud1'
  box.addEventListener('close',()=>frame.remove(),{once:true})
 }
 function shortcuts(){
@@ -120,12 +140,13 @@ async function poll(){
  const before=state.pending?.rev,oldPath=state.path
  try{state=await request('poll',{settings:settings()})}
  catch(e){if(e.message!=='Disconnected')return;disconnect()}
- if(before!==state.pending?.rev||oldPath!==state.path){shortcuts();if(box.open&&$('h2').textContent==='A-OS Control')control()}
+ if(!auth||before!==state.pending?.rev||oldPath!==state.path){shortcuts();if(box.open&&$('h2').textContent==='A-OS Control')control()}
 }
 function disconnect(){auth=null;state={};sessionStorage.removeItem('control-auth');shortcuts()}
 async function respond(c,accept){
  await request('respond',{rev:c.rev,accept})
  if(accept){
+  if(c.type==='shell')c.online=!!auth.online
   if(c.type==='settings'){
    localStorage.setItem('aos-taskbar-layout',c.layout)
    localStorage.setItem('aos-shelf-style',c.style)
@@ -141,26 +162,20 @@ function control(){
  show('A-OS Control')
  if(!auth){
   el('small','Enter the one-time key from your A-OS Server. Only pair with a server you trust. You review each change.')
-  const form=el('form',''),name=el('input','',form),key=el('input','',form)
-  let ip
-  if(!local){
-   ip=el('input','',form);form.prepend(ip);ip.placeholder='Server IPv4 address';ip.value=address;ip.required=true
-   el('small','If your browser blocks local connections, open the normal A-OS address shown on the server and enable Control there.')
-  }
-  name.placeholder='PC name';key.placeholder='Pairing key';name.required=key.required=true
-  el('button','Pair this PC',form).className='primary'
+  const form=el('form',''),key=el('input','',form)
+  key.placeholder='Pairing key';key.required=true;key.autocomplete='off';key.spellcheck=false
+  key.setAttribute('aria-label','Pairing key')
+  const submit=el('button','Pair this PC',form);submit.className='primary'
   form.onsubmit=async e=>{e.preventDefault();try{
-   if(ip){
-    address=ip.value.trim()
-    if(!/^(127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(address)||address.split('.').some(n=>+n>255))throw Error('Use a private IPv4 address.')
-    sessionStorage.setItem('aos-control-address',address)
-   }
+   submit.disabled=true;submit.textContent='Pairing…';message('')
    if(!enabled())return
-   auth=await request('pair',{key:key.value.trim().toUpperCase(),name:name.value})
+   const paired=await request('pair',{key:key.value.trim().toUpperCase(),name:'PC'})
+   auth=paired
+   if(!enabled()){request('leave').catch(()=>{});disconnect();return}
    sessionStorage.setItem('control-auth',JSON.stringify(auth));await poll();control()
-  }catch(err){message(err.message)}}
+  }catch(err){submit.disabled=false;submit.textContent='Pair this PC';message(err.message)}}
  }else{
-  el('strong','Paired with '+address+' • This tab')
+  el('strong',auth.online?'Paired online • PC '+auth.key.slice(-4).toUpperCase():'Paired with '+address+' • This tab')
   const c=state.pending
   if(c){
    el('strong',c.type==='settings'?'Appearance update • Reloads desktop':c.name+' • '+c.type)
@@ -169,7 +184,7 @@ function control(){
    button(c.type==='settings'?'Apply and reload':'Install on this PC',()=>respond(c,true)).className='primary'
    button('Decline',()=>respond(c,false))
   }else el('small','Waiting for changes. This PC shares its icon pack and taskbar preferences with the server.')
-  if(state.path)button('Open shared website',()=>window.open('http://'+address+':8790'+state.path,'_blank','noopener'))
+  if(state.path&&(!auth.online||state.path.startsWith(new URL('aos-site.html#',location.href).href)))button('Open shared website',()=>window.open(auth.online?state.path:'http://'+address+':8790'+state.path,'_blank','noopener'))
   button('Disconnect',async()=>{try{await request('leave')}finally{disconnect();control()}})
  }
  for(const c of projects()){
