@@ -131,6 +131,40 @@ service cloud.firestore {
     );
    allow delete: if owner(resource.data.ownerUid);
   }
+  // Only an exact, randomly derived document path can be read. No collection scans.
+  function relayEnvelope(id, limit) {
+   let d = request.resource.data;
+   return id.matches('[0-9a-f]{64}') && d.keys().hasOnly(['payload','time','state'])
+    && d.payload is bytes && d.payload.size() <= limit && d.time == request.time;
+  }
+  match /aosInvitesV1/{id} {
+   allow get: if id.matches('[0-9a-f]{64}');
+   allow create: if relayEnvelope(id, 1024) && request.resource.data.state == 'open';
+   allow update: if relayEnvelope(id, 1024) && resource.data.state == 'open'
+    && request.resource.data.state == 'claimed'
+    && request.time < resource.data.time + duration.value(300,'s');
+   allow delete: if id.matches('[0-9a-f]{64}');
+  }
+  match /aosPairsV1/{id} {
+   allow get, delete: if id.matches('[0-9a-f]{64}');
+   allow create, update: if relayEnvelope(id, 450000) && request.resource.data.state == 'paired';
+  }
+  // An unlisted website's public link never contains its edit secret.
+  match /aosSiteOwnersV1/{id} {
+   allow create, update: if id.matches('[0-9a-f]{64}')
+    && request.resource.data.keys().hasOnly(['secret','time'])
+    && request.resource.data.time == request.time
+    && request.resource.data.secret.matches('[0-9a-f]{64}')
+    && (resource == null || request.resource.data.secret == resource.data.secret);
+  }
+  match /aosSitesV1/{id} {
+   function ownerWrite() {
+    return getAfter(/databases/$(database)/documents/aosSiteOwnersV1/$(id)).data.time == request.time;
+   }
+   allow get: if id.matches('[0-9a-f]{64}');
+   allow create, update: if relayEnvelope(id, 450000) && request.resource.data.state == 'site' && ownerWrite();
+   allow delete: if ownerWrite();
+  }
   match /{allPaths=**} { allow read,write: if false; }
  }
 }
