@@ -12,7 +12,10 @@
   var QUICK_ORDER_KEY = "aos-quick-settings-order";
   var QUICK_FILE_PINS_KEY = "aos-quick-settings-file-pins";
   var FILES_LAST_LOCATION_KEY = "aos-files-last-location";
+  var SEARCH_MODE_KEY = "aos-search-placement";
+  var HOME_SEARCH_POSITION_KEY = "aos-home-search-position";
   var LAYOUT_CLASS_PREFIX = "aos-taskbar-layout-";
+  var SEARCH_CLASS_PREFIX = "aos-search-mode-";
   var DEFAULT_LAYOUT = "floating-segmented";
   var LAYOUTS = [
     {id: "floating-segmented", name: "Floating split"},
@@ -20,6 +23,11 @@
     {id: "wide-segmented", name: "Wide split"},
     {id: "wide-centered", name: "Wide centred"},
     {id: "wide-classic", name: "Wide classic"}
+  ];
+  var SEARCH_MODES = [
+    {id: "home", name: "Home screen"},
+    {id: "taskbar-icon", name: "Taskbar icon"},
+    {id: "taskbar-big", name: "Full search"}
   ];
   var draggingApp = null;
   var pointerSort = null;
@@ -61,6 +69,11 @@
     return clamp(localStorage.getItem(SIZE_KEY) || 68, 52, 96);
   }
 
+  function searchMode() {
+    var saved = localStorage.getItem(SEARCH_MODE_KEY) || "taskbar-big";
+    return SEARCH_MODES.some(function (mode) { return mode.id === saved; }) ? saved : "taskbar-big";
+  }
+
   function notify(message) {
     window.dispatchEvent(new CustomEvent("aos-notification", {detail: {message: message}}));
   }
@@ -75,6 +88,7 @@
     if (!(item instanceof HTMLElement)) return "";
     if (item.matches(".launcher-button")) return "control:launcher";
     if (item.matches(".search-pill")) return "control:search";
+    if (item.matches(".aos-home-search")) return "control:search";
     if (item.matches(".status")) return "control:status";
     if (item.matches('[aria-label="AI shortcut"]')) return "control:ai";
     if (item.matches(".shelf-emoji")) return "control:quick";
@@ -357,6 +371,10 @@
     item.dataset.aosTaskbarDrag = "ready";
     item.dataset.aosTaskbarItem = shelfItemKey(item);
     item.draggable = true;
+    item.querySelectorAll("img").forEach(function (image) {
+      image.draggable = false;
+      image.setAttribute("draggable", "false");
+    });
     item.addEventListener("dragstart", function (event) {
       var app = isShelfApp(item);
       draggingApp = {
@@ -1136,14 +1154,20 @@
   }
 
   function defaultOverlayAnchor(overlay, shelf) {
-    if (overlay.matches(".aos-sys-search")) return shelf.querySelector(":scope > .search-pill");
+    if (overlay.matches(".aos-sys-search")) {
+      var desktop = shelf.closest(".desktop");
+      if (searchMode() === "home" && desktop) return desktop.querySelector(":scope > .aos-home-search");
+      return shelf.querySelector(":scope > .search-pill");
+    }
     if (overlay.matches(".sparkle-embed")) return shelf.querySelector(':scope > [aria-label="AI shortcut"]');
     if (overlay.matches(".quick")) return shelf.querySelector(":scope > .status");
     return null;
   }
 
   function overlayAnchor(overlay, shelf) {
-    if (lastOverlayAnchor && lastOverlayAnchor.isConnected && lastOverlayAnchor.closest(".shelf") === shelf && Date.now() - lastOverlayAnchorTime < 900) {
+    var desktop = shelf.closest(".desktop");
+    var anchorDesktop = lastOverlayAnchor && lastOverlayAnchor.closest(".desktop");
+    if (lastOverlayAnchor && lastOverlayAnchor.isConnected && (lastOverlayAnchor.closest(".shelf") === shelf || anchorDesktop === desktop) && Date.now() - lastOverlayAnchorTime < 900) {
       var key = shelfItemKey(lastOverlayAnchor);
       if (overlay.matches(".quick") && ["control:status", "control:ai", "control:quick"].indexOf(key) !== -1) return lastOverlayAnchor;
       if (overlay.matches(".sparkle-embed") && key === "control:ai") return lastOverlayAnchor;
@@ -1177,7 +1201,12 @@
     var height = overlay.offsetHeight;
     var left;
     var top;
-    if (position === "top") {
+    if (overlay.matches(".aos-sys-search") && anchor.matches(".aos-home-search")) {
+      var roomRight = window.innerWidth - anchorRect.right - gap;
+      var roomLeft = anchorRect.left - gap;
+      left = roomRight >= width || roomRight >= roomLeft ? anchorRect.right + gap : anchorRect.left - width - gap;
+      top = anchorRect.top + anchorRect.height / 2 - height / 2;
+    } else if (position === "top") {
       left = anchorRect.left + anchorRect.width / 2 - width / 2;
       top = anchorRect.bottom + gap;
     } else if (position === "left") {
@@ -1264,26 +1293,126 @@
     resolveWidgets();
   }
 
+  function setSearchMode(mode) {
+    if (!SEARCH_MODES.some(function (item) { return item.id === mode; })) return;
+    localStorage.setItem(SEARCH_MODE_KEY, mode);
+    applyPreferences();
+    resolveWidgets();
+    window.requestAnimationFrame(positionTaskbarOverlays);
+  }
+
+  function placeHomeSearch(button, desktop) {
+    if (!button || !desktop) return;
+    var saved = readJson(HOME_SEARCH_POSITION_KEY, null);
+    var width = button.offsetWidth || 280;
+    var height = button.offsetHeight || 48;
+    var fallbackX = Math.max(12, (desktop.clientWidth - width) / 2);
+    var fallbackY = Math.max(72, desktop.clientHeight - taskbarSize() - height - 34);
+    var x = saved && Number.isFinite(Number(saved.x)) ? Number(saved.x) : fallbackX;
+    var y = saved && Number.isFinite(Number(saved.y)) ? Number(saved.y) : fallbackY;
+    button.style.left = Math.round(clamp(x, 8, Math.max(8, desktop.clientWidth - width - 8))) + "px";
+    button.style.top = Math.round(clamp(y, 8, Math.max(8, desktop.clientHeight - height - 8))) + "px";
+  }
+
+  function installHomeSearchDrag(button, desktop) {
+    if (button.dataset.aosHomeSearchDrag === "ready") return;
+    button.dataset.aosHomeSearchDrag = "ready";
+    button.addEventListener("pointerdown", function (event) {
+      if (event.button !== 0 || event.pointerType === "touch" && event.isPrimary === false) return;
+      var bounds = button.getBoundingClientRect();
+      var desktopBounds = desktop.getBoundingClientRect();
+      var offsetX = event.clientX - bounds.left;
+      var offsetY = event.clientY - bounds.top;
+      var startX = event.clientX;
+      var startY = event.clientY;
+      var moved = false;
+      function move(moveEvent) {
+        if (moveEvent.pointerId !== event.pointerId) return;
+        if (!moved && Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 6) return;
+        moved = true;
+        moveEvent.preventDefault();
+        var x = clamp(moveEvent.clientX - desktopBounds.left - offsetX, 8, Math.max(8, desktop.clientWidth - button.offsetWidth - 8));
+        var y = clamp(moveEvent.clientY - desktopBounds.top - offsetY, 8, Math.max(8, desktop.clientHeight - button.offsetHeight - 8));
+        button.style.left = Math.round(x) + "px";
+        button.style.top = Math.round(y) + "px";
+        button.classList.add("aos-home-search-moving");
+      }
+      function finish(upEvent) {
+        if (upEvent.pointerId !== event.pointerId) return;
+        window.removeEventListener("pointermove", move, true);
+        window.removeEventListener("pointerup", finish, true);
+        window.removeEventListener("pointercancel", finish, true);
+        button.classList.remove("aos-home-search-moving");
+        if (!moved) return;
+        button.dataset.aosSuppressClick = "true";
+        writeJson(HOME_SEARCH_POSITION_KEY, {x: parseFloat(button.style.left) || 8, y: parseFloat(button.style.top) || 8});
+        window.setTimeout(function () { delete button.dataset.aosSuppressClick; }, 150);
+        resolveWidgets();
+      }
+      window.addEventListener("pointermove", move, true);
+      window.addEventListener("pointerup", finish, true);
+      window.addEventListener("pointercancel", finish, true);
+    });
+  }
+
+  function ensureHomeSearch(desktop, shelfSearch) {
+    var button = desktop.querySelector(":scope > .aos-home-search");
+    if (!button) {
+      button = document.createElement("button");
+      button.type = "button";
+      button.className = "aos-home-search";
+      button.setAttribute("aria-label", "Search your device");
+      button.innerHTML = '<span class="search-symbol" aria-hidden="true"></span><span>Search your device</span>';
+      button.addEventListener("click", function (event) {
+        if (button.dataset.aosSuppressClick === "true") {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          return;
+        }
+        lastOverlayAnchor = button;
+        lastOverlayAnchorTime = Date.now();
+        var original = desktop.querySelector(":scope > .shelf > .search-pill");
+        if (original) original.click();
+        window.requestAnimationFrame(positionTaskbarOverlays);
+        window.setTimeout(positionTaskbarOverlays, 80);
+      });
+      desktop.appendChild(button);
+    }
+    button.hidden = searchMode() !== "home" || !shelfSearch;
+    if (!button.hidden) {
+      installHomeSearchDrag(button, desktop);
+      window.requestAnimationFrame(function () { placeHomeSearch(button, desktop); });
+    }
+    return button;
+  }
+
   function applyPreferences() {
     var layout = taskbarLayout();
+    var currentSearchMode = searchMode();
     applySize(taskbarSize(), false);
     document.querySelectorAll(".desktop").forEach(function (desktop) {
       Array.from(desktop.classList).forEach(function (className) {
         if (className.indexOf(LAYOUT_CLASS_PREFIX) === 0) desktop.classList.remove(className);
+        if (className.indexOf(SEARCH_CLASS_PREFIX) === 0) desktop.classList.remove(className);
       });
       desktop.classList.add(LAYOUT_CLASS_PREFIX + layout);
+      desktop.classList.add(SEARCH_CLASS_PREFIX + currentSearchMode);
       var shelf = desktop.querySelector(":scope > .shelf");
       if (shelf) {
         if (!taskbarOrderIsChanging(shelf)) applyTaskbarOrder(shelf);
         installShelfDragAndDrop(shelf);
         installResizeHandle(desktop, shelf);
         updateStatus(shelf.querySelector(":scope > .status"));
+        ensureHomeSearch(desktop, shelf.querySelector(":scope > .search-pill"));
       }
       installDesktopDrop(desktop);
       renderDesktopShortcuts(desktop);
     });
     document.querySelectorAll("[data-aos-taskbar-layout]").forEach(function (button) {
       button.setAttribute("aria-pressed", button.dataset.aosTaskbarLayout === layout ? "true" : "false");
+    });
+    document.querySelectorAll("[data-aos-search-mode]").forEach(function (button) {
+      button.setAttribute("aria-pressed", button.dataset.aosSearchMode === currentSearchMode ? "true" : "false");
     });
   }
 
@@ -1299,10 +1428,15 @@
         '<div class="aos-taskbar-layout-grid">' + LAYOUTS.map(function (layout) {
           return '<button type="button" class="aos-taskbar-layout-choice" data-aos-taskbar-layout="' + layout.id + '"><span class="aos-taskbar-mini" data-preview="' + layout.id + '"><i></i><i></i><i></i><i></i><i></i></span><span>' + layout.name + '</span></button>';
         }).join("") + '</div>' +
+        '<div class="aos-search-placement-setting"><span><b>Search placement</b><small>Choose where Search appears</small></span><div class="aos-search-placement-options">' + SEARCH_MODES.map(function (mode) {
+          return '<button type="button" data-aos-search-mode="' + mode.id + '">' + mode.name + '</button>';
+        }).join("") + '</div></div>' +
         '<label class="aos-taskbar-size-setting"><span><b>Taskbar size</b><small>' + Math.round(taskbarSize()) + ' px · drag the taskbar edge too</small></span><input type="range" min="52" max="96" step="1" value="' + Math.round(taskbarSize()) + '" data-aos-taskbar-size aria-label="Taskbar size"></label>';
       section.addEventListener("click", function (event) {
         var button = event.target.closest("[data-aos-taskbar-layout]");
         if (button) setLayout(button.dataset.aosTaskbarLayout);
+        var searchButton = event.target.closest("[data-aos-search-mode]");
+        if (searchButton) setSearchMode(searchButton.dataset.aosSearchMode);
       });
       section.querySelector("[data-aos-taskbar-size]").addEventListener("input", function (event) { applySize(event.target.value, true); });
       material.insertAdjacentElement("afterend", section);
@@ -1335,7 +1469,7 @@
         if (!desktopRect.width || !desktopRect.height) return;
         var widgets = Array.from(layer.children).filter(function (item) { return item instanceof HTMLElement && item.offsetWidth && item.offsetHeight; });
         var reserved = [];
-        desktop.querySelectorAll(".desktop-files > button, .desk-shortcut, .wallmark img, .aos-widget-launcher, .shelf").forEach(function (element) {
+        desktop.querySelectorAll(".desktop-files > button, .desk-shortcut, .wallmark img, .aos-widget-launcher, .aos-home-search, .shelf").forEach(function (element) {
           var rect = rectFromElement(element, desktopRect);
           if (rect.width && rect.height) reserved.push(rect);
         });
@@ -1432,8 +1566,8 @@
   window.addEventListener("aos-files-open-location", handleFilesNavigate);
   window.addEventListener("aos-files-change", scheduleEnhance);
   document.addEventListener("click", function (event) {
-    var control = event.target.closest && event.target.closest(".shelf > .search-pill, .shelf > .status, .shelf > [aria-label='AI shortcut'], .shelf > .shelf-bird");
-    if (!control) return;
+    var control = event.target.closest && event.target.closest(".aos-home-search, .shelf > .search-pill, .shelf > .status, .shelf > [aria-label='AI shortcut'], .shelf > .shelf-bird");
+    if (!control || !visible(control)) return;
     lastOverlayAnchor = control;
     lastOverlayAnchorTime = Date.now();
     window.requestAnimationFrame(positionTaskbarOverlays);
@@ -1442,7 +1576,7 @@
   new MutationObserver(scheduleEnhance).observe(document.documentElement, {childList: true, subtree: true});
   window.addEventListener("resize", function () { applyPreferences(); resolveWidgets(); positionTaskbarOverlays(); });
   window.addEventListener("storage", function (event) {
-    if ([LAYOUT_KEY, SIZE_KEY, ORDER_KEY, SHORTCUTS_KEY, BROWSER_PINS_KEY, QUICK_ORDER_KEY, QUICK_FILE_PINS_KEY, FILES_LAST_LOCATION_KEY].indexOf(event.key) !== -1) scheduleEnhance();
+    if ([LAYOUT_KEY, SIZE_KEY, ORDER_KEY, SHORTCUTS_KEY, BROWSER_PINS_KEY, QUICK_ORDER_KEY, QUICK_FILE_PINS_KEY, FILES_LAST_LOCATION_KEY, SEARCH_MODE_KEY, HOME_SEARCH_POSITION_KEY].indexOf(event.key) !== -1) scheduleEnhance();
   });
   statusTimer = window.setInterval(function () {
     document.querySelectorAll(".shelf > .status").forEach(updateStatus);
@@ -1452,6 +1586,7 @@
     layouts: LAYOUTS.slice(),
     apply: applyPreferences,
     setLayout: setLayout,
+    setSearchMode: setSearchMode,
     setSize: function (size) { applySize(size, true); resolveWidgets(); },
     createDesktopShortcut: createDesktopShortcut,
     addShortcutFile: addShortcutFile,

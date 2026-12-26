@@ -17,6 +17,7 @@
 
 .desktop .shelf > [data-aos-taskbar-drag="ready"] { cursor: grab; user-select: none; -webkit-user-drag: none; touch-action: none; }
 .desktop .shelf > [data-aos-taskbar-drag="ready"]:active { cursor: grabbing; }
+.desktop .shelf > [data-aos-taskbar-drag="ready"] img { pointer-events: none; user-select: none; -webkit-user-drag: none; }
 .desktop .shelf > .search-pill[data-aos-taskbar-drag="ready"] { position: relative; }
 .desktop .shelf > .search-pill[data-aos-taskbar-drag="ready"]::after {
   content: "";
@@ -59,6 +60,48 @@
   height: calc(var(--aos-taskbar-size) - 18px) !important;
   min-height: 38px;
 }
+
+.desktop.aos-search-mode-home .shelf > .search-pill { display: none !important; }
+.desktop.aos-search-mode-taskbar-icon .shelf > .search-pill {
+  display: inline-flex !important;
+  flex: 0 0 var(--aos-taskbar-icon-size) !important;
+  justify-content: center !important;
+  width: var(--aos-taskbar-icon-size) !important;
+  min-width: var(--aos-taskbar-icon-size) !important;
+  max-width: var(--aos-taskbar-icon-size) !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  font-size: 0 !important;
+}
+.desktop.aos-search-mode-taskbar-icon .shelf > .search-pill .search-symbol { margin: 0 !important; }
+.desktop.aos-search-mode-taskbar-icon .shelf > .search-pill::after { display: none; }
+
+.aos-home-search {
+  position: absolute;
+  z-index: 44;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  width: min(300px, calc(100% - 24px));
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid #ffffffc7;
+  border-radius: 9px;
+  color: #26394a;
+  background: #f7fcffe8;
+  box-shadow: 0 12px 32px #07152e35, inset 0 1px #fff;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  font-size: 13px;
+  font-weight: 750;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.aos-home-search:hover { background: #fff; box-shadow: 0 15px 38px #07152e40, inset 0 1px #fff; }
+.aos-home-search:active,.aos-home-search.aos-home-search-moving { cursor: grabbing; transform: scale(.985); }
+.aos-home-search .search-symbol { flex: 0 0 auto; }
+.dark-mode .aos-home-search { color: #edf7ff; border-color: #ffffff30; background: #11283be8; box-shadow: 0 14px 38px #0007, inset 0 1px #ffffff18; }
 
 .desktop.aos-taskbar-layout-floating-unified.shelf-bottom .shelf,
 .desktop.aos-taskbar-layout-floating-unified.shelf-top .shelf,
@@ -375,7 +418,15 @@
 .aos-taskbar-size-setting span { display: grid; }
 .aos-taskbar-size-setting small { color: var(--muted, #667085); font-size: 10px; }
 .aos-taskbar-size-setting input { width: 100%; accent-color: #168bd0; }
-.dark-mode .aos-taskbar-layout-choice,.dark-mode .aos-taskbar-size-setting { color: #eef8fc; border-color: #ffffff20; background: #17283a; }
+.aos-search-placement-setting { display: grid; grid-template-columns: minmax(120px, .8fr) minmax(230px, 1.4fr); align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line, #dbe3ee); border-radius: 7px; background: #fff; }
+.aos-search-placement-setting > span { display: grid; }
+.aos-search-placement-setting small { color: var(--muted, #667085); font-size: 10px; }
+.aos-search-placement-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; border: 1px solid #d5e2ed; border-radius: 7px; background: #eef4f8; }
+.aos-search-placement-options button { min-width: 0; padding: 7px 5px; border: 0; border-radius: 5px; color: #41586b; background: transparent; font-size: 9px; font-weight: 800; }
+.aos-search-placement-options button[aria-pressed="true"] { color: #fff; background: #168bd0; box-shadow: 0 3px 9px #168bd03d; }
+.dark-mode .aos-taskbar-layout-choice,.dark-mode .aos-taskbar-size-setting,.dark-mode .aos-search-placement-setting { color: #eef8fc; border-color: #ffffff20; background: #17283a; }
+.dark-mode .aos-search-placement-options { border-color: #ffffff17; background: #0e1b28; }
+.dark-mode .aos-search-placement-options button { color: #bfd1df; }
 .dark-mode .aos-taskbar-layout-choice[aria-pressed="true"] { border-color: #55c7f0; background: #153449; }
 
 #aos-desktop-widgets-layer > [data-aos-widget-safe="true"] { transition: left 180ms cubic-bezier(.2,.8,.2,1), top 180ms cubic-bezier(.2,.8,.2,1); }
@@ -395,7 +446,7 @@
 @media (max-width: 900px) {
   .aos-taskbar-layout-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .desktop { --aos-taskbar-icon-size: 40px !important; --aos-taskbar-image-size: 32px !important; }
-  .desktop .shelf .search-pill { display: none !important; }
+  .aos-search-placement-setting { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 600px) {
