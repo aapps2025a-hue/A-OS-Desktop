@@ -44,3 +44,12 @@ cpSync(index, new URL("404.html", output));
 
 // Include the self-hosted edition in the Pages download.
 await import("./package-server.mjs");
+
+// Keep previously shared branch-based Pages URLs working after an Actions deploy.
+mkdirSync(new URL("public/", output), {recursive:true});
+for (const name of ["a-os.html", "os.html", "server.html", "aos-site.html"]) {
+  writeFileSync(new URL("public/" + name, output),
+    `<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>A-OS</title>
+<script>location.replace('../${name}'+location.search+location.hash)</script>
+<a href="../${name}">Open A-OS</a>`);
+}
