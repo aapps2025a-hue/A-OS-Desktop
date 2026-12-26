@@ -1,3 +1,5 @@
+const online=location.port!=='8787'
+let cloud,desktopUrl
 const $=id=>document.getElementById(id)
 let data,selected,notice,previous='',device,editor,app,shell
 function tell(text){
@@ -15,6 +17,20 @@ const pages={
  devices:['A-OS Control','Manage each paired desktop separately. The owner approves every change.'],
  network:['Server Hotspot','Choose what to share over your Wi-Fi network or hotspot.'],
  radio:['Bluetooth','Connect and control compatible accessories from this computer.']
+}
+if(online){
+ pages.site[1]='Build a website and share it online from this browser.'
+ pages.network=['Website access','Share a link across Wi-Fi networks. Change access to invalidate previous links.']
+ document.querySelector('[data-page=network]').textContent='◎　Website access'
+ $('network').querySelector('article').hidden=true
+ $('mode').querySelector('[value=local]').remove()
+ $('devices').querySelector('p').textContent='On the other PC, open normal A-OS and enable Server Control in Settings → Apps. Open A-OS Control and enter the key within five minutes. Each key works once.'
+ const copy=add($('key').parentElement,'button','Copy key',async()=>{
+  await navigator.clipboard.writeText(data.invite);tell('Key copied')
+ })
+ copy.id='copyKey';copy.hidden=true
+ $('invite').disabled=true
+ $('status').textContent='Connecting…'
 }
 function openPage(id){
  for(const k in pages)$(k).hidden=k!==id
@@ -70,13 +86,26 @@ function selectPC(p){
 }
 function render(){
  const {addresses,mode,pcs,lan,path}=data
+ if(online){
+  $('badge').textContent='Online edition'
+  $('status').textContent='●  Server online'
+  $('copyKey').hidden=!data.invite
+  $('key').textContent=data.invite
+  $('addresses').replaceChildren()
+  const a=add($('addresses'),'a','Open normal A-OS ↗');a.href=desktopUrl;a.target='_blank';a.rel='noopener'
+ }else{
  $('badge').textContent=lan?'LAN enabled':'Local only'
  $('status').textContent='●  Server running'
  $('lan').textContent=lan?'Turn off LAN':'Enable LAN'
  $('key').textContent=data.invite?'Key  '+data.invite:''
  links('addresses',addresses,'/a-os.html',8788)
  links('networkList',addresses,'/a-os.html',8788)
+ }
  for(const id of ['links','urls']){
+  if(online&&path){
+   $(id).replaceChildren();const a=add($(id),'a','Open website ↗');a.href=path;a.target='_blank';a.rel='noopener'
+   add($(id),'button','Copy website link',async()=>{await navigator.clipboard.writeText(path);tell('Link copied')});continue
+  }
   if(path)links(id,mode==='local'?addresses.slice(0,1):addresses,path,8790)
   else $(id).textContent=mode==='off'?'Offline • Save your work, then choose who can visit.':'Individual links appear in A-OS Control on allowed PCs.'
  }
@@ -84,30 +113,35 @@ function render(){
  if(!pcs.some(p=>p.id===selected)){selected=null;$('changes').hidden=true}
  for(const p of pcs){
   const row=add($('machines'),'article','');row.className='row'
-  add(row,'strong',p.name+' · '+p.id.slice(-4));add(row,'span',(p.online?'Online':'Offline')+' · '+p.result)
+  add(row,'strong',online?p.name:p.name+' · '+p.id.slice(-4));add(row,'span',online?p.result:(p.online?'Online':'Offline')+' · '+p.result)
   add(row,'button','Edit PC',()=>selectPC(p))
   add(row,'button','Unpair',()=>api('remove',{id:p.id}))
   if(mode==='selected'){
    const access=add($('people'),'div','');access.className='row'
-   add(access,'strong',p.name+' · '+p.id.slice(-4))
+   add(access,'strong',online?p.name:p.name+' · '+p.id.slice(-4))
    add(access,'button',p.allow?'Revoke access':'Allow website',()=>api('allow',{id:p.id,allow:!p.allow}))
   }
  }
  if(!pcs.length&&mode==='selected')add($('people'),'p','Pair a PC in A-OS Control to grant access.')
 }
 async function api(action,body={}){
+ if(online){
+  if(!cloud)throw Error('The online service is unavailable. Check your connection and reopen Server.')
+  data=await cloud(action,body)
+ }else{
  const r=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  if(!r.ok)throw Error(await r.text())
  data=await r.json()
+ }
  if(body.init){
-  editor=edit($('siteEditor'),data.site||{...sample})
-  baseShell={html:await(await fetch('shell.txt')).text(),css:'/* Custom desktop styles */\n',js:"window.addEventListener('load', () => {\n  document.title = 'My A-OS'\n})"}
+  if(!editor)editor=edit($('siteEditor'),data.site||{...sample})
+  baseShell={html:online?(await(await fetch('../a-os.html')).text()).replace(/<script[^>]+(?:aos-control|https:)[^>]*><\/script>/gi,''):await(await fetch('shell.txt')).text(),css:'/* Custom desktop styles */\n',js:"window.addEventListener('load', () => {\n  document.title = 'My A-OS'\n})"}
   $('mode').value=data.mode
  }
  const next=JSON.stringify(data)
  if(next!==previous){render();previous=next}
 }
-$('invite').onclick=()=>api('invite')
+$('invite').onclick=async()=>{try{$('invite').disabled=true;await api('invite')}finally{$('invite').disabled=false}}
 $('lan').onclick=async()=>{await api('lan',{on:!data.lan});$('mode').value=data.mode}
 $('apply').onclick=async()=>{await api('share',{mode:$('mode').value});tell('Website access updated')}
 $('save').onclick=async()=>{await api('save',{site:editor});tell('Website saved. '+(data.mode==='off'?'Choose access to publish.':'Visitors can reload now.'))}
@@ -150,19 +184,14 @@ $('choose').onclick=async()=>{
  const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:['battery_service',0x1802]})
  device?.gatt.disconnect();device=d;d.ongattserverdisconnected=radio;radio();await d.gatt.connect();radio()
 }
-if(location.port!=='8787'){
+if(online){
  editor=edit($('siteEditor'),JSON.parse(localStorage.getItem('server-website')||'null')||{...sample})
- $('status').textContent='Browser edition'
- $('badge').textContent='Local draft'
- $('save').onclick=()=>{localStorage.setItem('server-website',JSON.stringify(editor));tell('Saved to this browser')}
- for(const id of ['devices','network']){
-  $(id).replaceChildren()
-  const card=add($(id),'article','')
-  add(card,'strong','Run A-OS Server on your computer')
-  add(card,'p','Download the package, extract it and start the server to pair PCs and host your site on Wi-Fi. You can edit and export websites here.')
-  const link=add(card,'a','Download A-OS Server ↓');link.href='../A-OS-Server.zip';link.download='A-OS-Server.zip'
- }
- $('urls').textContent='Export HTML for hosting or download the server under Manage access.'
+ import('../aos-online.js?v=cloud1').then(async m=>{
+  desktopUrl=m.desktopUrl
+  cloud=m.manager(next=>{data=next;render()},e=>tell(e.message))
+  await api('state',{init:true})
+  $('invite').disabled=false
+ }).catch(e=>{$('status').textContent='Connection failed';tell(e.message)})
 }else api('state',{init:true}).then(()=>setInterval(()=>api('state').catch(()=>{$('status').textContent='Server unreachable';previous=''}),2500))
 function saveDraft(){
  if(selected)localStorage.setItem('draft-'+selected,JSON.stringify({name:$('name').value,app,shell}))
