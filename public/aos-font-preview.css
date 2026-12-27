@@ -1,0 +1,128 @@
+html[data-aos-font] {
+  --aos-ui-font: var(--aos-selected-font);
+}
+
+html[data-aos-font] body,
+html[data-aos-font] body * {
+  font-family: var(--aos-selected-font) !important;
+  letter-spacing: 0 !important;
+}
+
+html[data-aos-font] pre,
+html[data-aos-font] code,
+html[data-aos-font] kbd,
+html[data-aos-font] samp,
+html[data-aos-font] .terminal,
+html[data-aos-font] .terminal *,
+html[data-aos-font] .terminal-output,
+html[data-aos-font] .terminal-output *,
+html[data-aos-font] .system-terminal,
+html[data-aos-font] .system-terminal *,
+html[data-aos-font] .aos-terminal,
+html[data-aos-font] .aos-terminal *,
+html[data-aos-font] .xterm,
+html[data-aos-font] .xterm *,
+html[data-aos-font] .vscode-app textarea,
+html[data-aos-font] .code-viewer pre,
+html[data-aos-font] [data-terminal],
+html[data-aos-font] [data-terminal] * {
+  font-family: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace !important;
+}
+
+.aos-font-setting {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(210px, 280px);
+  align-items: center;
+  gap: 18px;
+  margin: 12px 0 18px;
+  padding: 14px 15px;
+  border: 1px solid rgba(42, 131, 171, .18);
+  border-radius: 12px;
+  background: rgba(213, 241, 247, .42);
+  color: #18384d;
+}
+
+.aos-font-setting-copy {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.aos-font-setting-copy > span:last-child {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.aos-font-setting-copy strong { font-size: 13px; }
+.aos-font-setting-copy small { color: #647d8d; font-size: 10px; }
+
+.aos-font-setting-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #d3eef5;
+  color: #117ca8;
+  font: 800 13px Poppins, sans-serif !important;
+}
+
+.aos-font-setting-controls {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.aos-font-setting select {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 34px 7px 10px;
+  border: 1px solid rgba(61, 130, 160, .32);
+  border-radius: 8px;
+  color: #16384b;
+  background: rgba(255, 255, 255, .82);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aos-font-setting select:focus-visible {
+  outline: 3px solid rgba(31, 148, 196, .3);
+  outline-offset: 2px;
+}
+
+.aos-font-setting-sample {
+  min-height: 18px;
+  overflow: hidden;
+  color: #597585;
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dark-mode .aos-font-setting,
+.dark-theme .aos-font-setting {
+  border-color: rgba(122, 201, 230, .18);
+  background: rgba(18, 49, 67, .62);
+  color: #e8f7fc;
+}
+
+.dark-mode .aos-font-setting-copy small,
+.dark-theme .aos-font-setting-copy small,
+.dark-mode .aos-font-setting-sample,
+.dark-theme .aos-font-setting-sample { color: #9db7c5; }
+
+.dark-mode .aos-font-setting select,
+.dark-theme .aos-font-setting select {
+  border-color: rgba(133, 209, 236, .24);
+  color: #eefaff;
+  background: rgba(8, 31, 45, .84);
+}
+
+@media (max-width: 680px) {
+  .aos-font-setting { grid-template-columns: 1fr; }
+}
