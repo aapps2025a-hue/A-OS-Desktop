@@ -1,0 +1,232 @@
+.aos-41-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #fff;
+  background: #06131d;
+  font-family: "TT Norms", "Segoe UI", system-ui, sans-serif;
+  isolation: isolate;
+}
+
+.aos-41-tour[hidden] {
+  display: none !important;
+}
+
+.aos-41-tour-stage {
+  position: relative;
+  width: min(100vw, 177.7778dvh);
+  max-width: 100vw;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #0793a6;
+  box-shadow: 0 0 100px rgba(0, 0, 0, 0.62);
+}
+
+.aos-41-tour-stage > img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.aos-41-tour.is-forward .aos-41-tour-stage > img {
+  animation: aos-41-slide-forward 520ms cubic-bezier(0.2, 0.78, 0.2, 1) both;
+}
+
+.aos-41-tour.is-back .aos-41-tour-stage > img {
+  animation: aos-41-slide-back 470ms cubic-bezier(0.2, 0.78, 0.2, 1) both;
+}
+
+.aos-41-tour-stage::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 15%, rgba(255, 255, 255, 0.16) 47%, transparent 72%);
+  transform: translateX(-120%);
+}
+
+.aos-41-tour.is-forward .aos-41-tour-stage::after {
+  animation: aos-41-sheen 760ms ease-out both;
+}
+
+.aos-41-tour-topbar {
+  position: absolute;
+  z-index: 5;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.aos-41-tour-badge,
+.aos-41-tour-skip,
+.aos-41-tour-arrow {
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  color: #fff;
+  background: rgba(5, 37, 52, 0.62);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+
+.aos-41-tour-badge {
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.aos-41-tour-skip {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font: 750 12px/1 inherit;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.aos-41-tour-skip:hover,
+.aos-41-tour-skip:focus-visible,
+.aos-41-tour-arrow:hover,
+.aos-41-tour-arrow:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline-offset: 2px;
+  background: rgba(10, 72, 96, 0.82);
+}
+
+.aos-41-tour-arrow {
+  position: absolute;
+  z-index: 6;
+  top: 50%;
+  width: 46px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 7px;
+  font: 700 27px/1 "Segoe UI Symbol", sans-serif;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.aos-41-tour-arrow[data-direction="back"] {
+  left: 14px;
+}
+
+.aos-41-tour-arrow[data-direction="next"] {
+  right: 14px;
+}
+
+.aos-41-tour-arrow:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.aos-41-tour-progress {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: 15px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 16px;
+  background: rgba(5, 37, 52, 0.54);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  transform: translateX(-50%);
+}
+
+.aos-41-tour-progress > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.42);
+  transition: width 180ms ease, background 180ms ease;
+}
+
+.aos-41-tour-progress > i[aria-current="step"] {
+  width: 22px;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.aos-41-tour-hotspots {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+}
+
+.aos-41-tour-hotspot {
+  position: absolute;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  color: transparent;
+  background: transparent;
+  cursor: pointer;
+}
+
+.aos-41-tour-hotspot:hover,
+.aos-41-tour-hotspot:focus-visible {
+  outline: 0;
+  border-color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0 0 4px rgba(54, 139, 238, 0.38);
+}
+
+.aos-41-settings-focus {
+  position: relative;
+  z-index: 1;
+  animation: aos-41-settings-focus 1.15s ease-out 2;
+}
+
+@keyframes aos-41-slide-forward {
+  from { opacity: 0; transform: translateX(5%) scale(1.025); filter: blur(8px); }
+  to { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); }
+}
+
+@keyframes aos-41-slide-back {
+  from { opacity: 0; transform: translateX(-4%) scale(0.985); filter: blur(7px); }
+  to { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); }
+}
+
+@keyframes aos-41-sheen {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(120%); }
+}
+
+@keyframes aos-41-settings-focus {
+  0%, 100% { box-shadow: none; }
+  45% { box-shadow: 0 0 0 5px rgba(22, 143, 208, 0.45), 0 14px 32px rgba(9, 77, 111, 0.2); }
+}
+
+@media (max-width: 720px) {
+  .aos-41-tour-topbar { top: 8px; left: 8px; right: 8px; }
+  .aos-41-tour-badge { font-size: 10px; }
+  .aos-41-tour-arrow { width: 38px; height: 48px; }
+  .aos-41-tour-arrow[data-direction="back"] { left: 7px; }
+  .aos-41-tour-arrow[data-direction="next"] { right: 7px; }
+  .aos-41-tour-progress { bottom: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aos-41-tour *,
+  .aos-41-settings-focus {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -14,6 +14,11 @@
   var FILES_LAST_LOCATION_KEY = "aos-files-last-location";
   var SEARCH_MODE_KEY = "aos-search-placement";
   var HOME_SEARCH_POSITION_KEY = "aos-home-search-position";
+  var HOME_SEARCH_OWNER_KEY = "aos-home-search-screen";
+  var MOVED_APPS_KEY = "aos-taskbar-moved-apps";
+  var SCREEN_ID_KEY = "aos-taskbar-screen-id";
+  var APP_MOVE_MIME = "application/x-aos-app-move";
+  var SEARCH_MOVE_MIME = "application/x-aos-search-move";
   var LAYOUT_CLASS_PREFIX = "aos-taskbar-layout-";
   var SEARCH_CLASS_PREFIX = "aos-search-mode-";
   var DEFAULT_LAYOUT = "floating-segmented";
@@ -42,6 +47,13 @@
   var networkLevel = 3;
   var lastOverlayAnchor = null;
   var lastOverlayAnchorTime = 0;
+  var requestedScreenId = new URLSearchParams(location.search).get("screen");
+  var screenId = requestedScreenId || sessionStorage.getItem(SCREEN_ID_KEY);
+  if (!screenId) {
+    screenId = "screen-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+    try { sessionStorage.setItem(SCREEN_ID_KEY, screenId); } catch (_) {}
+  }
+  document.documentElement.dataset.aosScreenId = screenId;
 
   function readJson(key, fallback) {
     try {
@@ -76,6 +88,81 @@
 
   function notify(message) {
     window.dispatchEvent(new CustomEvent("aos-notification", {detail: {message: message}}));
+  }
+
+  function dragMoveId() {
+    return "move-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+  }
+
+  function serializableDrag(description) {
+    return {
+      isApp: Boolean(description && description.isApp),
+      kind: description && description.kind || (description && description.isApp ? "app" : ""),
+      label: description && description.label || "",
+      icon: description && description.icon || "",
+      key: description && description.key || "",
+      shortcutId: description && description.shortcutId || "",
+      sourceKind: description && description.sourceKind || "",
+      sourceScreenId: description && description.sourceScreenId || screenId,
+      moveId: description && description.moveId || dragMoveId()
+    };
+  }
+
+  function writeDragTransfer(dataTransfer, description) {
+    if (!dataTransfer || !description) return;
+    var payload = serializableDrag(description);
+    var mime = payload.kind === "search" ? SEARCH_MOVE_MIME : APP_MOVE_MIME;
+    try { dataTransfer.setData(mime, JSON.stringify(payload)); } catch (_) {}
+    try { dataTransfer.setData("text/plain", "AOS_MOVE:" + JSON.stringify(payload)); } catch (_) {}
+  }
+
+  function dragTransferTypes(dataTransfer) {
+    try { return Array.from(dataTransfer && dataTransfer.types || []); } catch (_) { return []; }
+  }
+
+  function hasAosTransfer(dataTransfer) {
+    var types = dragTransferTypes(dataTransfer);
+    return types.indexOf(APP_MOVE_MIME) !== -1 || types.indexOf(SEARCH_MOVE_MIME) !== -1 || types.indexOf("text/x-aos-app") !== -1;
+  }
+
+  function readDragTransfer(dataTransfer) {
+    if (!dataTransfer) return null;
+    var raw = "";
+    try { raw = dataTransfer.getData(APP_MOVE_MIME) || dataTransfer.getData(SEARCH_MOVE_MIME); } catch (_) {}
+    if (!raw) {
+      try {
+        var plain = dataTransfer.getData("text/plain") || "";
+        if (plain.indexOf("AOS_MOVE:") === 0) raw = plain.slice(9);
+      } catch (_) {}
+    }
+    if (!raw) return null;
+    try {
+      var value = JSON.parse(raw);
+      return value && (value.isApp || value.kind === "search") ? value : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function movedApps() {
+    var labels = readJson(MOVED_APPS_KEY, []);
+    return Array.isArray(labels) ? labels.filter(Boolean) : [];
+  }
+
+  function setAppMoved(label, moved) {
+    if (!label) return;
+    var labels = movedApps().filter(function (item) { return item !== label; });
+    if (moved) labels.push(label);
+    writeJson(MOVED_APPS_KEY, labels);
+    applyMovedAppState();
+  }
+
+  function applyMovedAppState() {
+    var labels = movedApps();
+    document.documentElement.dataset.aosMovedApps = labels.join("|");
+    document.querySelectorAll(".shelf button[aria-label]").forEach(function (button) {
+      button.classList.toggle("aos-taskbar-moved-away", labels.indexOf(button.getAttribute("aria-label")) !== -1);
+    });
   }
 
   function shelfAppButtons(shelf) {
@@ -176,6 +263,114 @@
     writeJson(SHORTCUTS_KEY, shortcuts.slice(0, 80));
   }
 
+  function shortcutBelongsToThisScreen(shortcut) {
+    return !shortcut.screenId || shortcut.screenId === screenId;
+  }
+
+  function removeDesktopShortcut(shortcutId) {
+    if (!shortcutId) return;
+    var shortcuts = readShortcuts().filter(function (shortcut) { return shortcut.id !== shortcutId; });
+    saveShortcuts(shortcuts);
+    renderDesktopShortcuts();
+    resolveWidgets();
+  }
+
+  function restoreDesktopShortcutToShelf(description, shelf, target, clientX) {
+    if (!description || !description.isApp || !shelf) return false;
+    removeDesktopShortcut(description.shortcutId);
+    setAppMoved(description.label, false);
+    var restored = appFromLabel(description.label);
+    if (restored && target && restored !== target && target.parentElement === shelf) {
+      var bounds = target.getBoundingClientRect();
+      shelf.insertBefore(restored, clientX < bounds.left + bounds.width / 2 ? target : target.nextSibling);
+    }
+    saveTaskbarOrder(shelf);
+    notify(description.label + " was moved to the taskbar");
+    return true;
+  }
+
+  function installDesktopShortcutPointer(button) {
+    if (button.dataset.aosShortcutPointer === "ready") return;
+    button.dataset.aosShortcutPointer = "ready";
+    button.addEventListener("pointerdown", function (event) {
+      if (event.button !== 0 || event.pointerType === "touch" && event.isPrimary === false) return;
+      var startX = event.clientX;
+      var startY = event.clientY;
+      var active = false;
+      var ghost = null;
+      var description = null;
+      function move(moveEvent) {
+        if (moveEvent.pointerId !== event.pointerId) return;
+        if (!active && Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 7) return;
+        if (!active) {
+          active = true;
+          description = {
+            isApp: true,
+            kind: "app",
+            label: button.dataset.aosAppLabel,
+            icon: button.dataset.aosAppIcon,
+            source: button,
+            shortcutId: button.dataset.aosTaskbarShortcut,
+            sourceKind: "desktop",
+            sourceScreenId: screenId,
+            moveId: dragMoveId()
+          };
+          draggingApp = description;
+          ghost = createPointerDragGhost(description);
+          button.classList.add("aos-taskbar-pointer-dragging");
+        }
+        moveEvent.preventDefault();
+        if (ghost) {
+          ghost.style.left = Math.round(moveEvent.clientX + 14) + "px";
+          ghost.style.top = Math.round(moveEvent.clientY + 14) + "px";
+          ghost.dataset.dropReady = "true";
+        }
+      }
+      function finish(upEvent) {
+        if (upEvent.pointerId !== event.pointerId) return;
+        window.removeEventListener("pointermove", move, true);
+        window.removeEventListener("pointerup", finish, true);
+        window.removeEventListener("pointercancel", finish, true);
+        if (active && upEvent.type === "pointerup") {
+          var point = document.elementFromPoint(upEvent.clientX, upEvent.clientY);
+          var shelf = point && point.closest && point.closest(".shelf");
+          if (shelf) {
+            var target = point.closest("[data-aos-taskbar-drag='ready']");
+            restoreDesktopShortcutToShelf(description, shelf, target, upEvent.clientX);
+          } else {
+            var desktop = button.closest(".desktop");
+            if (desktop && point && desktop.contains(point) && !point.closest("#aos-desktop-widgets-layer, .system-window")) {
+              var shortcuts = readShortcuts();
+              var shortcut = shortcuts.find(function (item) { return item.id === description.shortcutId; });
+              if (shortcut) {
+                var position = shortcutPosition(desktop, upEvent.clientX, upEvent.clientY, shortcut.id);
+                shortcut.x = position.left;
+                shortcut.y = position.top;
+                shortcut.screenId = screenId;
+                saveShortcuts(shortcuts);
+                renderDesktopShortcuts(desktop);
+                resolveWidgets();
+              }
+            }
+          }
+          button.dataset.aosSuppressClick = "true";
+          window.setTimeout(function () { delete button.dataset.aosSuppressClick; }, 140);
+        }
+        button.classList.remove("aos-taskbar-pointer-dragging");
+        if (ghost) ghost.remove();
+        draggingApp = null;
+      }
+      window.addEventListener("pointermove", move, true);
+      window.addEventListener("pointerup", finish, true);
+      window.addEventListener("pointercancel", finish, true);
+    });
+    button.addEventListener("click", function (event) {
+      if (button.dataset.aosSuppressClick !== "true") return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+  }
+
   function rectFromElement(element, desktopRect) {
     var bounds = element.getBoundingClientRect();
     return {
@@ -219,19 +414,20 @@
     }) || start;
   }
 
-  function createDesktopShortcut(label, icon, clientX, clientY) {
+  function createDesktopShortcut(label, icon, clientX, clientY, options) {
     var desktop = document.querySelector(".desktop");
     if (!desktop || !label) return null;
+    options = options || {};
     var shortcuts = readShortcuts();
     var existing = shortcuts.find(function (shortcut) { return shortcut.label === label; });
     var id = existing ? existing.id : "taskbar-shortcut-" + Date.now().toString(36);
     var position = shortcutPosition(desktop, Number(clientX) || 90, Number(clientY) || 150, id);
-    var value = {id: id, label: label, icon: icon || "", x: position.left, y: position.top};
+    var value = {id: id, label: label, icon: icon || "", x: position.left, y: position.top, screenId: options.screenId || screenId};
     if (existing) Object.assign(existing, value); else shortcuts.push(value);
     saveShortcuts(shortcuts);
     renderDesktopShortcuts(desktop);
     resolveWidgets();
-    notify(label + " was added to the desktop");
+    if (!options.quiet) notify(label + (existing ? " was moved on the desktop" : " was moved to the desktop"));
     return value;
   }
 
@@ -240,7 +436,7 @@
     if (!desktop) return;
     var container = desktop.querySelector(".desktop-files");
     if (!container) return;
-    var shortcuts = readShortcuts();
+    var shortcuts = readShortcuts().filter(shortcutBelongsToThisScreen);
     container.querySelectorAll(".aos-taskbar-desktop-shortcut").forEach(function (button) {
       if (!shortcuts.some(function (shortcut) { return shortcut.id === button.dataset.aosTaskbarShortcut; })) button.remove();
     });
@@ -258,14 +454,26 @@
           if (app) app.click(); else notify(label + " is not available on this desktop");
         });
         button.addEventListener("dragstart", function (event) {
-          draggingApp = {label: button.dataset.aosAppLabel, icon: button.dataset.aosAppIcon, source: null, shortcutId: button.dataset.aosTaskbarShortcut};
-          event.dataTransfer.effectAllowed = "copyMove";
+          draggingApp = {
+            isApp: true,
+            kind: "app",
+            label: button.dataset.aosAppLabel,
+            icon: button.dataset.aosAppIcon,
+            source: button,
+            shortcutId: button.dataset.aosTaskbarShortcut,
+            sourceKind: "desktop",
+            sourceScreenId: screenId,
+            moveId: dragMoveId()
+          };
+          event.dataTransfer.effectAllowed = "move";
           event.dataTransfer.setData("text/x-aos-app", button.dataset.aosAppLabel);
+          writeDragTransfer(event.dataTransfer, draggingApp);
         });
         button.addEventListener("dragend", function () { draggingApp = null; });
         button.innerHTML = '<span><img alt=""></span><b></b>';
         container.appendChild(button);
       }
+      installDesktopShortcutPointer(button);
       button.dataset.aosAppLabel = shortcut.label;
       button.dataset.aosAppIcon = shortcut.icon || "";
       button.setAttribute("aria-label", shortcut.label);
@@ -275,6 +483,7 @@
       var label = button.querySelector("b");
       var source = shortcut.icon || "./assets/icons/OS Logo.png";
       if (image.getAttribute("src") !== source) image.src = source;
+      image.draggable = false;
       if (label.textContent !== shortcut.label) label.textContent = shortcut.label;
     });
   }
@@ -379,15 +588,20 @@
       var app = isShelfApp(item);
       draggingApp = {
         isApp: app,
+        kind: app ? "app" : "control",
         label: app ? item.getAttribute("aria-label") : shelfControlKey(item).replace("control:", ""),
         icon: app ? iconSource(item) : "",
         source: item,
-        key: shelfItemKey(item)
+        key: shelfItemKey(item),
+        sourceKind: "taskbar",
+        sourceScreenId: screenId,
+        moveId: dragMoveId()
       };
       item.classList.add("aos-taskbar-dragging");
       event.dataTransfer.effectAllowed = "copyMove";
       event.dataTransfer.setData("text/x-aos-taskbar-item", draggingApp.key);
       if (app) event.dataTransfer.setData("text/x-aos-app", draggingApp.label);
+      if (app) writeDragTransfer(event.dataTransfer, draggingApp);
     });
     item.addEventListener("dragend", function () {
       item.classList.remove("aos-taskbar-dragging");
@@ -403,10 +617,14 @@
     var app = isShelfApp(item);
     return {
       isApp: app,
+      kind: app ? "app" : "control",
       label: app ? item.getAttribute("aria-label") : shelfControlKey(item).replace("control:", ""),
       icon: app ? iconSource(item) : "",
       source: item,
-      key: shelfItemKey(item)
+      key: shelfItemKey(item),
+      sourceKind: "taskbar",
+      sourceScreenId: screenId,
+      moveId: dragMoveId()
     };
   }
 
@@ -514,6 +732,7 @@
           completeSpecialDrop(state.destination);
         } else if (state.desktopReady) {
           createDesktopShortcut(current.description.label, current.description.icon, event.clientX, event.clientY);
+          setAppMoved(current.description.label, true);
         }
       }
       current.item.classList.remove("aos-taskbar-dragging", "aos-taskbar-pointer-dragging");
@@ -575,8 +794,9 @@
     if (shelf.dataset.aosTaskbarDrop === "ready") return;
     shelf.dataset.aosTaskbarDrop = "ready";
     shelf.addEventListener("dragover", function (event) {
-      if (!draggingApp) return;
+      if (!draggingApp && !hasAosTransfer(event.dataTransfer)) return;
       event.preventDefault();
+      if (!draggingApp) return;
       var target = event.target.closest("[data-aos-taskbar-drag='ready']");
       if (!target || target.parentElement !== shelf) return;
       if (draggingApp.isApp && target instanceof HTMLButtonElement && ["Files", "OSInternet"].indexOf(target.getAttribute("aria-label")) !== -1 && target !== draggingApp.source) {
@@ -595,10 +815,20 @@
       if (target) target.classList.remove("aos-taskbar-drop-target");
     });
     shelf.addEventListener("drop", function (event) {
-      if (!draggingApp) return;
+      var incoming = draggingApp || readDragTransfer(event.dataTransfer);
+      if (!incoming) return;
       event.preventDefault();
+      var previousDrag = draggingApp;
+      draggingApp = incoming;
       var destination = destinationForDrop(event.target);
-      if (!completeSpecialDrop(destination)) saveTaskbarOrder(shelf);
+      if (!completeSpecialDrop(destination)) {
+        if (incoming.isApp && incoming.sourceKind === "desktop") {
+          var target = event.target.closest("[data-aos-taskbar-drag='ready']");
+          restoreDesktopShortcutToShelf(incoming, shelf, target, event.clientX);
+        }
+        saveTaskbarOrder(shelf);
+      }
+      draggingApp = previousDrag;
       document.querySelectorAll(".aos-taskbar-drop-target").forEach(function (item) { item.classList.remove("aos-taskbar-drop-target"); });
       clearInsertionGap(shelf);
     });
@@ -978,30 +1208,60 @@
     if (desktop.dataset.aosTaskbarDrop === "ready") return;
     desktop.dataset.aosTaskbarDrop = "ready";
     desktop.addEventListener("dragover", function (event) {
-      if (!draggingApp || !draggingApp.isApp || event.target.closest(".shelf")) return;
+      if (event.target.closest(".shelf")) return;
+      if (!draggingApp && !hasAosTransfer(event.dataTransfer)) return;
       event.preventDefault();
     });
     desktop.addEventListener("drop", function (event) {
-      if (!draggingApp || !draggingApp.isApp || event.target.closest(".shelf")) return;
+      if (event.target.closest(".shelf")) return;
+      var incoming = draggingApp || readDragTransfer(event.dataTransfer);
+      if (!incoming) return;
       event.preventDefault();
       if (pointerSort && pointerSort.active) pointerSort.desktopDropHandled = true;
+      if (incoming.kind === "search") {
+        localStorage.setItem(SEARCH_MODE_KEY, "home");
+        localStorage.setItem(HOME_SEARCH_OWNER_KEY, screenId);
+        var search = ensureHomeSearch(desktop, desktop.querySelector(":scope > .shelf > .search-pill"));
+        var desktopBounds = desktop.getBoundingClientRect();
+        var searchWidth = search.offsetWidth || 280;
+        var searchHeight = search.offsetHeight || 48;
+        var searchX = clamp(event.clientX - desktopBounds.left - searchWidth / 2, 8, Math.max(8, desktop.clientWidth - searchWidth - 8));
+        var searchY = clamp(event.clientY - desktopBounds.top - searchHeight / 2, 8, Math.max(8, desktop.clientHeight - searchHeight - 8));
+        writeJson(HOME_SEARCH_POSITION_KEY, {x: Math.round(searchX), y: Math.round(searchY)});
+        placeHomeSearch(search, desktop);
+        resolveWidgets();
+        notify("SYS Search was moved to this screen");
+        return;
+      }
+      if (!incoming.isApp) return;
+      var previousDrag = draggingApp;
+      draggingApp = incoming;
       var destination = destinationForDrop(event.target);
-      if (completeSpecialDrop(destination)) return;
-      if (event.target.closest("#aos-desktop-widgets-layer")) return;
-      if (draggingApp.shortcutId) {
+      if (completeSpecialDrop(destination)) {
+        draggingApp = previousDrag;
+        return;
+      }
+      if (event.target.closest("#aos-desktop-widgets-layer")) {
+        draggingApp = previousDrag;
+        return;
+      }
+      if (incoming.shortcutId) {
         var shortcuts = readShortcuts();
-        var shortcut = shortcuts.find(function (item) { return item.id === draggingApp.shortcutId; });
+        var shortcut = shortcuts.find(function (item) { return item.id === incoming.shortcutId; });
         if (shortcut) {
           var position = shortcutPosition(desktop, event.clientX, event.clientY, shortcut.id);
           shortcut.x = position.left;
           shortcut.y = position.top;
+          shortcut.screenId = screenId;
           saveShortcuts(shortcuts);
           renderDesktopShortcuts(desktop);
           resolveWidgets();
         }
       } else {
-        createDesktopShortcut(draggingApp.label, draggingApp.icon, event.clientX, event.clientY);
+        createDesktopShortcut(incoming.label, incoming.icon, event.clientX, event.clientY);
+        if (incoming.sourceKind === "taskbar") setAppMoved(incoming.label, true);
       }
+      draggingApp = previousDrag;
     });
   }
 
@@ -1296,6 +1556,7 @@
   function setSearchMode(mode) {
     if (!SEARCH_MODES.some(function (item) { return item.id === mode; })) return;
     localStorage.setItem(SEARCH_MODE_KEY, mode);
+    if (mode === "home") localStorage.setItem(HOME_SEARCH_OWNER_KEY, screenId);
     applyPreferences();
     resolveWidgets();
     window.requestAnimationFrame(positionTaskbarOverlays);
@@ -1345,6 +1606,7 @@
         button.classList.remove("aos-home-search-moving");
         if (!moved) return;
         button.dataset.aosSuppressClick = "true";
+        localStorage.setItem(HOME_SEARCH_OWNER_KEY, screenId);
         writeJson(HOME_SEARCH_POSITION_KEY, {x: parseFloat(button.style.left) || 8, y: parseFloat(button.style.top) || 8});
         window.setTimeout(function () { delete button.dataset.aosSuppressClick; }, 150);
         resolveWidgets();
@@ -1361,6 +1623,7 @@
       button = document.createElement("button");
       button.type = "button";
       button.className = "aos-home-search";
+      button.draggable = true;
       button.setAttribute("aria-label", "Search your device");
       button.innerHTML = '<span class="search-symbol" aria-hidden="true"></span><span>Search your device</span>';
       button.addEventListener("click", function (event) {
@@ -1376,9 +1639,24 @@
         window.requestAnimationFrame(positionTaskbarOverlays);
         window.setTimeout(positionTaskbarOverlays, 80);
       });
+      button.addEventListener("dragstart", function (event) {
+        draggingApp = {
+          isApp: false,
+          kind: "search",
+          label: "SYS Search",
+          source: button,
+          sourceKind: "home",
+          sourceScreenId: screenId,
+          moveId: dragMoveId()
+        };
+        event.dataTransfer.effectAllowed = "move";
+        writeDragTransfer(event.dataTransfer, draggingApp);
+      });
+      button.addEventListener("dragend", function () { draggingApp = null; });
       desktop.appendChild(button);
     }
-    button.hidden = searchMode() !== "home" || !shelfSearch;
+    var owner = localStorage.getItem(HOME_SEARCH_OWNER_KEY);
+    button.hidden = searchMode() !== "home" || !shelfSearch || Boolean(owner && owner !== screenId);
     if (!button.hidden) {
       installHomeSearchDrag(button, desktop);
       window.requestAnimationFrame(function () { placeHomeSearch(button, desktop); });
@@ -1408,6 +1686,7 @@
       installDesktopDrop(desktop);
       renderDesktopShortcuts(desktop);
     });
+    applyMovedAppState();
     document.querySelectorAll("[data-aos-taskbar-layout]").forEach(function (button) {
       button.setAttribute("aria-pressed", button.dataset.aosTaskbarLayout === layout ? "true" : "false");
     });
@@ -1576,7 +1855,7 @@
   new MutationObserver(scheduleEnhance).observe(document.documentElement, {childList: true, subtree: true});
   window.addEventListener("resize", function () { applyPreferences(); resolveWidgets(); positionTaskbarOverlays(); });
   window.addEventListener("storage", function (event) {
-    if ([LAYOUT_KEY, SIZE_KEY, ORDER_KEY, SHORTCUTS_KEY, BROWSER_PINS_KEY, QUICK_ORDER_KEY, QUICK_FILE_PINS_KEY, FILES_LAST_LOCATION_KEY, SEARCH_MODE_KEY, HOME_SEARCH_POSITION_KEY].indexOf(event.key) !== -1) scheduleEnhance();
+    if ([LAYOUT_KEY, SIZE_KEY, ORDER_KEY, SHORTCUTS_KEY, BROWSER_PINS_KEY, QUICK_ORDER_KEY, QUICK_FILE_PINS_KEY, FILES_LAST_LOCATION_KEY, SEARCH_MODE_KEY, HOME_SEARCH_POSITION_KEY, HOME_SEARCH_OWNER_KEY, MOVED_APPS_KEY].indexOf(event.key) !== -1) scheduleEnhance();
   });
   statusTimer = window.setInterval(function () {
     document.querySelectorAll(".shelf > .status").forEach(updateStatus);

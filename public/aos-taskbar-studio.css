@@ -103,6 +103,10 @@
 .aos-home-search .search-symbol { flex: 0 0 auto; }
 .dark-mode .aos-home-search { color: #edf7ff; border-color: #ffffff30; background: #11283be8; box-shadow: 0 14px 38px #0007, inset 0 1px #ffffff18; }
 
+.shelf .aos-taskbar-moved-away:not(.state-open):not(.state-minimized) {
+  display: none !important;
+}
+
 .desktop.aos-taskbar-layout-floating-unified.shelf-bottom .shelf,
 .desktop.aos-taskbar-layout-floating-unified.shelf-top .shelf,
 .desktop.aos-taskbar-layout-floating-segmented.shelf-bottom .shelf,

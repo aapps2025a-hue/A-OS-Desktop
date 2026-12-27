@@ -477,7 +477,7 @@
     if (value === "/info") {
       var info;
       try { info = await nativeRequest("/__aos/info"); }
-      catch (_) { info = {ip: "Browser managed", device: navigator.platform || "A-OS Device", processor: navigator.hardwareConcurrency ? navigator.hardwareConcurrency + " logical processors" : "Unavailable", os: "A-OS Desktop 4.0"}; }
+      catch (_) { info = {ip: "Browser managed", device: navigator.platform || "A-OS Device", processor: navigator.hardwareConcurrency ? navigator.hardwareConcurrency + " logical processors" : "Unavailable", os: "A-OS Desktop 4.1"}; }
       appendTerminal(terminal, ["IP: " + info.ip, "Device: " + info.device, "Processor: " + info.processor, "OS: " + info.os]);
       return true;
     }

@@ -18,6 +18,7 @@
   var replaying = new WeakSet();
   var visibility = new WeakMap();
   var scanQueued = false;
+  var lastShortcutAt = 0;
 
   function reducedMotion() {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -173,9 +174,63 @@
     }
   }
 
+  function closeAllWindows() {
+    var remaining = Array.from(document.querySelectorAll(WINDOW_SELECTOR));
+    window.dispatchEvent(new CustomEvent("aos-close-all-windows"));
+    window.setTimeout(function () {
+      remaining.forEach(function (windowElement) {
+        if (!windowElement.isConnected) return;
+        var close = Array.from(windowElement.querySelectorAll("button")).find(function (button) {
+          return labelFor(button) === "close";
+        });
+        if (close) close.click();
+      });
+    }, 0);
+  }
+
+  function openTaskManager() {
+    var shelfButton = document.querySelector('.shelf button[aria-label="Task Manager"]');
+    if (shelfButton) {
+      shelfButton.click();
+      return;
+    }
+    var launcherButton = document.querySelector(".launcher-button");
+    if (!document.querySelector(".launcher") && launcherButton) launcherButton.click();
+    var attempts = 0;
+    var selectTaskManager = function () {
+      var launcher = document.querySelector(".launcher");
+      var target = launcher && Array.from(launcher.querySelectorAll("button")).find(function (button) {
+        return button.textContent.trim() === "Task Manager";
+      });
+      if (target) {
+        target.click();
+        return;
+      }
+      attempts += 1;
+      if (attempts < 20) requestAnimationFrame(selectTaskManager);
+    };
+    requestAnimationFrame(selectTaskManager);
+  }
+
+  function handleShortcut(event) {
+    if (!event.ctrlKey || !event.shiftKey || event.altKey || event.repeat) return;
+    var taskManager = event.code === "KeyT" || String(event.key).toLowerCase() === "t";
+    var windowsKey = event.metaKey || event.key === "Meta" || event.code === "MetaLeft" || event.code === "MetaRight";
+    if (!taskManager && !windowsKey) return;
+    var now = Date.now();
+    if (now - lastShortcutAt < 350) return;
+    lastShortcutAt = now;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (taskManager) openTaskManager();
+    else closeAllWindows();
+  }
+
   function start() {
     scan(true);
     document.addEventListener("click", handleControl, true);
+    window.addEventListener("keydown", handleShortcut, true);
+    window.addEventListener("keyup", handleShortcut, true);
     document.addEventListener("keydown", function (event) {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       var fullscreen = Array.from(document.querySelectorAll(FULLSCREEN_SELECTOR)).pop();
