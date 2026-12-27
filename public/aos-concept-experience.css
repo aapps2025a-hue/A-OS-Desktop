@@ -1,0 +1,383 @@
+:root {
+  --aos-concept-ease: cubic-bezier(.22, 1, .36, 1);
+  --aos-concept-glass: rgba(244, 251, 255, .76);
+  --aos-concept-line: rgba(255, 255, 255, .78);
+  --aos-concept-ink: #12334a;
+  --aos-concept-accent: #1298cf;
+}
+
+html.aos-concept-experience .system-window,
+html.aos-concept-experience .aos-sys-search,
+html.aos-concept-experience .quick,
+html.aos-concept-experience .sparkle-embed {
+  transition: left 260ms var(--aos-concept-ease), top 260ms var(--aos-concept-ease),
+    width 260ms var(--aos-concept-ease), height 260ms var(--aos-concept-ease),
+    transform 220ms var(--aos-concept-ease), opacity 180ms ease,
+    box-shadow 220ms ease !important;
+}
+
+html.aos-concept-experience .system-window:not(.aos-window-fullscreen) {
+  box-shadow: 0 24px 70px rgba(8, 31, 53, .28), inset 0 1px 0 rgba(255, 255, 255, .54) !important;
+}
+
+html.aos-concept-experience.glassmorphism-mode .system-window > header.aos-unified-titlebar {
+  background: linear-gradient(110deg, rgba(247, 252, 255, .84), rgba(207, 239, 248, .68)) !important;
+  border-bottom-color: rgba(255, 255, 255, .72) !important;
+  backdrop-filter: blur(28px) saturate(1.28) !important;
+}
+
+.aos-concept-snapbar {
+  position: fixed;
+  z-index: 10000020;
+  top: 12px;
+  left: 50%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(70px, 1fr));
+  gap: 7px;
+  width: min(480px, calc(100vw - 32px));
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, .82);
+  border-radius: 18px;
+  background: rgba(226, 246, 252, .8);
+  box-shadow: 0 20px 58px rgba(7, 37, 58, .3), inset 0 1px 0 #fff;
+  backdrop-filter: blur(26px) saturate(1.35);
+  transform: translate(-50%, -22px) scale(.94);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 180ms var(--aos-concept-ease), opacity 130ms ease;
+}
+
+.aos-concept-snapbar[data-open="true"] {
+  transform: translate(-50%, 0) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.aos-concept-snapbar button {
+  position: relative;
+  min-width: 0;
+  height: 58px;
+  padding: 7px 5px 5px;
+  border: 1px solid rgba(41, 123, 157, .16);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .58);
+  color: var(--aos-concept-ink);
+  font: 700 10px/1.1 Inter, system-ui, sans-serif;
+  cursor: pointer;
+  transition: transform 120ms ease, background 120ms ease, box-shadow 120ms ease;
+}
+
+.aos-concept-snapbar button::before {
+  content: "";
+  display: block;
+  width: 34px;
+  height: 22px;
+  margin: 0 auto 5px;
+  border: 2px solid currentColor;
+  border-radius: 5px;
+  background: linear-gradient(90deg, currentColor 0 46%, transparent 46% 100%);
+  opacity: .78;
+}
+
+.aos-concept-snapbar button[data-snap="right"]::before {
+  background: linear-gradient(90deg, transparent 0 54%, currentColor 54% 100%);
+}
+
+.aos-concept-snapbar button[data-snap="full"]::before {
+  background: currentColor;
+}
+
+.aos-concept-snapbar button[data-snap="center"]::before {
+  width: 26px;
+  background: transparent;
+  box-shadow: 0 0 0 3px rgba(18, 152, 207, .14);
+}
+
+.aos-concept-snapbar button[data-active="true"],
+.aos-concept-snapbar button:hover,
+.aos-concept-snapbar button:focus-visible {
+  outline: none;
+  color: #fff;
+  background: #118fc5;
+  box-shadow: 0 8px 20px rgba(17, 143, 197, .3);
+  transform: translateY(-2px);
+}
+
+.aos-concept-snap-preview {
+  position: fixed;
+  z-index: 10000010;
+  display: none;
+  border: 2px solid rgba(255, 255, 255, .88);
+  border-radius: 18px;
+  background: rgba(84, 187, 224, .22);
+  box-shadow: inset 0 0 0 1px rgba(18, 152, 207, .32), 0 18px 60px rgba(3, 38, 61, .18);
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+  animation: aos-snap-preview-in 150ms var(--aos-concept-ease) both;
+}
+
+.aos-concept-snap-preview[data-open="true"] { display: block; }
+.aos-concept-snap-preview[data-zone="left"] { inset: 78px 50.5vw calc(var(--aos-taskbar-size, 68px) + 22px) 14px; }
+.aos-concept-snap-preview[data-zone="right"] { inset: 78px 14px calc(var(--aos-taskbar-size, 68px) + 22px) 50.5vw; }
+.aos-concept-snap-preview[data-zone="full"] { inset: 78px 14px calc(var(--aos-taskbar-size, 68px) + 22px); }
+.aos-concept-snap-preview[data-zone="center"] { inset: 15vh 15vw calc(var(--aos-taskbar-size, 68px) + 12vh); }
+
+.system-window.aos-snap-left,
+.system-window.aos-snap-right,
+.system-window.aos-snap-center {
+  margin: 0 !important;
+  transform: none !important;
+  border-radius: 12px !important;
+}
+
+.system-window.aos-snap-left {
+  inset: 78px calc(50% + 4px) calc(var(--aos-taskbar-size, 68px) + 22px) 14px !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+.system-window.aos-snap-right {
+  inset: 78px 14px calc(var(--aos-taskbar-size, 68px) + 22px) calc(50% + 4px) !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+.system-window.aos-snap-center {
+  inset: 15vh 15vw calc(var(--aos-taskbar-size, 68px) + 12vh) !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+.system-window.aos-concept-dragging {
+  transition: none !important;
+  box-shadow: 0 30px 90px rgba(4, 30, 50, .4) !important;
+}
+
+.aos-concept-widget-rail {
+  position: fixed;
+  z-index: 999980;
+  right: 12px;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  transform: translateY(-50%);
+  font-family: Inter, system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.aos-concept-widget-rail > button {
+  pointer-events: auto;
+  width: 44px;
+  height: 76px;
+  border: 1px solid rgba(255, 255, 255, .78);
+  border-radius: 16px 0 0 16px;
+  background: rgba(228, 247, 252, .78);
+  box-shadow: 0 14px 36px rgba(3, 34, 54, .24), inset 0 1px 0 #fff;
+  backdrop-filter: blur(24px) saturate(1.3);
+  cursor: pointer;
+}
+
+.aos-concept-widget-rail > button::before {
+  content: "";
+  display: block;
+  width: 19px;
+  height: 19px;
+  margin: auto;
+  background: radial-gradient(circle, #126e98 2px, transparent 3px) 0 0 / 9px 9px;
+}
+
+.aos-concept-widget-panel {
+  pointer-events: none;
+  width: 0;
+  max-height: min(70vh, 520px);
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 16px 0 0 16px;
+  background: rgba(239, 250, 253, .88);
+  color: #12334a;
+  box-shadow: 0 22px 64px rgba(3, 34, 54, .28);
+  backdrop-filter: blur(30px) saturate(1.25);
+  opacity: 0;
+  transform: translateX(24px) scale(.97);
+  transition: width 220ms var(--aos-concept-ease), opacity 150ms ease, transform 220ms var(--aos-concept-ease), padding 220ms ease;
+}
+
+.aos-concept-widget-rail[data-open="true"] .aos-concept-widget-panel {
+  pointer-events: auto;
+  width: min(300px, calc(100vw - 68px));
+  padding: 12px;
+  border-color: rgba(255, 255, 255, .8);
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+
+.aos-concept-widget-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 2px 10px;
+}
+
+.aos-concept-widget-panel header b { font-size: 13px; }
+.aos-concept-widget-panel header button,
+.aos-concept-widget-list button {
+  border: 1px solid rgba(36, 112, 145, .16);
+  background: rgba(255, 255, 255, .72);
+  color: inherit;
+  cursor: pointer;
+}
+
+.aos-concept-widget-panel header button {
+  padding: 6px 9px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.aos-concept-widget-list { display: grid; gap: 7px; overflow: auto; }
+.aos-concept-widget-list button {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  text-align: left;
+}
+.aos-concept-widget-list button:hover { background: #fff; transform: translateX(-2px); }
+.aos-concept-widget-list i {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #d4f2f8;
+  color: #0d759f;
+  font-style: normal;
+  font-weight: 900;
+}
+.aos-concept-widget-list span { display: grid; min-width: 0; }
+.aos-concept-widget-list b { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.aos-concept-widget-list small { color: #627786; font-size: 9px; }
+
+#aos-desktop-widgets-layer > div.aos-concept-widget-focus {
+  animation: aos-widget-focus 620ms var(--aos-concept-ease) both;
+}
+
+.aos-concept-taskbar-menu {
+  position: fixed;
+  z-index: 10000030;
+  display: grid;
+  gap: 5px;
+  width: 220px;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, .82);
+  border-radius: 13px;
+  background: rgba(236, 249, 252, .9);
+  color: #12334a;
+  box-shadow: 0 22px 55px rgba(3, 34, 54, .3);
+  backdrop-filter: blur(28px) saturate(1.25);
+  font-family: Inter, system-ui, sans-serif;
+  animation: aos-menu-in 130ms var(--aos-concept-ease) both;
+}
+.aos-concept-taskbar-menu > b { padding: 5px 7px; font-size: 10px; text-transform: uppercase; color: #5d7484; }
+.aos-concept-taskbar-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: 700 11px Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.aos-concept-taskbar-menu button:hover,
+.aos-concept-taskbar-menu button[aria-checked="true"] { background: rgba(255, 255, 255, .86); }
+.aos-concept-taskbar-menu button[aria-checked="true"]::after { content: "✓"; color: #0782b7; font-size: 14px; }
+
+.aos-files-dropzone {
+  display: grid;
+  gap: 7px;
+  margin-top: auto;
+  padding: 9px;
+  border: 1px dashed rgba(21, 132, 178, .44);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .78), rgba(207, 239, 247, .62));
+  color: #15384e;
+  transition: border-color 130ms ease, background 130ms ease, transform 130ms ease;
+}
+.aos-files-dropzone[data-dragover="true"] {
+  border-color: #0a8bc2;
+  background: rgba(183, 232, 245, .92);
+  transform: scale(1.02);
+}
+.aos-files-dropzone header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.aos-files-dropzone header span { display: grid; }
+.aos-files-dropzone header b { font-size: 11px; }
+.aos-files-dropzone header small { color: #647b89; font-size: 8px; }
+.aos-files-dropzone header button,
+.aos-files-dropzone-item button {
+  border: 0;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .78);
+  color: inherit;
+  cursor: pointer;
+}
+.aos-files-dropzone header button { width: 25px; height: 25px; font-weight: 900; }
+.aos-files-dropzone-list { display: grid; gap: 5px; max-height: 138px; overflow: auto; }
+.aos-files-dropzone-empty { padding: 9px 4px; color: #6a7f8c; font-size: 9px; line-height: 1.3; text-align: center; }
+.aos-files-dropzone-item { display: grid; grid-template-columns: 1fr 23px; gap: 4px; }
+.aos-files-dropzone-item > button:first-child {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px;
+  text-align: left;
+}
+.aos-files-dropzone-item img { width: 24px; height: 24px; object-fit: contain; }
+.aos-files-dropzone-item span { display: grid; min-width: 0; }
+.aos-files-dropzone-item b { overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.aos-files-dropzone-item small { color: #6a7f8c; font-size: 8px; }
+.aos-files-dropzone-item > button:last-child { font-size: 13px; }
+.aos-files-dropzone-picker { display: grid; gap: 4px; max-height: 150px; overflow: auto; }
+.aos-files-dropzone-picker button { padding: 6px; font-size: 9px; text-align: left; }
+.aos-concept-file-draggable { cursor: grab; }
+.aos-concept-file-draggable:active { cursor: grabbing; }
+
+.dark-mode .aos-concept-widget-panel,
+.dark-mode .aos-concept-widget-rail > button,
+.dark-mode .aos-concept-taskbar-menu,
+.dark-mode .aos-concept-snapbar {
+  border-color: rgba(255, 255, 255, .16);
+  background: rgba(18, 38, 53, .88);
+  color: #eefaff;
+}
+.dark-mode .aos-files-dropzone { background: rgba(17, 45, 61, .82); color: #eefaff; }
+
+@keyframes aos-snap-preview-in { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
+@keyframes aos-menu-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes aos-widget-focus { 0%, 100% { filter: none; } 35% { filter: brightness(1.12); box-shadow: 0 0 0 4px rgba(65, 201, 238, .7), 0 22px 60px rgba(7, 69, 96, .34); } }
+
+@media (max-width: 720px) {
+  .aos-concept-snapbar { grid-template-columns: repeat(4, 1fr); width: calc(100vw - 18px); }
+  .aos-concept-snapbar button { height: 50px; font-size: 8px; }
+  .aos-concept-snapbar button::before { width: 26px; height: 17px; }
+  .aos-concept-widget-rail { right: 4px; }
+  .aos-concept-widget-rail > button { width: 38px; height: 62px; }
+  .system-window.aos-snap-left,
+  .system-window.aos-snap-right,
+  .system-window.aos-snap-center { inset: 68px 7px calc(var(--aos-taskbar-size, 62px) + 12px) !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.aos-concept-experience .system-window,
+  .aos-concept-snapbar,
+  .aos-concept-widget-panel { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+}
