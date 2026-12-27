@@ -7,7 +7,7 @@ A-OS Desktop is a html-based computer interface with local files, apps,
 widgets, account profiles, device sharing, security tools, and a customizable
 desktop. 
 
-<img width="782" height="440" alt="image" src="https://github.com/user-attachments/assets/b94cf876-c5e7-46c0-9d2a-415f75e289e3" />
+<img width="1920" height="1080" alt="The new A-OS Liquid backgroungs are here, with some A-AI backgrounds too!" src="https://github.com/user-attachments/assets/27d186ca-aec0-4402-a2dc-a8aa51ad3402" />
 
 ## New Stuff
 
