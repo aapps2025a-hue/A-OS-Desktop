@@ -1,0 +1,290 @@
+.aos-system-shortcut-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483400;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: rgba(3, 15, 24, 0.28);
+  backdrop-filter: blur(9px) saturate(1.08);
+  -webkit-backdrop-filter: blur(9px) saturate(1.08);
+  animation: aos-system-menu-fade 160ms ease both;
+}
+
+.aos-system-shortcut-menu {
+  width: min(390px, calc(100vw - 28px));
+  max-height: min(720px, calc(100vh - 36px));
+  overflow: auto;
+  color: #102a3b;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  border-radius: 8px;
+  background: rgba(226, 246, 252, 0.9);
+  box-shadow: 0 28px 80px rgba(2, 18, 30, 0.34), inset 0 1px rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(28px) saturate(1.25);
+  -webkit-backdrop-filter: blur(28px) saturate(1.25);
+  animation: aos-system-menu-open 180ms cubic-bezier(.2, .85, .25, 1) both;
+}
+
+.aos-system-shortcut-menu header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 66px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(64, 124, 153, 0.2);
+  background: rgba(224, 246, 252, 0.82);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+.aos-system-shortcut-menu header img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.aos-system-shortcut-menu header span {
+  display: grid;
+  min-width: 0;
+}
+
+.aos-system-shortcut-menu header strong {
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.aos-system-shortcut-menu header small {
+  margin-top: 3px;
+  color: #607d8c;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.aos-system-shortcut-menu__body {
+  display: grid;
+  gap: 7px;
+  padding: 12px;
+}
+
+.aos-system-shortcut-menu button,
+.aos-system-shortcut-menu input {
+  font: inherit;
+}
+
+.aos-system-shortcut-action,
+.aos-system-shortcut-choice {
+  width: 100%;
+  min-height: 49px;
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  color: inherit;
+  text-align: left;
+  border: 1px solid rgba(65, 126, 156, 0.16);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.62);
+  cursor: pointer;
+  transition: background 130ms ease, border-color 130ms ease, transform 130ms ease;
+}
+
+.aos-system-shortcut-action:hover,
+.aos-system-shortcut-action:focus-visible,
+.aos-system-shortcut-choice:hover,
+.aos-system-shortcut-choice:focus-visible {
+  outline: none;
+  border-color: rgba(16, 132, 202, 0.56);
+  background: rgba(255, 255, 255, 0.94);
+  transform: translateY(-1px);
+}
+
+.aos-system-shortcut-action img,
+.aos-system-shortcut-choice img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.aos-system-shortcut-action span,
+.aos-system-shortcut-choice span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.aos-system-shortcut-action b,
+.aos-system-shortcut-choice b {
+  font-size: 12px;
+}
+
+.aos-system-shortcut-action small,
+.aos-system-shortcut-choice small {
+  overflow: hidden;
+  color: #67818f;
+  font-size: 9px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aos-system-shortcut-action > i,
+.aos-system-shortcut-choice > i {
+  color: #2a6f94;
+  font-style: normal;
+  font-size: 18px;
+}
+
+.aos-system-shortcut-choice.selected {
+  border-color: #168bd0;
+  background: #d8f3ff;
+}
+
+.aos-system-shortcut-choice.selected > i {
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.aos-system-shortcut-menu__copy {
+  margin: 0 1px 5px;
+  color: #607987;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.aos-system-shortcut-form {
+  display: grid;
+  gap: 10px;
+}
+
+.aos-system-shortcut-form label {
+  display: grid;
+  gap: 5px;
+  color: #395665;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.aos-system-shortcut-form input {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  color: #102a3b;
+  border: 1px solid rgba(59, 118, 147, 0.3);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.78);
+  outline: none;
+  font-size: 12px;
+}
+
+.aos-system-shortcut-form input:focus {
+  border-color: #168bd0;
+  box-shadow: 0 0 0 3px rgba(22, 139, 208, 0.13);
+}
+
+.aos-system-shortcut-menu__message {
+  min-height: 17px;
+  margin: 0;
+  color: #bd2734;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.aos-system-shortcut-menu__buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
+  margin-top: 2px;
+}
+
+.aos-system-shortcut-menu__buttons button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(56, 112, 139, 0.25);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.7);
+  color: #16384b;
+  font-size: 10px;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.aos-system-shortcut-menu__buttons .primary {
+  border-color: #0e7fbd;
+  background: #108bd0;
+  color: #fff;
+}
+
+.aos-system-shortcut-menu__buttons .danger {
+  border-color: #c9303d;
+  background: #d83d4a;
+  color: #fff;
+}
+
+.aos-system-shortcut-menu__shortcut {
+  display: block;
+  padding: 0 12px 12px;
+  color: #6d8794;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.aos-system-shortcut-restart {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  background: #03080e;
+  color: #fff;
+}
+
+.aos-system-shortcut-restart img { width: 86px; height: 86px; object-fit: contain; }
+.aos-system-shortcut-restart h1 { margin: 0; font-size: 22px; }
+.aos-system-shortcut-restart i { width: 110px; height: 4px; overflow: hidden; border-radius: 3px; background: #ffffff24; }
+.aos-system-shortcut-restart i::after { content: ""; display: block; width: 42%; height: 100%; background: #65dce7; animation: aos-system-menu-progress 850ms ease-in-out infinite alternate; }
+
+.dark-mode .aos-system-shortcut-menu,
+.dark-theme .aos-system-shortcut-menu {
+  color: #e7f5fb;
+  border-color: rgba(153, 220, 242, 0.22);
+  background: rgba(12, 29, 41, 0.92);
+}
+
+.dark-mode .aos-system-shortcut-menu header,
+.dark-theme .aos-system-shortcut-menu header { background: rgba(14, 35, 49, 0.88); }
+.dark-mode .aos-system-shortcut-action,
+.dark-mode .aos-system-shortcut-choice,
+.dark-theme .aos-system-shortcut-action,
+.dark-theme .aos-system-shortcut-choice { background: rgba(255, 255, 255, 0.07); border-color: rgba(174, 222, 239, 0.14); }
+.dark-mode .aos-system-shortcut-choice.selected,
+.dark-theme .aos-system-shortcut-choice.selected { background: rgba(20, 143, 207, 0.25); border-color: #36aeea; }
+.dark-mode .aos-system-shortcut-form input,
+.dark-theme .aos-system-shortcut-form input { color: #eefaff; background: rgba(1, 11, 18, 0.55); border-color: rgba(150, 210, 232, 0.24); }
+.dark-mode .aos-system-shortcut-menu small,
+.dark-mode .aos-system-shortcut-menu__copy,
+.dark-mode .aos-system-shortcut-form label,
+.dark-theme .aos-system-shortcut-menu small,
+.dark-theme .aos-system-shortcut-menu__copy,
+.dark-theme .aos-system-shortcut-form label { color: #9fb7c4; }
+
+@keyframes aos-system-menu-fade { from { opacity: 0; } }
+@keyframes aos-system-menu-open { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+@keyframes aos-system-menu-progress { from { transform: translateX(-25%); } to { transform: translateX(165%); } }
+
+@media (max-width: 520px) {
+  .aos-system-shortcut-backdrop { padding: 10px; }
+  .aos-system-shortcut-menu { width: 100%; max-height: calc(100vh - 20px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aos-system-shortcut-backdrop,
+  .aos-system-shortcut-menu,
+  .aos-system-shortcut-restart i::after { animation: none; }
+}
