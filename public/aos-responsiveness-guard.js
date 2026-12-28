@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var TASK_LIMIT = 50;
+  var TASK_LIMIT = 40;
   var UNRESPONSIVE_LIMIT = 10;
   var SYSTEM_STALL_MS = 15000;
   var BOOT_GRACE_MS = 30000;
@@ -152,6 +152,49 @@
     return record;
   }
 
+  function closeControlFor(task) {
+    return Array.from(task.querySelectorAll(
+      ".aos-unified-window-close, .astore-close, button[aria-label], button[title]"
+    )).find(function (button) {
+      var label = [button.getAttribute("aria-label"), button.title, button.textContent]
+        .filter(Boolean).join(" ").toLowerCase();
+      return button.classList.contains("aos-unified-window-close") ||
+        button.classList.contains("astore-close") || /\b(close|dismiss)\b/.test(label);
+    }) || null;
+  }
+
+  function closeAllUserTasks(code) {
+    var tasks = getUserTasks();
+    try {
+      localStorage.removeItem("aos-hibernate-restore-pending");
+    } catch (error) {
+      // Closing windows must not depend on storage access.
+    }
+
+    window.dispatchEvent(new CustomEvent("aos-close-all-windows", {
+      detail: { reason: "fatal-recovery", code: code, taskCount: tasks.length }
+    }));
+
+    tasks.forEach(function (task) {
+      task.dataset.aosClosed = "true";
+      var close = closeControlFor(task);
+      if (close) close.click();
+    });
+
+    window.setTimeout(function () {
+      tasks.forEach(function (task) {
+        if (!task.isConnected) return;
+        task.hidden = true;
+        task.remove();
+      });
+      window.dispatchEvent(new CustomEvent("aos-fatal-windows-closed", {
+        detail: { code: code, taskCount: tasks.length }
+      }));
+    }, 450);
+
+    return tasks.length;
+  }
+
   function showFatalError(code) {
     if (fatalActive) return;
     fatalActive = true;
@@ -175,6 +218,7 @@
     document.body.appendChild(screen);
     screen.focus({ preventScroll: true });
     window.dispatchEvent(new CustomEvent("aos-fatal-error", { detail: record }));
+    window.requestAnimationFrame(function () { closeAllUserTasks(code); });
 
     var localTestHold = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) &&
       new URLSearchParams(window.location.search).get("aosGuardHold") === "1";
@@ -319,9 +363,11 @@
     trigger: trigger,
     reportUnresponsive: reportUnresponsive,
     reportResponsive: reportResponsive,
+    closeAllUserTasks: closeAllUserTasks,
     getState: function () {
       return {
         tasks: lastSnapshot.tasks,
+        taskLimit: TASK_LIMIT,
         unresponsiveApps: lastSnapshot.unresponsive,
         fatalActive: fatalActive,
         bootedAt: bootedAt,
@@ -330,13 +376,32 @@
     }
   });
 
-  var localTestCode = new URLSearchParams(window.location.search).get("aosGuardTest");
-  if (/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) &&
-    new URLSearchParams(window.location.search).get("aosGuardHold") === "1" && [
+  var localTestParams = new URLSearchParams(window.location.search);
+  var localTestHost = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+  var localTestCode = localTestParams.get("aosGuardTest");
+  var localTaskTest = Number(localTestParams.get("aosGuardTaskTest") || 0);
+  if (localTestHost && localTestParams.get("aosGuardHold") === "1" && [
     "SYS_STOP_TALK",
     "FIVEZERO_SYS_TIRED",
     "SYS_THINK_PROBLEM"
   ].indexOf(localTestCode) !== -1) {
     window.setTimeout(function () { showFatalError(localTestCode); }, 800);
+  }
+  if (localTestHost && localTestParams.get("aosGuardHold") === "1" && localTaskTest > 0) {
+    window.setTimeout(function () {
+      var existingTasks = getUserTasks().length;
+      var tasksToCreate = Math.max(0, localTaskTest - existingTasks);
+      for (var index = 0; index < tasksToCreate; index += 1) {
+        var testWindow = document.createElement("section");
+        testWindow.className = "system-window";
+        testWindow.dataset.appId = "guard-test-app-" + index;
+        testWindow.innerHTML = "<header><span>Guard test app</span><button type='button' aria-label='Close'>Close</button></header>";
+        testWindow.querySelector("button").addEventListener("click", function (event) {
+          event.currentTarget.closest(".system-window").remove();
+        });
+        document.body.appendChild(testWindow);
+      }
+      scan();
+    }, 800);
   }
 })();
