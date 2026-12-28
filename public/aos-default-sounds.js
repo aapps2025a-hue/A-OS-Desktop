@@ -5,18 +5,20 @@
   var RINGTONE_ID = "aos-4-default-ringtone";
   var NOTIFICATION_VALUE = "file:" + NOTIFICATION_ID;
   var RINGTONE_VALUE = "file:" + RINGTONE_ID;
+  var scriptUrl = document.currentScript ? document.currentScript.src : window.location.href;
+  var soundBaseUrl = new URL("./assets/sounds/", scriptUrl);
   var sounds = [
     {
       id: NOTIFICATION_ID,
       name: "A-OS 4 Notification.wav",
       mime: "audio/wav",
-      content: "/assets/sounds/aos-4-notification.wav"
+      content: new URL("aos-4-notification.wav?v=20261228-download1", soundBaseUrl).href
     },
     {
       id: RINGTONE_ID,
       name: "A-OS 4 Ringtone.wav",
       mime: "audio/wav",
-      content: "/assets/sounds/aos-4-ringtone.wav"
+      content: new URL("aos-4-ringtone.wav", soundBaseUrl).href
     }
   ];
 
