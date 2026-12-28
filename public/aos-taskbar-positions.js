@@ -150,7 +150,7 @@
       if (login.querySelector(".login-power-controls")) return;
       var controls = document.createElement("div");
       controls.className = "login-power-controls";
-      controls.innerHTML = '<button type="button" data-lock-power="restart"><img src="/public/assets/icons/Reboot.png" alt=""><span>Restart</span></button><button type="button" data-lock-power="hibernate"><img src="/public/assets/icons/Shutdown.png" alt=""><span>Hibernate</span></button><button type="button" data-lock-power="shutdown"><img src="/public/assets/icons/Shutdown.png" alt=""><span>Shut down</span></button>';
+      controls.innerHTML = '<button type="button" data-lock-power="restart" aria-label="Restart" title="Restart"><img src="./assets/icons/Reboot.png" alt=""><span>Restart</span></button><button type="button" data-lock-power="hibernate" aria-label="Hibernate" title="Hibernate"><img src="./assets/icons/Clock.png" alt=""><span>Hibernate</span></button><button type="button" data-lock-power="shutdown" aria-label="Shut down" title="Shut down"><img src="./assets/icons/Shutdown.png" alt=""><span>Shut down</span></button>';
       controls.addEventListener("click", function (event) {
         var button = event.target.closest("button[data-lock-power]");
         if (button) showPowerScreen(login, button.dataset.lockPower);
@@ -171,7 +171,7 @@
       button.dataset.aosPower = "hibernate";
       button.setAttribute("aria-label", "Hibernate");
       button.title = "Hibernate";
-      button.innerHTML = '<img src="/assets/icons/Shutdown.png" alt="Hibernate">';
+      button.innerHTML = '<img src="./assets/icons/Clock.png" alt="Hibernate">';
       button.addEventListener("click", function () { showPowerScreen(null, "hibernate"); });
       shutdown.insertAdjacentElement("beforebegin", button);
     });
