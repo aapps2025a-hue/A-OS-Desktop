@@ -5,8 +5,18 @@
   var UNRESPONSIVE_LIMIT = 10;
   var SYSTEM_STALL_MS = 15000;
   var BOOT_GRACE_MS = 30000;
-  var RESTART_DELAY_SECONDS = 5;
+  var RESTART_DELAY_SECONDS = 10;
   var RESTART_COOLDOWN_MS = 45000;
+  var GUARD_SCRIPT_URL = document.currentScript && document.currentScript.src
+    ? document.currentScript.src
+    : window.location.href;
+  var ERROR_SOUND_URL = new URL(
+    "./assets/sounds/aos-error-screen.wav?v=20261228-error1",
+    GUARD_SCRIPT_URL
+  ).href;
+  var errorSound = new Audio(ERROR_SOUND_URL);
+  errorSound.preload = "auto";
+  errorSound.setAttribute("data-aos-error-sound", "");
   var TASK_SELECTOR = [
     ".system-window",
     ".aos-ai-chat-window",
@@ -53,6 +63,32 @@
   var lastSnapshot = { tasks: 0, unresponsive: 0 };
   var bootedAt = Date.now();
   var lastRestartAt = Number(sessionStorage.getItem("aos-guard-restart-cooldown") || 0);
+
+  function primeErrorSound() {
+    if (errorSound.dataset.aosPrimed === "true") return;
+    errorSound.volume = 0;
+    var priming = errorSound.play();
+    if (!priming || typeof priming.then !== "function") {
+      errorSound.pause();
+      errorSound.currentTime = 0;
+      errorSound.volume = 1;
+      errorSound.dataset.aosPrimed = "true";
+      return;
+    }
+    priming.then(function () {
+      errorSound.pause();
+      errorSound.currentTime = 0;
+      errorSound.volume = 1;
+      errorSound.dataset.aosPrimed = "true";
+      window.removeEventListener("pointerdown", primeErrorSound, true);
+      window.removeEventListener("keydown", primeErrorSound, true);
+    }).catch(function () {
+      errorSound.volume = 1;
+    });
+  }
+
+  window.addEventListener("pointerdown", primeErrorSound, true);
+  window.addEventListener("keydown", primeErrorSound, true);
 
   function normalize(value) {
     return String(value || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -216,6 +252,16 @@
     ].join("");
     document.documentElement.classList.add("aos-fatal-error-active");
     document.body.appendChild(screen);
+    errorSound.currentTime = 0;
+    errorSound.volume = 1;
+    errorSound.autoplay = true;
+    screen.appendChild(errorSound);
+    var playback = errorSound.play();
+    if (playback && typeof playback.catch === "function") {
+      playback.catch(function () {
+        // Browser autoplay rules must never prevent the recovery restart.
+      });
+    }
     screen.focus({ preventScroll: true });
     window.dispatchEvent(new CustomEvent("aos-fatal-error", { detail: record }));
     window.requestAnimationFrame(function () { closeAllUserTasks(code); });
