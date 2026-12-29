@@ -1,0 +1,10 @@
+/var/lib/aos-security/onaccess.log {
+    weekly
+    size 5M
+    rotate 4
+    compress
+    missingok
+    notifempty
+    copytruncate
+    create 0600 root root
+}

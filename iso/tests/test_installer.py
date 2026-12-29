@@ -20,6 +20,72 @@ os.chdir(ORIGINAL_DIRECTORY)
 
 
 class InstallerSafetyTests(unittest.TestCase):
+    def test_security_recovery_does_not_serve_an_alternate_app_page(self):
+        handler = object.__new__(SERVER.AosHandler)
+        handler.path = "/a-os-ai.html"
+        handler.wfile = io.BytesIO()
+        handler.send_response = MagicMock()
+        handler.send_header = MagicMock()
+        handler.end_headers = MagicMock()
+        with patch.object(SERVER, "security_recovery_required", return_value=True), \
+                patch.object(SERVER, "read_json_file", return_value={"issues": ["Changed file <test>"]}), \
+                patch.object(SERVER.SimpleHTTPRequestHandler, "do_GET") as serve:
+            handler.do_GET()
+        serve.assert_not_called()
+        self.assertIn(b"A-OS Security Recovery", handler.wfile.getvalue())
+        self.assertIn(b"&lt;test&gt;", handler.wfile.getvalue())
+
+    def test_security_recovery_blocks_file_changes_before_reading_payload(self):
+        handler = object.__new__(SERVER.AosHandler)
+        handler.path = "/__aos/files/write"
+        handler._same_machine_request = MagicMock(return_value=True)
+        handler._body = MagicMock()
+        handler._json = MagicMock()
+        with patch.object(SERVER, "security_recovery_required", return_value=True):
+            handler.do_POST()
+        handler._body.assert_not_called()
+        self.assertEqual(handler._json.call_args.args[0], 503)
+
+    def test_native_launcher_scans_before_using_trusted_snapshot(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            entry = root / "example.desktop"
+            command = 'example --title "My Documents" %U'
+            entry.write_text('[Desktop Entry]\nType=Application\nName=Example\nExec=' + command + '\nDBusActivatable=true\n')
+            with patch.object(SERVER, "LINUX_APPLICATION_ROOTS", [root]), \
+                    patch.object(SERVER, "LAUNCHER_ROOT", root / "snapshots"), \
+                    patch.object(SERVER, "linux_applications", return_value={"apps": [{"id": "example", "name": "Example"}]}), \
+                    patch.object(SERVER, "security_check") as check, \
+                    patch.object(SERVER.shutil, "which", return_value=str(entry)), \
+                    patch.object(SERVER, "run", return_value=(0, "1000", "")), \
+                    patch.object(SERVER.subprocess, "Popen") as launch:
+                result = SERVER.launch_linux_application("example")
+            self.assertTrue(result["ok"])
+            check.assert_any_call("scan", entry)
+            check.assert_any_call("scan-code", source=entry.read_text())
+            snapshot = list((root / "snapshots").glob("*.desktop"))[0].read_text()
+            self.assertIn("Exec=" + command, snapshot)
+            self.assertIn("DBusActivatable=false", snapshot)
+            self.assertIn("gio", launch.call_args.args[0])
+
+    def test_native_launcher_does_not_start_a_blocked_desktop_entry(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "example.desktop").write_text('[Desktop Entry]\nExec=example\n')
+            with patch.object(SERVER, "LINUX_APPLICATION_ROOTS", [root]), \
+                    patch.object(SERVER, "linux_applications", return_value={"apps": [{"id": "example", "name": "Example"}]}), \
+                    patch.object(SERVER, "security_check", side_effect=RuntimeError("Blocked")), \
+                    patch.object(SERVER.subprocess, "Popen") as launch:
+                with self.assertRaisesRegex(RuntimeError, "Blocked"):
+                    SERVER.launch_linux_application("example")
+            launch.assert_not_called()
+
+    def test_invalid_security_service_response_does_not_allow_launch(self):
+        with patch.object(SERVER, "SECURITY_GUARD") as guard, patch.object(SERVER, "run", return_value=(0, "[]", "")):
+            guard.is_file.return_value = True
+            with self.assertRaisesRegex(RuntimeError, "did not complete"):
+                SERVER.security_check("scan-code", source="print('test')")
+
     def test_wifi_preserves_password_and_allows_full_connection_timeout(self):
         password = '  special!$ password  '
         with patch.object(SERVER, "run", return_value=(0, "", "")) as runner, patch.object(SERVER, "network_health", return_value={"online": True}):
@@ -678,8 +744,9 @@ Boot0007* A-OS
             marker = marker.split("\\n", 1)[1].split("%s", 1)[0]
             return 0, "hello\n" + marker + "/home/aos/Documents", ""
 
-        with patch.object(SERVER, "run_as_aos", side_effect=terminal_result) as runner:
+        with patch.object(SERVER, "security_check") as guard, patch.object(SERVER, "run_as_aos", side_effect=terminal_result) as runner:
             result = SERVER.run_terminal_command("printf hello")
+        guard.assert_called_once_with("scan-code", source="printf hello")
         self.assertEqual(result["exitCode"], 0)
         self.assertEqual(result["output"], "hello")
         self.assertEqual(result["cwd"], "/home/aos/Documents")
@@ -688,6 +755,34 @@ Boot0007* A-OS
     def test_linux_file_bridge_rejects_paths_outside_the_aos_home(self):
         with self.assertRaisesRegex(RuntimeError, "Linux home folder"):
             SERVER.safe_native_destination({"nativePath": "../etc/passwd", "name": "passwd"})
+
+    def test_blocked_terminal_command_never_runs(self):
+        with patch.object(SERVER, "security_check", side_effect=RuntimeError("Blocked")), patch.object(SERVER, "run_as_aos") as run:
+            with self.assertRaises(RuntimeError):
+                SERVER.run_terminal_command("some command")
+        run.assert_not_called()
+
+    def test_blocked_python_never_runs(self):
+        with patch.object(SERVER, "security_check", side_effect=RuntimeError("Blocked")), patch.object(SERVER, "run") as run:
+            with self.assertRaises(RuntimeError):
+                SERVER.run_python("print('hello')")
+        run.assert_not_called()
+
+    def test_missing_guard_cannot_approve_an_app(self):
+        with patch.object(SERVER, "SECURITY_GUARD", Path("/missing-aos-security-service")), patch.object(SERVER, "native_security_required", return_value=True):
+            with self.assertRaisesRegex(RuntimeError, "unavailable"):
+                SERVER.security_check("scan-code", source="hello")
+            self.assertTrue(SERVER.security_recovery_required())
+
+    def test_legacy_iso_keeps_working_without_claiming_native_protection(self):
+        with patch.object(SERVER, "SECURITY_GUARD", Path("/missing-aos-security-service")), patch.object(SERVER, "native_security_required", return_value=False):
+            result = SERVER.security_check("scan-code", source="hello")
+            self.assertFalse(result["ok"])
+            self.assertTrue(result["legacy"])
+            self.assertEqual(SERVER.security_status()["scope"], "unavailable")
+            self.assertFalse(SERVER.security_recovery_required())
+            with self.assertRaises(RuntimeError):
+                SERVER.security_check("approve-update", Path("update"))
 
 
 if __name__ == "__main__":

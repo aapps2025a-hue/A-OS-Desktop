@@ -1,7 +1,7 @@
 [Unit]
 Description=A-OS local web and hardware bridge
-After=local-fs.target NetworkManager.service bluetooth.service
-Wants=NetworkManager.service bluetooth.service
+After=local-fs.target NetworkManager.service bluetooth.service aos-security-boot.service
+Wants=NetworkManager.service bluetooth.service aos-security-boot.service
 
 [Service]
 Type=simple
@@ -11,7 +11,7 @@ RestartSec=1
 StandardOutput=journal
 StandardError=journal+console
 NoNewPrivileges=false
-ProtectHome=true
+ProtectHome=false
 StateDirectory=aos
 StateDirectoryMode=0755
 ReadWritePaths=/tmp /var/lib/aos

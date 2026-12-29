@@ -1,7 +1,7 @@
 [Unit]
 Description=A-OS Desktop kiosk session
-After=systemd-user-sessions.service aos-web.service
-Wants=aos-web.service
+After=systemd-user-sessions.service aos-web.service aos-security-boot.service aos-onaccess.service
+Wants=aos-web.service aos-security-boot.service aos-onaccess.service
 
 [Service]
 Type=simple

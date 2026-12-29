@@ -1,0 +1,18 @@
+[Unit]
+Description=A-OS malware access prevention
+After=clamav-daemon.service aos-security-boot.service
+Requires=clamav-daemon.service
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/clamonacc --foreground --fdpass --config-file=/etc/clamav/clamd.conf --log=/var/lib/aos-security/onaccess.log
+ExecStartPost=/usr/bin/python3 /usr/local/lib/aos/security_guard.py access-test
+TimeoutStartSec=100
+Restart=on-failure
+RestartSec=5
+UMask=0077
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target

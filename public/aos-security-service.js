@@ -585,7 +585,7 @@
     var headCopy = root.querySelector(".aos-security-app-head p");
     var nextCopy = root.querySelector("[data-security-next-copy]");
     if (summary) summary.classList.toggle("danger", Boolean(status.threat));
-    if (title) title.textContent = status.threat ? status.threat.name + " is quarantined" : "Your A-OS device is protected";
+    if (title) title.textContent = status.threat ? status.threat.name + " is blocked" : "A-OS browser checks";
     if (detail) detail.textContent = status.threat ? status.threat.reason : status.automaticChecks ? "Files, apps, embeds, startup data, and A-Store additions are checked automatically." : "Automatic checks are off. Use Check for malware whenever you want to check this device.";
     if (statusIcon) statusIcon.src = "/assets/icons/" + (status.threat ? "UnSafe.png" : "Tick.png");
     if (action) {
@@ -597,7 +597,7 @@
     if (next) next.textContent = status.automaticChecks ? (status.lastScan ? nextScan + "s" : "Starting") : "Off";
     if (automatic) automatic.checked = status.automaticChecks;
     if (live) live.textContent = status.automaticChecks ? "Every 30 seconds" : "Manual checks";
-    if (headCopy) headCopy.textContent = status.automaticChecks ? "Real-time protection is active" : "Manual scanning is available";
+    if (headCopy) headCopy.textContent = status.automaticChecks ? "Saved browser content is checked every 30 seconds" : "Manual browser checks are available";
     if (nextCopy) nextCopy.textContent = status.automaticChecks ? "Runs every 30 seconds" : "Manual scans only";
     if (count) count.textContent = String(status.scanCount);
     if (history) {

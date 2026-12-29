@@ -9,6 +9,8 @@ from urllib.parse import quote, unquote, urlparse
 import hashlib
 import base64
 import binascii
+import configparser
+import html
 import json
 import math
 import mimetypes
@@ -36,6 +38,9 @@ SOURCE_ARCHIVE_URL = "https://github.com/aapps2025a-hue/A-OS-Desktop/archive/{re
 CONNECTIVITY_HOST = "connectivitycheck.gstatic.com"
 CONNECTIVITY_URL = "https://connectivitycheck.gstatic.com/generate_204"
 NATIVE_SERVER_PATH = Path(os.environ.get("AOS_NATIVE_SERVER_PATH", "/usr/local/lib/aos/server.py")).resolve()
+SECURITY_GUARD = Path("/usr/local/lib/aos/security_guard.py")
+SECURITY_STATE = Path("/var/lib/aos-security")
+LAUNCHER_ROOT = Path("/run/aos-launchers")
 MAX_BODY = 16 * 1024 * 1024
 MAX_NATIVE_FILE_BYTES = 12 * 1024 * 1024
 MAX_NATIVE_IMPORT_BYTES = 24 * 1024 * 1024
@@ -155,6 +160,50 @@ def require_command(command, timeout=COMMAND_TIMEOUT, input_text=None):
     if code != 0:
         raise RuntimeError(error or output or "Command failed: " + " ".join(command))
     return output
+
+
+def native_security_required():
+    return (SECURITY_GUARD.is_file()
+            or Path("/usr/share/aos-security/boot-manifest.json").is_file()
+            or (SECURITY_STATE / "boot-report.json").exists())
+
+
+def security_check(action, *paths, source=None):
+    if not SECURITY_GUARD.is_file():
+        # Web updates do not install the guard or its system dependencies on legacy ISOs.
+        if not native_security_required() and action in {"scan", "scan-code"}:
+            return {"ok": False, "scope": "unavailable", "legacy": True}
+        raise RuntimeError("Native protection is unavailable. Install the security-enabled A-OS ISO.")
+    code, output, _ = run(["python3", str(SECURITY_GUARD), action, *map(str, paths)],
+                          timeout=240, input_text=source)
+    try:
+        result = json.loads(output)
+    except ValueError:
+        result = {}
+    if not isinstance(result, dict):
+        result = {}
+    if code or not result.get("ok"):
+        raise RuntimeError(result.get("error") or "The security check did not complete. Nothing was launched.")
+    return result
+
+
+def security_status():
+    if not SECURITY_GUARD.is_file():
+        return {"ok": True, "scope": "unavailable", "scanner": "unavailable", "onAccess": False,
+                "boot": {"status": "unavailable", "key": "unavailable",
+                         "issues": ["Install the security-enabled A-OS ISO for native protection."]}, "events": []}
+    return security_check("status")
+
+
+def security_recovery_required():
+    if not SECURITY_GUARD.is_file():
+        return native_security_required()
+    report = read_json_file(SECURITY_STATE / "boot-report.json") or {}
+    try:
+        boot_id = Path("/proc/sys/kernel/random/boot_id").read_text(encoding="ascii").strip()
+    except OSError:
+        return True
+    return not isinstance(report, dict) or report.get("status") != "checked" or report.get("bootId") != boot_id
 
 
 def read_json_file(path):
@@ -458,13 +507,46 @@ def launch_linux_application(identifier):
         match = exact_name[0] if len(exact_name) == 1 else None
     if not match:
         raise RuntimeError("Linux application not found. Run /linux apps to see the available app IDs")
+    # Use the same user-first lookup order as the desktop launcher, then execute
+    # a root-owned snapshot so the desktop entry cannot change after scanning.
+    desktop = next((root / (match["id"] + ".desktop") for root in reversed(LINUX_APPLICATION_ROOTS)
+                    if (root / (match["id"] + ".desktop")).is_file()), None)
+    if desktop is None or desktop.is_symlink():
+        raise RuntimeError("The Linux app launcher is missing or is a symbolic link.")
+    if desktop.stat().st_size > 256 * 1024:
+        raise RuntimeError("The Linux app launcher is too large.")
+    security_check("scan", desktop)
+    source = desktop.read_text(encoding="utf-8")
+    security_check("scan-code", source=source)
+    entry = configparser.ConfigParser(interpolation=None, strict=True)
+    entry.optionxform = str
+    try:
+        entry.read_string(source)
+        command_line = shlex.split(entry["Desktop Entry"]["Exec"])
+        executable = shutil.which(command_line[0], path="/usr/local/bin:/usr/bin:/bin:/usr/games")
+        if not executable:
+            raise ValueError("Missing executable")
+    except (ValueError, KeyError, IndexError, configparser.Error) as error:
+        raise RuntimeError("The app launcher does not contain a supported executable.") from error
+    security_check("scan", Path(executable).resolve(strict=True))
+    for argument in command_line[1:]:
+        if argument.startswith("/") and Path(argument).is_file():
+            security_check("scan", Path(argument).resolve(strict=True))
+    entry["Desktop Entry"]["DBusActivatable"] = "false"
+    # Keep desktop field codes intact; GIO handles the freedesktop Exec syntax.
+    LAUNCHER_ROOT.mkdir(mode=0o755, exist_ok=True)
+    descriptor, snapshot = tempfile.mkstemp(suffix=".desktop", dir=LAUNCHER_ROOT)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as output:
+        entry.write(output, space_around_delimiters=False)
+    os.chmod(snapshot, 0o644)
     code, uid, error = run(["id", "-u", "aos"], timeout=2)
     if code != 0 or not uid.isdigit():
         raise RuntimeError(error or "The A-OS desktop session is unavailable")
     command = [
         "runuser", "-u", "aos", "--", "env",
         "DISPLAY=:0", "HOME=/home/aos", "XDG_RUNTIME_DIR=/run/user/" + uid,
-        "XAUTHORITY=/home/aos/.Xauthority", "gtk-launch", match["id"],
+        "PATH=/usr/local/bin:/usr/bin:/bin:/usr/games",
+        "XAUTHORITY=/home/aos/.Xauthority", "gio", "launch", snapshot,
     ]
     try:
         subprocess.Popen(
@@ -583,6 +665,7 @@ def run_python(code):
         raise RuntimeError("The Python file is empty")
     if len(source.encode("utf-8")) > MAX_BODY - 1024:
         raise RuntimeError("The Python file is too large")
+    security_check("scan-code", source=source)
     descriptor, path = tempfile.mkstemp(prefix="aos-python-", suffix=".py")
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
@@ -608,6 +691,7 @@ def run_terminal_command(command, cwd=None):
         raise RuntimeError("Enter a Debian command")
     if len(value.encode("utf-8")) > 8192 or "\x00" in value:
         raise RuntimeError("That command is too long")
+    security_check("scan-code", source=value)
     home = Path("/home/aos").resolve()
     requested = Path(str(cwd or home)).expanduser()
     try:
@@ -2016,6 +2100,8 @@ def update_worker(version):
         else:
             partial_release.rename(release)
         partial_release = None
+        if native_security_required():
+            security_check("approve-update", staged_server, release)
         next_link = STATE_ROOT / (".active-public-" + revision)
         try:
             next_link.unlink()
@@ -2086,6 +2172,25 @@ class AosHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         route = self.path.split("?", 1)[0]
+        if not route.startswith("/__aos/") and security_recovery_required():
+            report = read_json_file(SECURITY_STATE / "boot-report.json") or {}
+            issues = " ".join(str(issue) for issue in report.get("issues", []))
+            page = ("<!doctype html><html lang='en'><meta charset='utf-8'>"
+                    "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                    "<title>A-OS Security Recovery</title><style>body{margin:0;background:#102125;"
+                    "color:#fff;font:18px system-ui;display:grid;place-items:center;min-height:100vh}"
+                    "main{max-width:680px;padding:32px}button{padding:12px;font:inherit}</style>"
+                    "<main><h1>A-OS Security Recovery</h1><p>A boot security check did not pass. "
+                    "Desktop apps have been blocked.</p><p>" + html.escape(issues or "The boot check is unavailable.") +
+                    "</p><p>Use trusted A-OS installation media to repair changed boot files. "
+                    "Missing malware definitions require an internet connection and a restart.</p>"
+                    "<button onclick=\"location.reload()\">Reload report</button></main></html>").encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(page)))
+            self.end_headers()
+            self.wfile.write(page)
+            return
         if route.startswith("/__aos/"):
             if not self._same_machine_request():
                 self._json(403, {"ok": False, "error": "Local A-OS request required"})
@@ -2102,6 +2207,7 @@ class AosHandler(SimpleHTTPRequestHandler):
                 "/__aos/storage": storage_targets,
                 "/__aos/partitions/a-os": aos_partition_state,
                 "/__aos/linux/apps": linux_applications,
+                "/__aos/security/status": security_status,
                 "/__aos/files": native_files_snapshot,
                 "/__aos/network/check": lambda: network_health(force=True),
                 "/__aos/wifi/scan": wifi_scan,
@@ -2141,6 +2247,12 @@ class AosHandler(SimpleHTTPRequestHandler):
             return
         if not route.startswith("/__aos/") or not self._same_machine_request():
             self._json(403, {"ok": False, "error": "Local A-OS request required"})
+            return
+        if security_recovery_required() and route not in {
+            "/__aos/power/restart", "/__aos/power/shutdown",
+            "/__aos/networking/toggle", "/__aos/wifi/toggle", "/__aos/wifi/connect",
+        }:
+            self._json(503, {"ok": False, "error": "A-OS is in security recovery. Apps and file changes are blocked."})
             return
         body = self._body()
         if body is None:

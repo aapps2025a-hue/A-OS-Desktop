@@ -1,0 +1,19 @@
+[Unit]
+Description=A-OS native boot security checks
+After=local-fs.target clamav-daemon.service
+Wants=clamav-daemon.service clamav-freshclam.service
+Before=aos-web.service aos-session.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/aos/security_guard.py boot
+RemainAfterExit=yes
+TimeoutStartSec=300
+UMask=0077
+StandardOutput=journal+console
+StandardError=journal+console
+StateDirectory=aos-security
+StateDirectoryMode=0700
+
+[Install]
+WantedBy=multi-user.target

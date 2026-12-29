@@ -26,4 +26,5 @@ chown -R aos:aos \
   /var/lib/aos/direct-browser-profile \
   /var/lib/aos/direct-browser-cache
 cd /home/aos
-exec runuser --login aos -- startx /home/aos/.xinitrc -- :0 vt7 -nolisten tcp
+exec runuser -u aos -- env HOME=/home/aos USER=aos LOGNAME=aos \
+  startx /etc/skel/.xinitrc -- /usr/bin/Xorg :0 vt7 -nolisten tcp

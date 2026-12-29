@@ -34,7 +34,7 @@ jobs:
       - name: Install Debian Live tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ca-certificates cpio debootstrap debian-archive-keyring dosfstools e2fsprogs fdisk grub-efi-amd64-bin grub-pc-bin isolinux mtools ntfs-3g ovmf parted qemu-system-x86 rsync squashfs-tools syslinux-common wget xorriso xz-utils
+          sudo apt-get install -y ca-certificates cpio debootstrap debian-archive-keyring dosfstools e2fsprogs fdisk grub-efi-amd64-bin grub-pc-bin isolinux mtools ntfs-3g ovmf parted qemu-system-x86 rsync squashfs-tools swtpm syslinux-common wget xorriso xz-utils
           wget -qO /tmp/live-build.deb https://deb.debian.org/debian/pool/main/l/live-build/live-build_20250505+deb13u1_all.deb
           echo "58e09779881cbcc631c49ceb703413e0247a87db01823e597b2a1c40a2afd8f4  /tmp/live-build.deb" | sha256sum -c -
           sudo dpkg -i /tmp/live-build.deb
@@ -78,29 +78,41 @@ jobs:
       - name: Boot-test packaged A-OS in QEMU
         run: |
           rm -f /tmp/aos-serial.log
+          tpm_dir=$(mktemp -d /tmp/aos-test-tpm.XXXXXX)
+          swtpm socket --tpm2 --tpmstate dir="$tpm_dir" \
+            --ctrl type=unixio,path="$tpm_dir/swtpm.sock" --daemon --pid file="$tpm_dir/pid"
+          tpm_pid=$(cat "$tpm_dir/pid")
+          qemu_pid=""
+          trap 'kill $qemu_pid "$tpm_pid" 2>/dev/null || true' EXIT
           qemu-system-x86_64 \
             -machine accel=tcg \
-            -m 3072 \
+            -m 6144 \
             -smp 2 \
+            -chardev socket,id=chrtpm,path="$tpm_dir/swtpm.sock" \
+            -tpmdev emulator,id=tpm0,chardev=chrtpm \
+            -device tpm-tis,tpmdev=tpm0 \
             -cdrom A-OS-Desktop-amd64.iso \
             -boot d \
             -display none \
             -serial file:/tmp/aos-serial.log \
             -no-reboot &
           qemu_pid=$!
-          trap 'kill "$qemu_pid" 2>/dev/null || true' EXIT
           browser_ready=false
           network_ready=false
+          security_ready=false
+          access_ready=false
           for attempt in $(seq 1 300); do
             grep -q "AOS_BROWSER_HTML_READY" /tmp/aos-serial.log 2>/dev/null && browser_ready=true
             grep -q "AOS_NETWORK_ONLINE" /tmp/aos-serial.log 2>/dev/null && network_ready=true
+            grep -q "AOS_SECURITY_BOOT_CHECKED key=tpm" /tmp/aos-serial.log 2>/dev/null && security_ready=true
+            grep -q "AOS_FILE_ACCESS_PREVENTION_READY" /tmp/aos-serial.log 2>/dev/null && access_ready=true
             if grep -q "AOS_NETWORK_OFFLINE" /tmp/aos-serial.log 2>/dev/null; then
               cat /tmp/aos-serial.log
               echo "A-OS booted, but the ISO could not reach the Internet." >&2
               exit 1
             fi
-            if [ "$browser_ready" = true ] && [ "$network_ready" = true ]; then
-              echo "Chromium executed A-OS HTML and the ISO reached the Internet after boot."
+            if [ "$browser_ready" = true ] && [ "$network_ready" = true ] && [ "$security_ready" = true ] && [ "$access_ready" = true ]; then
+              echo "A-OS HTML, networking, TPM boot checks and file-access prevention passed."
               exit 0
             fi
             if ! kill -0 "$qemu_pid" 2>/dev/null; then
@@ -110,7 +122,7 @@ jobs:
             sleep 2
           done
           cat /tmp/aos-serial.log
-          echo "Chromium did not load the packaged A-OS HTML within ten minutes." >&2
+          echo "A-OS browser, network or native security boot checks did not pass within ten minutes." >&2
           exit 1
 
       - name: Boot-test the installed full-disk layout in UEFI
@@ -189,7 +201,7 @@ jobs:
           cp "$ovmf_vars_template" /tmp/aos-ovmf-vars.fd
           qemu-system-x86_64 \
             -machine accel=tcg \
-            -m 3072 \
+            -m 6144 \
             -smp 2 \
             -drive if=pflash,format=raw,readonly=on,file="$ovmf_code" \
             -drive if=pflash,format=raw,file=/tmp/aos-ovmf-vars.fd \
@@ -201,16 +213,20 @@ jobs:
           qemu_pid=$!
           browser_ready=false
           network_ready=false
+          security_ready=false
+          access_ready=false
           for attempt in $(seq 1 300); do
             grep -q "AOS_BROWSER_HTML_READY" /tmp/aos-installed-serial.log 2>/dev/null && browser_ready=true
             grep -q "AOS_NETWORK_ONLINE" /tmp/aos-installed-serial.log 2>/dev/null && network_ready=true
+            grep -q "AOS_SECURITY_BOOT_CHECKED key=unavailable" /tmp/aos-installed-serial.log 2>/dev/null && security_ready=true
+            grep -q "AOS_FILE_ACCESS_PREVENTION_READY" /tmp/aos-installed-serial.log 2>/dev/null && access_ready=true
             if grep -q "AOS_NETWORK_OFFLINE" /tmp/aos-installed-serial.log 2>/dev/null; then
               cat /tmp/aos-installed-serial.log
               echo "Installed A-OS booted, but it could not reach the Internet." >&2
               exit 1
             fi
-            if [ "$browser_ready" = true ] && [ "$network_ready" = true ]; then
-              echo "The installed UEFI layout executed A-OS HTML and reached the Internet."
+            if [ "$browser_ready" = true ] && [ "$network_ready" = true ] && [ "$security_ready" = true ] && [ "$access_ready" = true ]; then
+              echo "Installed UEFI A-OS passed browser, network and scanner checks, correctly reporting the absent TPM."
               exit 0
             fi
             if ! kill -0 "$qemu_pid" 2>/dev/null; then
@@ -255,7 +271,7 @@ jobs:
           fi
           gh release edit iso-v3.5.0 \
             --title "A-OS Desktop 3.5 bootable installer" \
-            --notes "A-OS Desktop 3.5 adds Ctrl+S screenshot cropping and painting, a consistent classic A-OS window style, improved FileDrop access, Linux-backed A-OS Files, and unprivileged Debian commands in A-OS Terminal. It boots the packaged A-OS HTML, supports full-disk and alongside-Windows UEFI installation, and keeps persistent files and settings. Publication requires both the USB image and a no-USB installed UEFI disk to boot in QEMU until A-OS HTML executes."
+            --notes "Includes native ClamAV scanning, blocked-file quarantine, boot security reports, and a TPM-backed device key on supported hardware. These features require this ISO; publishing web pages alone cannot install them. No antivirus detects all malware, and this is not Secure Boot or a guarantee against compromised firmware. Publication requires live and installed UEFI boots plus scanner access-denial tests; the live test also verifies TPM key provisioning. See iso/SECURITY.md in the repository for scope, hardware requirements and recovery details."
           gh release upload iso-v3.5.0 \
             A-OS-Desktop-amd64.iso \
             A-OS-Desktop-amd64.iso.sha256 \

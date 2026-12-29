@@ -5,7 +5,8 @@ xset -dpms
 xset s noblank
 xsetroot -solid '#050607'
 
-openbox-session &
+# User autostart hooks are not executed implicitly by the kiosk session.
+openbox &
 rm -f /tmp/aos-browser-ready
 
 until curl --silent --fail http://127.0.0.1:5000/ >/dev/null; do
