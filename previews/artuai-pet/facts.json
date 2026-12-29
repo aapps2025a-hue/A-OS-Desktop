@@ -1,0 +1,8 @@
+{
+  "sunlight": {"text": "Sunlight takes about eight minutes to travel from the Sun to Earth.", "source": "NASA", "url": "https://science.nasa.gov/earth/facts/"},
+  "seasons": {"text": "Earth's tilted axis gives us our seasons. As Earth orbits the Sun, each hemisphere gets its turn leaning toward it.", "source": "NASA", "url": "https://science.nasa.gov/earth/facts/"},
+  "earth": {"text": "Earth is the fifth-largest planet in our solar system, and the largest of its rocky planets.", "source": "NASA", "url": "https://science.nasa.gov/earth/facts/"},
+  "solar": {"text": "From the Sun outward, the planets are Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune.", "source": "NASA", "url": "https://science.nasa.gov/solar-system/solar-system-facts/"},
+  "octopus": {"text": "An octopus has three hearts. It belongs to a group of animals called cephalopods, along with squid and cuttlefish.", "source": "Smithsonian Ocean", "url": "https://ocean.si.edu/ocean-life/invertebrates/octopuses-squids-and-relatives"},
+  "water": {"text": "In the water cycle, water evaporates into the air, condenses into droplets, and returns as precipitation such as rain or snow.", "source": "USGS", "url": "https://www.usgs.gov/water-science-school/water-cycle"}
+}

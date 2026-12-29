@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f8fb">
+<title>A-OS Pet</title>
+<link rel="icon" href="__PET_ICON__">
+<style>/* APP_STYLES */</style>
+</head>
+<body>
+<section id="setup" aria-labelledby="setup-title">
+  <div class="setup-inner">
+    <div class="wordmark"><span class="brand-icon" data-icon="paw"></span>A-OS Pet</div>
+    <h1 id="setup-title">Meet your little companion.</h1>
+    <form id="setup-form">
+      <label class="field-label" for="your-name">Your name</label>
+      <input id="your-name" name="name" placeholder="Your name" maxlength="40" autocomplete="given-name" required>
+      <div class="section-label"><h2>Choose your pet</h2><span id="setup-choice">Penguin</span></div>
+      <div id="setup-pets" class="pet-grid" aria-label="Choose your pet"></div>
+      <button id="start-button" class="primary start-button" type="button">Let's go<span data-icon="arrow"></span></button>
+    </form>
+  </div>
+</section>
+
+<main id="room" hidden>
+  <header class="room-header">
+    <div class="wordmark"><span class="brand-icon" data-icon="paw"></span>A-OS Pet</div>
+    <div class="header-actions"><span id="mode-label">Smooth</span><button class="icon-button" id="choose-button" title="Choose pet" aria-label="Choose pet"><span data-icon="paw"></span></button><button class="icon-button" id="edit-button" title="Edit pet" aria-label="Edit pet"><span data-icon="sliders"></span></button></div>
+  </header>
+  <div id="stage" aria-label="Pet room">
+    <div class="room-caption"><span id="pet-label">Penguin</span><span id="pet-mood">Happy</span></div>
+    <button id="pet" aria-label="Penguin pet" title="Penguin" type="button">
+      <span class="pet-shadow"></span><span class="pet-art"><img id="pet-image" alt="Penguin" draggable="false"></span><span class="sleep-mark" aria-hidden="true">z z z</span>
+    </button>
+    <div id="bubble" class="bubble" role="status" aria-live="polite" hidden><span id="bubble-text"></span><a id="fact-source" target="_blank" rel="noopener noreferrer" hidden></a><button id="dismiss-bubble" aria-label="Dismiss reply" title="Dismiss reply"><span data-icon="x"></span></button></div>
+  </div>
+  <footer class="composer-wrap">
+    <div class="chat-heading"><strong>A-OS AI</strong><span>Mini 1.0</span><button id="close-chat" class="icon-button" title="Close chat" aria-label="Close chat"><span data-icon="x"></span></button></div>
+    <div class="quick-actions"><button id="joke-button" class="soft-button"><span data-icon="smile"></span>Joke</button><button id="fact-button" class="soft-button"><span data-icon="book"></span>Fact</button><button id="follow-button" class="icon-button" aria-label="Follow pointer" title="Follow pointer" aria-pressed="false"><span data-icon="pointer"></span></button><button id="voice-button" class="icon-button" aria-label="Spoken replies" title="Spoken replies" aria-pressed="false"><span data-icon="volume"></span></button><button id="nap-button" class="icon-button" title="Nap" aria-label="Nap"><span data-icon="moon"></span></button></div>
+    <form id="chat-form" class="composer"><input id="chat-input" aria-label="Talk to A-OS AI" placeholder="Ask A-OS AI..." maxlength="240" autocomplete="off"><button id="send-button" type="button" class="send-button" aria-label="Send" title="Send"><span data-icon="arrow"></span></button></form>
+  </footer>
+</main>
+
+<div id="pet-menu" role="menu" aria-label="Pet actions" hidden>
+  <button role="menuitem" data-action="follow"><span data-icon="pointer"></span><span id="menu-follow">Follow pointer</span></button>
+  <button role="menuitem" data-action="joke"><span data-icon="smile"></span>Tell a joke</button>
+  <button role="menuitem" data-action="choose"><span data-icon="paw"></span>Choose pet</button>
+  <button role="menuitem" data-action="edit"><span data-icon="sliders"></span>Edit</button>
+  <button role="menuitem" data-action="nap"><span data-icon="moon"></span><span id="menu-nap">Take a nap</span></button>
+</div>
+
+<dialog id="pet-dialog" aria-labelledby="pet-dialog-title">
+  <div class="dialog-heading"><h2 id="pet-dialog-title">Choose your pet</h2><button class="icon-button" data-close="pet-dialog" title="Close" aria-label="Close pet chooser"><span data-icon="x"></span></button></div>
+  <div id="change-pets" class="pet-grid" aria-label="Pet collection"></div>
+</dialog>
+
+<dialog id="edit-dialog" aria-labelledby="edit-title">
+  <div class="dialog-heading"><div><h2 id="edit-title">Edit your companion</h2><span class="quiet">A-OS AI Mini 1.0</span></div><button class="icon-button" data-close="edit-dialog" title="Close" aria-label="Close editor"><span data-icon="x"></span></button></div>
+  <form id="edit-form">
+    <div class="two-fields"><label>Your name<input id="edit-name" maxlength="40" required></label><label>Pet name<input id="edit-pet-name" maxlength="32" required></label></div>
+    <fieldset><legend>Movement</legend><div class="segmented"><label><input type="radio" name="model" value="1.0"><span>Classic</span></label><label><input type="radio" name="model" value="3.0"><span>Smooth</span></label></div></fieldset>
+    <label class="slider-label" for="pet-size">Size<output id="size-output">50 px</output></label><input id="pet-size" type="range" min="3" max="153.6" step="any" value="50">
+    <label class="slider-label" for="pet-speed">Follow speed<output id="speed-output">3</output></label><input id="pet-speed" type="range" min="1" max="5" step="1" value="3">
+    <fieldset><legend>Accent</legend><div id="swatches" class="swatches"></div></fieldset>
+    <label class="toggle-row">Animations<input id="pet-motion" type="checkbox" role="switch" checked></label>
+    <label class="toggle-row">Spoken replies<input id="pet-voice" type="checkbox" role="switch"></label>
+    <div class="custom-row"><button id="custom-button" class="soft-button" type="button"><span data-icon="image"></span>Custom pet image</button><span id="custom-name" class="quiet"></span></div>
+    <input id="custom-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-aos-allowed-picker="true" aria-label="Choose custom pet image">
+    <div id="edit-error" role="alert" hidden></div>
+    <div class="edit-footer"><span id="storage-state" class="quiet">Saved on this device</span><button id="done-button" class="primary" type="button"><span data-icon="check"></span>Done</button></div>
+  </form>
+  <details class="credits"><summary>Credits</summary><p>Pet artwork: Twemoji, by Twitter and contributors, licensed under CC BY 4.0. Icons: Lucide, ISC license.</p><p><a href="https://github.com/twitter/twemoji" target="_blank" rel="noopener noreferrer">Twemoji</a> &middot; <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> &middot; <a href="https://lucide.dev/license" target="_blank" rel="noopener noreferrer">Lucide license</a></p></details>
+</dialog>
+<script>/* APP_DATA */</script>
+<script>/* AI_SCRIPT */</script>
+<script>/* APP_SCRIPT */</script>
+<script>mountAOSPet(document);</script>
+</body>
+</html>
