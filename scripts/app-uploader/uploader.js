@@ -250,6 +250,14 @@ function install() {
     const file=uploaded?await data("files","get",id):new File([item.content],item.name);
     if(!file) throw Error("This app is unavailable in this profile. Upload the original file again.");
     const app=await inspect(file);
+    const manifest=app.resources?.get("manifest.json");
+    if(uploaded && manifest && window.AOS_MARKET) {
+      const meta=JSON.parse(new TextDecoder().decode(manifest));
+      if(meta.window && meta.description && meta.icon && Array.isArray(meta.permissions) &&
+        meta.permissions.every(p=>["file-saving","file-control","app-control","pc-control"].includes(p))) {
+        return window.AOS_MARKET.upload(host,file,uploadId);
+      }
+    }
     await resolveImages(app);
     const initial=await data("state","get",id)||[];
     const calculator=uploadId==="os-program-calculator";

@@ -9117,7 +9117,7 @@
 
   // ../../windows_app_opener/webos.mjs
   init_define_AOS_BUNDLED_IMAGES();
-  function installWebOS(info, listing) {
+  function installWebOS(info, listing, allowFiles) {
     "use strict";
     Object.freeze(info.permissions);
     Object.freeze(info);
@@ -9343,7 +9343,7 @@
       ready: Promise.resolve(info),
       window: Object.freeze(win),
       storage: Object.freeze(storage),
-      fs: Object.freeze(fs),
+      fs: allowFiles ? Object.freeze(fs) : void 0,
       apps: Object.freeze(apps2),
       notify,
       OsError
@@ -9354,7 +9354,7 @@
     const { id, name, version: version2, permissions } = file.manifest;
     const info = { id, name, version: version2, dataDir: "/data/" + id, permissions: permissions.filter((p) => /^(?:fs\.(?:read|write):\/(?:home\/user|tmp)(?:\/.*)?|notifications|apps\.list)$/.test(p) || p === "network" && file.network) };
     const files = [...file.resources].map(([path, bytes]) => [path, bytes.length]);
-    const args = JSON.stringify([info, files]).replaceAll("<", "\\u003c");
+    const args = JSON.stringify([info, files, !file.store || permissions.includes("file-control")]).replaceAll("<", "\\u003c");
     const init = '<meta charset="utf-8"><style>' + styles + "</style><script>(" + installWebOS.toString() + ")(..." + args + ");<\/script>";
     const start = /^(?:\s|<!--[\s\S]*?-->|<!doctype\s+html[^>]*>|<(?:html|head)\b[^>]*>)*/i.exec(source2)[0];
     return start + init + source2.slice(start.length);
@@ -9516,9 +9516,38 @@
     if (app.resources) app.icon = await packageIcon(app.resources, app.declaredIcon, mime);
     return app;
   }
-  function bootFrame(initial, urls, entry) {
+  function bootFrame(initial, urls, entry, grants) {
     const channel = new MessageChannel();
-    parent.postMessage({ type: "aos-upload-ready" }, "*", [channel.port2]);
+    parent.postMessage({ type: grants ? "astore-ready" : "aos-upload-ready" }, "*", [channel.port2]);
+    if (grants) {
+      let gesture = function() {
+        if (!navigator.userActivation.isActive) throw Error("Use a button to request this action.");
+      };
+      const api = {};
+      if (grants.includes("file-saving")) api.saveFile = (name, blob) => {
+        gesture();
+        if (!(blob instanceof Blob)) blob = new Blob([String(blob)], { type: "text/plain" });
+        if (blob.size > 25 * 1024 * 1024) throw Error("Export too large.");
+        const link = document.createElement("a");
+        link.download = String(name).replace(/[^a-z0-9_. -]/ig, "_");
+        if (!/\.(txt|json|csv|png|webp|jpe?g|gif|pdf)$/i.test(link.download)) link.download += ".txt";
+        link.href = URL.createObjectURL(blob);
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 3e4);
+      };
+      if (grants.includes("pc-control")) api.fullscreen = () => {
+        gesture();
+        return document.documentElement.requestFullscreen();
+      };
+      if (grants.includes("file-control")) Object.defineProperty(api, "files", { get: () => window.os?.fs });
+      if (grants.includes("app-control")) for (const action of ["openApp", "closeApp"]) {
+        api[action] = (id) => {
+          gesture();
+          channel.port1.postMessage({ action, id: String(id) });
+        };
+      }
+      Object.defineProperty(window, "AOS", { value: Object.freeze(api) });
+    }
     window.addEventListener("keydown", (event) => {
       if (event.isTrusted && event.ctrlKey && event.altKey && event.shiftKey && event.code === "KeyR") {
         event.preventDefault();
@@ -9596,7 +9625,8 @@
       }
     }
     for (const style of template.content.querySelectorAll("style")) style.textContent = css(style.textContent, app.entry);
-    const page = "<body>" + template.innerHTML + "</body>";
+    const reset = app.store ? "<style>:root{color-scheme:normal}body{background:transparent;color:#151821}button,input,select,textarea{color:revert;background:revert;border:revert}" + (app.manifest.window?.transparent ? ":root,body{background:transparent!important}" : "") + "</style>" : "";
+    const page = "<body>" + reset + template.innerHTML + "</body>";
     return app.manifest ? webOSPage(page, app) : page;
   }
   function makePage(app, initial) {
@@ -9611,7 +9641,7 @@
       }
       urls.set(name, "data:" + mime(name) + ";base64," + b64);
     }
-    const init = JSON.stringify([initial, [...urls], app.entry || "index.html"]).replaceAll("<", "\\u003c");
+    const init = JSON.stringify([initial, [...urls], app.entry || "index.html", app.store ? app.manifest.permissions : null]).replaceAll("<", "\\u003c");
     const net = app.resources ? "" : " https:";
     const policy = "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'unsafe-inline' data:" + net + "; style-src 'unsafe-inline' data:" + net + "; img-src blob: data:; media-src blob: data:" + net + "; font-src data:" + net + "; connect-src blob: data:" + net;
     return '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + policy + '"><script>(' + bootFrame.toString() + ")(..." + init + ");<\/script>" + (app.resources ? linkedPage(app, urls) : app.html);
@@ -10977,6 +11007,13 @@
       const file = uploaded ? await data("files", "get", id) : new File([item.content], item.name);
       if (!file) throw Error("This app is unavailable in this profile. Upload the original file again.");
       const app = await inspect(file);
+      const manifest = app.resources?.get("manifest.json");
+      if (uploaded && manifest && window.AOS_MARKET) {
+        const meta = JSON.parse(new TextDecoder().decode(manifest));
+        if (meta.window && meta.description && meta.icon && Array.isArray(meta.permissions) && meta.permissions.every((p) => ["file-saving", "file-control", "app-control", "pc-control"].includes(p))) {
+          return window.AOS_MARKET.upload(host, file, uploadId);
+        }
+      }
       await resolveImages(app);
       const initial = await data("state", "get", id) || [];
       const calculator = uploadId === "os-program-calculator";

@@ -3,13 +3,25 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node desktop-hooks.mjs && node build.mjs",
+    "build": "node desktop-hooks.mjs && node build.mjs && node build-store.mjs",
+    "store": "node build-store.mjs",
+    "test:store": "node test-store.cjs",
     "test": "node test.cjs"
   },
   "dependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-css": "6.3.1",
+    "@codemirror/lang-html": "6.4.12",
+    "@codemirror/lang-javascript": "6.2.5",
+    "@codemirror/lang-json": "6.0.2",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/theme-one-dark": "6.1.3",
+    "@codemirror/view": "6.44.5",
     "@zip.js/zip.js": "2.33.0",
+    "codemirror": "6.0.2",
     "esbuild": "0.28.2",
     "fflate": "0.8.4",
+    "lucide": "1.98.0",
     "playwright-core": "1.66.1"
   }
 }

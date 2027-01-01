@@ -1,6 +1,6 @@
 // This adapter executes inside the normal sandboxed page. It receives a file
 // listing and app metadata, never a host object, Windows path or IPC channel.
-function installWebOS(info, listing) {
+function installWebOS(info, listing, allowFiles) {
   "use strict";
   Object.freeze(info.permissions);
   Object.freeze(info);
@@ -202,7 +202,7 @@ function installWebOS(info, listing) {
   }
   Object.defineProperty(window,"os",{value:Object.freeze({
     app:info,ready:Promise.resolve(info),window:Object.freeze(win),storage:Object.freeze(storage),
-    fs:Object.freeze(fs),apps:Object.freeze(apps),notify,OsError
+    fs:allowFiles?Object.freeze(fs):undefined,apps:Object.freeze(apps),notify,OsError
   })});
 }
 
@@ -214,7 +214,7 @@ export function webOSPage(source,file) {
     /^(?:fs\.(?:read|write):\/(?:home\/user|tmp)(?:\/.*)?|notifications|apps\.list)$/.test(p) ||
     (p==="network" && file.network))};
   const files = [...file.resources].map(([path, bytes])=>[path,bytes.length]);
-  const args = JSON.stringify([info,files]).replaceAll("<","\\u003c");
+  const args = JSON.stringify([info,files,!file.store||permissions.includes("file-control")]).replaceAll("<","\\u003c");
   const init = '<meta charset="utf-8"><style>' + styles + '</style><script>(' +
     installWebOS.toString() + ')(...' + args + ');</script>';
   // Preserve an explicit doctype, html and head tags. Execute the adapter

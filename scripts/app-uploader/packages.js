@@ -92,9 +92,32 @@ export async function inspect(file) {
 
 // Runs in an opaque sandbox origin. The host accepts only bounded, per-file
 // storage snapshots over the port it hands to this specific frame.
-function bootFrame(initial, urls, entry) {
+function bootFrame(initial, urls, entry, grants) {
   const channel = new MessageChannel();
-  parent.postMessage({type:"aos-upload-ready"},"*",[channel.port2]);
+  parent.postMessage({type:grants?"astore-ready":"aos-upload-ready"},"*",[channel.port2]);
+  if(grants){
+    const api={};
+    function gesture(){
+      if(!navigator.userActivation.isActive) throw Error("Use a button to request this action.");
+    }
+    if(grants.includes("file-saving")) api.saveFile=(name,blob)=>{
+      gesture();
+      if(!(blob instanceof Blob)) blob=new Blob([String(blob)],{type:"text/plain"});
+      if(blob.size>25*1024*1024) throw Error("Export too large.");
+      const link=document.createElement("a");
+      link.download=String(name).replace(/[^a-z0-9_. -]/ig,"_");
+      if(!/\.(txt|json|csv|png|webp|jpe?g|gif|pdf)$/i.test(link.download)) link.download+=".txt";
+      link.href=URL.createObjectURL(blob);
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    };
+    if(grants.includes("pc-control")) api.fullscreen=()=>{gesture();return document.documentElement.requestFullscreen();};
+    if(grants.includes("file-control")) Object.defineProperty(api,"files",{get:()=>window.os?.fs});
+    if(grants.includes("app-control")) for(const action of ["openApp","closeApp"]) {
+      api[action]=id=>{gesture();channel.port1.postMessage({action,id:String(id)});};
+    }
+    Object.defineProperty(window,"AOS",{value:Object.freeze(api)});
+  }
   window.addEventListener("keydown",event=>{
     if(event.isTrusted && event.ctrlKey && event.altKey && event.shiftKey && event.code==="KeyR") {
       event.preventDefault();
@@ -157,7 +180,9 @@ function linkedPage(app,urls) {
     }
   }
   for(const style of template.content.querySelectorAll("style")) style.textContent=css(style.textContent,app.entry);
-  const page="<body>"+template.innerHTML+"</body>";
+  const reset=app.store?"<style>:root{color-scheme:normal}body{background:transparent;color:#151821}button,input,select,textarea{color:revert;background:revert;border:revert}"+
+    (app.manifest.window?.transparent?":root,body{background:transparent!important}":"")+"</style>":"";
+  const page="<body>"+reset+template.innerHTML+"</body>";
   return app.manifest?webOSPage(page,app):page;
 }
 
@@ -173,7 +198,7 @@ export function makePage(app,initial) {
     }
     urls.set(name,"data:"+mime(name)+";base64,"+b64);
   }
-  const init=JSON.stringify([initial,[...urls],app.entry||"index.html"]).replaceAll("<","\\u003c");
+  const init=JSON.stringify([initial,[...urls],app.entry||"index.html",app.store?app.manifest.permissions:null]).replaceAll("<","\\u003c");
   const net=app.resources?"":" https:";
   const policy="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'unsafe-inline' data:"+net+
     "; style-src 'unsafe-inline' data:"+net+"; img-src blob: data:; media-src blob: data:"+net+"; font-src data:"+net+"; connect-src blob: data:"+net;

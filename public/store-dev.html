@@ -1,24 +1,79 @@
 <!doctype html>
-<html lang="en" data-aos-store-standalone="true">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#09131d">
-    <meta name="description" content="Build and publish HTML apps to A-Store.">
-    <title>A-Store Dev</title>
-    <link rel="icon" type="image/png" href="./assets/icons/Code.png">
-    <link rel="manifest" href="./manifest-store-dev.webmanifest">
-    <link rel="stylesheet" href="./aos-store-platform.css?v=20261019-account1">
-  </head>
-  <body class="astore-standalone-body">
-    <div data-astore-root></div>
-    <script src="./aos-store-platform.js?v=santa2"></script>
-    <script>
-      window.addEventListener("load", function () {
-        window.setTimeout(function () {
-          if (window.AOS_STORE_PLATFORM) window.AOS_STORE_PLATFORM.openDeveloper();
-        }, 50);
-      });
-    </script>
-  </body>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11131a">
+<title>A-Store Studio</title>
+<link rel="icon" href="./assets/icons/Code.png">
+<link rel="manifest" href="./manifest-store-dev.webmanifest">
+<link rel="stylesheet" href="./astore-studio.css?v=1">
+<script defer src="./astore-studio.js?v=1"></script>
+</head>
+<body>
+<header class="bar">
+  <button id="sidebar" title="Toggle explorer" aria-label="Toggle explorer"><i data-icon="PanelLeft"></i></button>
+  <span class="brand"><b><i data-icon="CodeXml"></i></b>A-Store <em>Studio</em></span>
+  <div class="center"><i data-icon="Box"></i><strong id="project">A-Paint</strong><small id="saved">Local draft</small></div>
+  <button id="run" title="Run preview (Ctrl + Enter)" aria-label="Run preview"><i data-icon="Play"></i><span>Run</span></button>
+  <button id="export" class="primary"><i data-icon="Download"></i>Download .app</button>
+  <button id="close" aria-label="Close editor" title="Return to A-Store"><i data-icon="X"></i></button>
+</header>
+<main>
+  <aside>
+    <div class="heading"><i data-icon="Files"></i>Explorer<button title="New project" aria-label="New project" id="new"><i data-icon="Plus"></i></button></div>
+    <div class="upload">
+      <button id="import" title="Import files or open a .app package"><i data-icon="Upload"></i>Import</button>
+      <button id="folder" title="Open a project folder"><i data-icon="FolderOpen"></i>Folder</button>
+    </div>
+    <input hidden type="file" multiple id="picker" data-aos-allowed-picker="true" accept=".app,.html,.htm,.css,.js,.mjs,.txt,.json,.png,.gif,.jpg,.jpeg,.webp,.ico">
+    <input hidden type="file" multiple webkitdirectory id="directory" data-aos-allowed-picker="true">
+    <div class="heading section"><i data-icon="ChevronDown"></i>Project files<button title="New file" aria-label="New file" id="add"><i data-icon="FilePlus2"></i></button></div>
+    <div id="files"></div>
+    <div class="heading section"><i data-icon="Settings2"></i>Window</div>
+    <label><input id="transparent" type="checkbox">No background</label>
+    <div class="heading section"><i data-icon="ShieldCheck"></i>Permissions</div>
+    <div id="access"></div>
+    <a class="docs" href="https://github.com/aapps2025a-hue/A-Store-Apps#package-format" target="_blank" rel="noopener">Package guide<i data-icon="ArrowUpRight"></i></a>
+  </aside>
+  <article>
+    <div id="tabs"></div>
+    <div class="crumb"><span>Project</span><span> / </span><strong id="path"></strong>
+      <button id="rename" title="Rename file" aria-label="Rename file"><i data-icon="FilePenLine"></i></button>
+      <button id="delete" title="Delete file" aria-label="Delete file"><i data-icon="Trash2"></i></button>
+      <button id="view" title="Toggle preview" aria-label="Toggle preview"><i data-icon="PanelRight"></i></button>
+    </div>
+    <div id="editor"></div>
+  </article>
+  <section>
+    <div class="heading"><i data-icon="Monitor"></i>Live preview<span id="size"></span>
+      <button id="reload" title="Reload preview" aria-label="Reload preview"><i data-icon="RefreshCw"></i></button>
+      <button id="hide-preview" title="Hide preview" aria-label="Hide preview"><i data-icon="X"></i></button>
+    </div>
+    <div id="stage"><div id="preview"></div></div>
+  </section>
+</main>
+<footer><i data-icon="ShieldCheck"></i><span role="status" id="notice"></span><span id="position"></span><span>UTF-8</span></footer>
+<dialog id="filename">
+  <form id="fileform">
+    <h2 id="operation">New file</h2>
+    <input id="name" required placeholder="utils.js" aria-label="Filename">
+    <div class="row"><button data-close type="button">Cancel</button><button class="primary">Save</button></div>
+  </form>
+</dialog>
+<dialog id="done">
+  <button data-close aria-label="Close"><i data-icon="X"></i></button>
+  <div class="tick"><i data-icon="Check"></i></div>
+  <h2>Your package is ready</h2>
+  <p>Find <strong id="downloaded"></strong> in your downloads. To list it in A-Store, submit it for review on GitHub.</p>
+  <p id="starter-id">Still using the sample ID <code>app</code>? Choose a unique <code>id</code> in <code>manifest.json</code> and download again before submitting your own project.</p>
+  <ol>
+    <li>Upload the file to the <code>apps</code> folder. Fork the repository if GitHub asks.</li>
+    <li>Commit to a new branch and choose <strong>Create pull request</strong>.</li>
+    <li>Check the review results on your pull request. A-Store lists your app after a maintainer merges it.</li>
+  </ol>
+  <a id="upload" class="primary" target="_blank" rel="noopener">Upload on GitHub <i data-icon="ExternalLink"></i></a>
+  <a class="help" href="https://github.com/aapps2025a-hue/A-Store-Apps#readme" target="_blank" rel="noopener">Submission guide</a>
+</dialog>
+</body>
 </html>

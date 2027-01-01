@@ -1,0 +1,38 @@
+Bundled license information:
+
+lucide/dist/esm/defaultAttributes.mjs:
+lucide/dist/esm/createElement.mjs:
+lucide/dist/esm/icons/arrow-up-right.mjs:
+lucide/dist/esm/icons/box.mjs:
+lucide/dist/esm/icons/braces.mjs:
+lucide/dist/esm/icons/check.mjs:
+lucide/dist/esm/icons/chevron-down.mjs:
+lucide/dist/esm/icons/code-xml.mjs:
+lucide/dist/esm/icons/download.mjs:
+lucide/dist/esm/icons/external-link.mjs:
+lucide/dist/esm/icons/file-braces-corner.mjs:
+lucide/dist/esm/icons/file-code-corner.mjs:
+lucide/dist/esm/icons/file-pen-line.mjs:
+lucide/dist/esm/icons/file-plus-corner.mjs:
+lucide/dist/esm/icons/files.mjs:
+lucide/dist/esm/icons/folder-open.mjs:
+lucide/dist/esm/icons/hash.mjs:
+lucide/dist/esm/icons/image.mjs:
+lucide/dist/esm/icons/monitor.mjs:
+lucide/dist/esm/icons/panel-left.mjs:
+lucide/dist/esm/icons/panel-right.mjs:
+lucide/dist/esm/icons/play.mjs:
+lucide/dist/esm/icons/plus.mjs:
+lucide/dist/esm/icons/refresh-cw.mjs:
+lucide/dist/esm/icons/settings-2.mjs:
+lucide/dist/esm/icons/shield-check.mjs:
+lucide/dist/esm/icons/trash.mjs:
+lucide/dist/esm/icons/upload.mjs:
+lucide/dist/esm/icons/x.mjs:
+lucide/dist/esm/lucide.mjs:
+  /**
+   * @license lucide v1.98.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
