@@ -46,6 +46,7 @@ async function ask(page, question) {
     assert.equal(await page.locator("[data-aos-pet-app]").isVisible(), true);
     await page.locator("[data-aos-pet-app]").click();
     await page.locator("#your-name").fill("Artur");
+    await page.locator('#setup-pets [data-pet="penguin"]').click();
     await page.locator("#start-button").click();
     const before = await page.locator("#pet").boundingBox();
     assert.equal(before.width, 50);

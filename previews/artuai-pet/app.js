@@ -12,6 +12,12 @@ function mountAOSPet(root, options = {}) {
   let waveTimer;
   let lastFact = "";
   let utterance = null;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let searchRequest = null;
+  let thinking = false;
+  let searchMode = false;
+  let running = false;
+  let runDirection = 1;
   const accents = [
     {name: "Ocean", color: "#2678b7", soft: "#e8f3fc"},
     {name: "Mint", color: "#25836a", soft: "#e9f6f0"},
@@ -59,7 +65,7 @@ function mountAOSPet(root, options = {}) {
     }
   }
   catch (_) { persistent = false; }
-  const defaults = {name: "", pet: "penguin", petName: "Penguin", model: "3.0", size: DEFAULT_SIZE, speed: 3, accent: 0, motion: !matchMedia("(prefers-reduced-motion: reduce)").matches, voice: false, custom: ""};
+  const defaults = {name: "", pet: "pixel-penguin", petName: "Pixel Penguin", model: "3.0", size: DEFAULT_SIZE, speed: 3, accent: 0, motion: !reducedMotion.matches, voice: false, custom: ""};
   let prefs = {...defaults};
   if (saved && typeof saved.name === "string" && saved.name.trim()) {
     prefs = {...defaults, name: saved.name.slice(0, 40), pet: pets.some(pet => pet.id === saved.pet) ? saved.pet : defaults.pet,
@@ -120,9 +126,17 @@ function mountAOSPet(root, options = {}) {
   function placeBubble() {
     if ($("bubble").hidden) return;
     const bubble = $("bubble");
+    let availableHeight = stage.clientHeight;
+    if (options.desktop && surface.classList.contains("chat-open")) {
+      const composer = root.querySelector(".composer-wrap").getBoundingClientRect();
+      availableHeight = Math.min(availableHeight, composer.top - stage.getBoundingClientRect().top - 10);
+    }
+    const aboveSpace = Math.max(0, Math.min(y - 18, availableHeight - 10) - 10);
+    const belowSpace = Math.max(0, availableHeight - y - actualSize - 27);
+    const above = aboveSpace >= 240 || aboveSpace >= belowSpace;
+    bubble.style.maxHeight = Math.max(20, Math.min(240, above ? aboveSpace : belowSpace)) + "px";
     bubble.style.left = clamp(x + actualSize / 2 - bubble.offsetWidth / 2, 10, stage.clientWidth - bubble.offsetWidth - 10) + "px";
-    const above = y - bubble.offsetHeight - 18;
-    bubble.style.top = clamp(above > 8 ? above : y + actualSize + 17, 10, stage.clientHeight - bubble.offsetHeight - 10) + "px";
+    bubble.style.top = clamp(above ? y - bubble.offsetHeight - 18 : y + actualSize + 17, 10, availableHeight - bubble.offsetHeight - 10) + "px";
   }
   function paintPosition() {
     petElement.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
@@ -143,7 +157,7 @@ function mountAOSPet(root, options = {}) {
     closeMenu();
   }
   function mood() {
-    $("pet-mood").textContent = drag ? "On the move" : asleep ? "Sleeping" : dancing ? "Dancing" : follow ? "Following you" : "Happy";
+    $("pet-mood").textContent = thinking ? "Thinking" : drag ? "On the move" : asleep ? "Sleeping" : running ? "Running" : dancing ? "Dancing" : follow ? "Following you" : "Happy";
     petElement.classList.toggle("sleeping", asleep);
     petElement.classList.toggle("dancing", dancing);
     $("follow-button").setAttribute("aria-pressed", String(follow));
@@ -151,10 +165,25 @@ function mountAOSPet(root, options = {}) {
     $("menu-nap").textContent = asleep ? "Wake up" : "Take a nap";
     $("nap-button").setAttribute("aria-label", asleep ? "Wake up" : "Nap");
     $("nap-button").title = asleep ? "Wake up" : "Nap";
+    $("run-button").setAttribute("aria-pressed", String(running));
+    $("run-button").setAttribute("aria-label", running ? "Stop running" : "Run");
+    $("run-button").title = running ? "Stop running" : "Run";
+    petElement.setAttribute("aria-busy", String(thinking));
+    $("dismiss-bubble").title = thinking ? "Cancel search" : "Dismiss reply";
+    $("dismiss-bubble").setAttribute("aria-label", thinking ? "Cancel search" : "Dismiss reply");
+    updateArtwork();
+  }
+  function updateArtwork(walking = false) {
+    const pet = petInfo();
+    const state = thinking ? "thinking" : asleep ? "sleep" : running || walking ? "run" : "idle";
+    const animated = pet.states && !prefs.custom && prefs.motion && !reducedMotion.matches && active && visible && !document.hidden;
+    const src = prefs.custom || (animated && pet.states[state]) || pet.image;
+    // Do not reassign an unchanged GIF source: that would restart it on every frame.
+    if ($("pet-image").getAttribute("src") !== src) $("pet-image").src = src;
+    petElement.dataset.state = state;
+    petElement.classList.toggle("animated-art", !!pet.states && !prefs.custom);
   }
   function applyPreferences() {
-    const pet = petInfo();
-    $("pet-image").src = prefs.custom || pet.image;
     $("pet-image").alt = prefs.petName;
     petElement.setAttribute("aria-label", prefs.petName + " pet");
     petElement.title = prefs.petName;
@@ -164,6 +193,7 @@ function mountAOSPet(root, options = {}) {
     surface.style.setProperty("--accent-soft", accents[prefs.accent].soft);
     surface.classList.toggle("no-motion", !prefs.motion);
     $("voice-button").setAttribute("aria-pressed", String(prefs.voice));
+    if (!prefs.motion || reducedMotion.matches) running = false;
     resize();
     mood();
   }
@@ -171,20 +201,80 @@ function mountAOSPet(root, options = {}) {
     try { if (utterance && "speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (_) {}
     utterance = null;
   }
-  function speak(text, duration = 11000, source = null) {
+  function speak(text, duration = 11000, source = null, forceVoice = false, silent = false) {
+    cancelSearch();
     clearTimeout(bubbleTimer);
     stopSpeech();
     $("bubble-text").textContent = text;
+    $("voice-status").hidden = true;
     $("fact-source").hidden = !source;
     if (source) { $("fact-source").textContent = source.source; $("fact-source").href = source.url; }
     $("bubble").hidden = false;
     placeBubble();
-    bubbleTimer = setTimeout(() => { $("bubble").hidden = true; }, duration);
-    if (prefs.voice && active && visible && !document.hidden && "speechSynthesis" in window) {
-      utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 1;
-      utterance.onend = utterance.onerror = () => { utterance = null; };
-      try { window.speechSynthesis.speak(utterance); } catch (_) { utterance = null; }
+    $("bubble").scrollTop = 0;
+    if (duration > 0) bubbleTimer = setTimeout(() => { $("bubble").hidden = true; }, duration);
+    const voiceError = () => {
+      $("voice-status").textContent = "Voice is unavailable. Your reply is shown above.";
+      $("voice-status").hidden = false;
+      placeBubble();
+    };
+    if (!silent && (prefs.voice || forceVoice) && active && visible && !document.hidden) {
+      if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) { voiceError(); return; }
+      const current = new SpeechSynthesisUtterance(text);
+      utterance = current;
+      current.rate = 1;
+      current.onend = () => { if (utterance === current) utterance = null; };
+      current.onerror = event => {
+        if (utterance !== current) return;
+        utterance = null;
+        if (event.error !== "canceled" && event.error !== "interrupted") voiceError();
+      };
+      try { window.speechSynthesis.speak(current); } catch (_) { utterance = null; voiceError(); }
+    }
+  }
+  function cancelSearch() {
+    if (!searchRequest) return;
+    const request = searchRequest;
+    searchRequest = null;
+    clearTimeout(request.timer);
+    request.controller.abort();
+    thinking = false;
+    $("bubble").hidden = true;
+    mood();
+  }
+  async function searchWikipedia(query) {
+    query = query.trim().slice(0, 240);
+    if (!query) { speak("What would you like to search for on Wikipedia?"); return; }
+    if (navigator.onLine === false) { speak("You're offline. Connect to the internet to search Wikipedia."); return; }
+    speak("Thinking... Searching Wikipedia for " + query + ".", 0, null, false, true);
+    asleep = false; dancing = false;
+    const request = {controller: new AbortController(), timer: null};
+    searchRequest = request;
+    thinking = true; mood();
+    request.timer = setTimeout(() => request.controller.abort(), 12000);
+    try {
+      const url = new URL("https://en.wikipedia.org/w/api.php");
+      url.search = new URLSearchParams({action: "query", format: "json", formatversion: "2", origin: "*", generator: "search", gsrsearch: query, gsrlimit: "1", gsrnamespace: "0", prop: "extracts", exintro: "1", explaintext: "1", exchars: "600", redirects: "1"});
+      const response = await fetch(url, {signal: request.controller.signal, credentials: "omit", referrerPolicy: "no-referrer"});
+      if (!response.ok) throw new Error("Wikipedia unavailable");
+      const data = await response.json();
+      if (searchRequest !== request) return;
+      if (data.error) throw new Error("Wikipedia unavailable");
+      const article = data.query?.pages?.[0];
+      const title = typeof article?.title === "string" ? article.title : "";
+      const extract = typeof article?.extract === "string" ? article.extract.trim() : "";
+      if (!title) { speak("I couldn't find a Wikipedia article for that. Try another topic.", 18000); return; }
+      const source = {source: "Wikipedia: " + title, url: "https://en.wikipedia.org/wiki/" + encodeURIComponent(title.replace(/ /g, "_"))};
+      // Display a short, attributed excerpt rather than inventing an answer.
+      const excerpt = extract.length > 440 ? extract.slice(0, 437).replace(/\s+\S*$/, "") + "..." : extract;
+      speak(excerpt || "I found " + title + ". Open the Wikipedia article to read more.", 0, source);
+    } catch (_) {
+      if (searchRequest === request) speak(request.controller.signal.aborted
+        ? "Wikipedia took too long to respond. Please try again."
+        : "I couldn't reach Wikipedia. Check your connection and try again.", 18000);
+    } finally {
+      clearTimeout(request.timer);
+      if (searchRequest === request) cancelSearch();
     }
   }
   function wave() {
@@ -202,6 +292,8 @@ function mountAOSPet(root, options = {}) {
     speak(jokes[index], 18000);
   }
   function setFollow(value) {
+    cancelSearch();
+    running = false;
     follow = value;
     if (value) asleep = false;
     if (!value) { targetX = x; targetY = y; }
@@ -209,17 +301,37 @@ function mountAOSPet(root, options = {}) {
     speak(value ? `Right behind you, ${prefs.name}.` : "I'll stay right here.");
   }
   function setNap(value) {
+    cancelSearch();
     asleep = value;
-    if (value) { follow = false; dancing = false; targetX = x; targetY = y; }
+    if (value) { follow = false; running = false; dancing = false; targetX = x; targetY = y; }
     mood();
     speak(value ? "A little nap. Back in a moment..." : `I'm awake, ${prefs.name}!`);
   }
   function dance() {
-    asleep = false; dancing = true;
+    cancelSearch();
+    asleep = false; running = false; dancing = true;
     clearTimeout(danceTimer);
     mood();
     speak("Tiny feet. Big moves.");
     danceTimer = setTimeout(() => { dancing = false; mood(); }, 4000);
+  }
+  function setRun(value) {
+    cancelSearch();
+    if (value && (!prefs.motion || reducedMotion.matches)) {
+      speak("Running is paused while animations are off or reduced motion is enabled."); return;
+    }
+    running = value; follow = false; dancing = false;
+    if (value) asleep = false;
+    targetX = x; targetY = y;
+    mood();
+    speak(value ? "Off I go!" : "I'll stay right here.");
+    if (!value) savePosition();
+  }
+  function setSearchMode(value) {
+    searchMode = value;
+    $("search-button").setAttribute("aria-pressed", String(value));
+    $("chat-input").placeholder = value ? "Search Wikipedia" : "Ask A-OS AI...";
+    $("chat-input").setAttribute("aria-label", value ? "Search Wikipedia" : "Talk to A-OS AI");
   }
   function fact(key) {
     if (!facts[key]) {
@@ -233,6 +345,7 @@ function mountAOSPet(root, options = {}) {
   function chat(open) {
     if (!options.desktop) return;
     surface.classList.toggle("chat-open", open);
+    placeBubble();
     if (open) $("chat-input").focus({preventScroll: true});
   }
   function renderGrid(container, selected, choose) {
@@ -321,6 +434,7 @@ function mountAOSPet(root, options = {}) {
     $("setup-pets").querySelectorAll("button").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.pet === pet.id)));
   }
   renderGrid($("setup-pets"), chosen, chooseSetup);
+  $("setup-choice").textContent = petInfo().name;
   bindForm("setup-form", "start-button", () => {
     const name = $("your-name").value.trim();
     if (!name) { $("your-name").focus(); return; }
@@ -344,7 +458,7 @@ function mountAOSPet(root, options = {}) {
     if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 4) drag.moved = true;
     if (!drag.moved) return;
     clearTimeout(longPress);
-    follow = false; asleep = false;
+    follow = false; asleep = false; running = false;
     const rect = stage.getBoundingClientRect();
     ({x, y} = bounds(event.clientX - rect.left - drag.offsetX, event.clientY - rect.top - drag.offsetY));
     targetX = x; targetY = y;
@@ -370,7 +484,7 @@ function mountAOSPet(root, options = {}) {
     }
     const move = {ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12]}[event.key];
     if (move) {
-      event.preventDefault(); follow = false;
+      event.preventDefault(); follow = false; running = false;
       ({x, y} = bounds(x + move[0], y + move[1])); targetX = x; targetY = y; paintPosition(); mood(); savePosition();
     } else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); hello(); wave(); chat(true); }
   });
@@ -385,8 +499,14 @@ function mountAOSPet(root, options = {}) {
     frame = 0;
     if (!active || !visible || document.hidden) return;
     const dt = Math.min(.04, (time - lastTime) / 1000 || .016); lastTime = time;
-    const paused = !ready || drag || !menu.hidden || root.querySelector("dialog[open]");
+    const paused = !ready || thinking || drag || !menu.hidden || root.querySelector("dialog[open]");
     if (!paused) {
+      if (running) {
+        const next = bounds(x + runDirection * dt * (65 + prefs.speed * 24), y);
+        if (next.x <= 8 || next.x >= stage.clientWidth - actualSize - 8) runDirection *= -1;
+        x = next.x; y = next.y; targetX = x; targetY = y;
+        paintPosition();
+      }
       if (follow && pointer && !asleep) {
         const point = bounds(pointer.x + (pointer.x > stage.clientWidth - actualSize - 65 ? -actualSize - 28 : 28), pointer.y + 22);
         targetX = point.x; targetY = point.y;
@@ -394,11 +514,12 @@ function mountAOSPet(root, options = {}) {
       const dx = targetX - x, dy = targetY - y;
       const distance = Math.hypot(dx, dy);
       const moving = distance > 1;
-      petElement.classList.toggle("walking", moving && !asleep);
+      petElement.classList.toggle("walking", (moving || running) && !asleep);
       if (moving) {
         const factor = prefs.model === "3.0" ? 1 - Math.exp(-dt * (2 + prefs.speed)) : Math.min(1, dt * (90 + prefs.speed * 35) / distance);
         x += dx * factor; y += dy * factor; paintPosition();
       }
+      updateArtwork(moving);
     } else petElement.classList.remove("walking");
     frame = requestAnimationFrame(animate);
   }
@@ -406,9 +527,14 @@ function mountAOSPet(root, options = {}) {
     cancelAnimationFrame(frame); frame = 0;
     surface.classList.toggle("paused", !active || !visible || document.hidden);
     if (active && visible && !document.hidden) { lastTime = 0; frame = requestAnimationFrame(animate); }
-    else { pointer = null; stopSpeech(); }
+    else { pointer = null; stopSpeech(); cancelSearch(); }
+    updateArtwork();
   }
   document.addEventListener("visibilitychange", syncAnimation);
+  reducedMotion.addEventListener("change", () => {
+    if (reducedMotion.matches) running = false;
+    mood();
+  });
 
   menu.addEventListener("click", event => {
     const action = event.target.closest("[data-action]")?.dataset.action;
@@ -452,8 +578,10 @@ function mountAOSPet(root, options = {}) {
     if (prefs.voice) speak("Hello! Spoken replies are on."); else stopSpeech();
   });
   $("follow-button").addEventListener("click", () => setFollow(!follow));
+  $("run-button").addEventListener("click", () => setRun(!running));
+  $("search-button").addEventListener("click", () => { setSearchMode(!searchMode); $("chat-input").focus(); });
   $("nap-button").addEventListener("click", () => setNap(!asleep));
-  $("dismiss-bubble").addEventListener("click", () => { $("bubble").hidden = true; clearTimeout(bubbleTimer); stopSpeech(); });
+  $("dismiss-bubble").addEventListener("click", () => { cancelSearch(); $("bubble").hidden = true; clearTimeout(bubbleTimer); stopSpeech(); });
   $("pet-size").addEventListener("input", event => { $("size-output").value = Number(Number(event.target.value).toFixed(2)) + " px"; });
   $("pet-speed").addEventListener("input", event => { $("speed-output").value = event.target.value; });
   bindForm("edit-form", "done-button", () => {
@@ -480,13 +608,24 @@ function mountAOSPet(root, options = {}) {
     const text = $("chat-input").value.trim();
     if (!text) return;
     $("chat-input").value = "";
+    cancelSearch();
+    if (searchMode) { setSearchMode(false); void searchWikipedia(text); return; }
+    const command = text.replace(/^(?:please|can you|could you)\s+/i, "").trim();
+    const say = command.match(/^(?:say|repeat)(?:\s+|:\s*)(.+)$/i);
+    if (say) { asleep = false; mood(); return speak(say[1], 18000, null, true); }
+    if (/^(?:search(?: wikipedia)?|wikipedia|look up)$/i.test(command)) { setSearchMode(true); $("chat-input").focus(); return; }
+    const wikipedia = command.match(/^(?:(?:search|look up)(?:\s+(?:on\s+)?wikipedia)?(?:\s+for)?|wikipedia)(?:\s+|:\s*)(.+)$/i)
+      || command.match(/^(.+?)\s+(?:on|in)\s+wikipedia[.!?]?$/i);
+    if (wikipedia) { void searchWikipedia(wikipedia[1]); return; }
+    if (/^(?:run(?: around)?|start running|go for a run)[.!]?$/i.test(command)) return setRun(true);
+    if (/^(?:stop(?: running| moving| searching)?|stay(?: here| still)?)[.!]?$/i.test(command)) return setRun(false);
     const lower = text.toLowerCase();
     const result = AOSPetAI.classify(text, model);
     const intent = result.intent;
     if (facts[intent]) return fact(intent);
     if (intent === "joke") return tellJoke();
     if (intent === "fact") return fact();
-    if (intent === "stay") return setFollow(false);
+    if (intent === "stay") return setRun(false);
     if (intent === "follow") return setFollow(true);
     if (intent === "wake") return setNap(false);
     if (intent === "sleep") return setNap(true);
@@ -519,7 +658,7 @@ function mountAOSPet(root, options = {}) {
       else { $("setup").hidden = false; $("your-name").focus(); }
     },
     disable() {
-      savePosition(); active = false; follow = false; pointer = null;
+      savePosition(); active = false; follow = false; running = false; pointer = null;
       closeMenu(); chat(false); clearTimeout(bubbleTimer); clearTimeout(danceTimer); clearTimeout(waveTimer);
       dancing = false; petElement.classList.remove("waving");
       root.querySelectorAll("dialog[open]").forEach(dialog => dialog.close());

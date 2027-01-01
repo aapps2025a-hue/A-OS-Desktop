@@ -16,7 +16,7 @@
     <form id="setup-form">
       <label class="field-label" for="your-name">Your name</label>
       <input id="your-name" name="name" placeholder="Your name" maxlength="40" autocomplete="given-name" required>
-      <div class="section-label"><h2>Choose your pet</h2><span id="setup-choice">Penguin</span></div>
+      <div class="section-label"><h2>Choose your pet</h2><span id="setup-choice">Pixel Penguin</span></div>
       <div id="setup-pets" class="pet-grid" aria-label="Choose your pet"></div>
       <button id="start-button" class="primary start-button" type="button">Let's go<span data-icon="arrow"></span></button>
     </form>
@@ -33,11 +33,11 @@
     <button id="pet" aria-label="Penguin pet" title="Penguin" type="button">
       <span class="pet-shadow"></span><span class="pet-art"><img id="pet-image" alt="Penguin" draggable="false"></span><span class="sleep-mark" aria-hidden="true">z z z</span>
     </button>
-    <div id="bubble" class="bubble" role="status" aria-live="polite" hidden><span id="bubble-text"></span><a id="fact-source" target="_blank" rel="noopener noreferrer" hidden></a><button id="dismiss-bubble" aria-label="Dismiss reply" title="Dismiss reply"><span data-icon="x"></span></button></div>
+    <div id="bubble" class="bubble" role="status" aria-live="polite" hidden><span id="bubble-text"></span><a id="fact-source" target="_blank" rel="noopener noreferrer" hidden></a><span id="voice-status" hidden></span><button id="dismiss-bubble" aria-label="Dismiss reply" title="Dismiss reply"><span data-icon="x"></span></button></div>
   </div>
   <footer class="composer-wrap">
     <div class="chat-heading"><strong>A-OS AI</strong><span>Mini 1.0</span><button id="close-chat" class="icon-button" title="Close chat" aria-label="Close chat"><span data-icon="x"></span></button></div>
-    <div class="quick-actions"><button id="joke-button" class="soft-button"><span data-icon="smile"></span>Joke</button><button id="fact-button" class="soft-button"><span data-icon="book"></span>Fact</button><button id="follow-button" class="icon-button" aria-label="Follow pointer" title="Follow pointer" aria-pressed="false"><span data-icon="pointer"></span></button><button id="voice-button" class="icon-button" aria-label="Spoken replies" title="Spoken replies" aria-pressed="false"><span data-icon="volume"></span></button><button id="nap-button" class="icon-button" title="Nap" aria-label="Nap"><span data-icon="moon"></span></button></div>
+    <div class="quick-actions"><button id="joke-button" class="soft-button"><span data-icon="smile"></span>Joke</button><button id="fact-button" class="soft-button"><span data-icon="book"></span>Fact</button><button id="follow-button" class="icon-button" aria-label="Follow pointer" title="Follow pointer" aria-pressed="false"><span data-icon="pointer"></span></button><button id="run-button" class="icon-button" aria-label="Run" title="Run" aria-pressed="false"><span data-icon="run"></span></button><button id="search-button" class="icon-button" aria-label="Search Wikipedia" title="Search Wikipedia" aria-pressed="false"><span data-icon="search"></span></button><button id="voice-button" class="icon-button" aria-label="Spoken replies" title="Spoken replies" aria-pressed="false"><span data-icon="volume"></span></button><button id="nap-button" class="icon-button" title="Nap" aria-label="Nap"><span data-icon="moon"></span></button></div>
     <form id="chat-form" class="composer"><input id="chat-input" aria-label="Talk to A-OS AI" placeholder="Ask A-OS AI..." maxlength="240" autocomplete="off"><button id="send-button" type="button" class="send-button" aria-label="Send" title="Send"><span data-icon="arrow"></span></button></form>
   </footer>
 </main>
@@ -61,7 +61,7 @@
     <div class="two-fields"><label>Your name<input id="edit-name" maxlength="40" required></label><label>Pet name<input id="edit-pet-name" maxlength="32" required></label></div>
     <fieldset><legend>Movement</legend><div class="segmented"><label><input type="radio" name="model" value="1.0"><span>Classic</span></label><label><input type="radio" name="model" value="3.0"><span>Smooth</span></label></div></fieldset>
     <label class="slider-label" for="pet-size">Size<output id="size-output">50 px</output></label><input id="pet-size" type="range" min="3" max="153.6" step="any" value="50">
-    <label class="slider-label" for="pet-speed">Follow speed<output id="speed-output">3</output></label><input id="pet-speed" type="range" min="1" max="5" step="1" value="3">
+    <label class="slider-label" for="pet-speed">Movement speed<output id="speed-output">3</output></label><input id="pet-speed" type="range" min="1" max="5" step="1" value="3">
     <fieldset><legend>Accent</legend><div id="swatches" class="swatches"></div></fieldset>
     <label class="toggle-row">Animations<input id="pet-motion" type="checkbox" role="switch" checked></label>
     <label class="toggle-row">Spoken replies<input id="pet-voice" type="checkbox" role="switch"></label>
@@ -70,7 +70,7 @@
     <div id="edit-error" role="alert" hidden></div>
     <div class="edit-footer"><span id="storage-state" class="quiet">Saved on this device</span><button id="done-button" class="primary" type="button"><span data-icon="check"></span>Done</button></div>
   </form>
-  <details class="credits"><summary>Credits</summary><p>Pet artwork: Twemoji, by Twitter and contributors, licensed under CC BY 4.0. Icons: Lucide, ISC license.</p><p><a href="https://github.com/twitter/twemoji" target="_blank" rel="noopener noreferrer">Twemoji</a> &middot; <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> &middot; <a href="https://lucide.dev/license" target="_blank" rel="noopener noreferrer">Lucide license</a></p></details>
+  <details class="credits"><summary>Credits</summary><p>Pixel Penguin: user-provided artwork. Other pets: Twemoji, by Twitter and contributors, CC BY 4.0. Icons: Lucide, ISC license. Wikipedia excerpts: Wikipedia contributors, CC BY-SA.</p><p><a href="https://github.com/twitter/twemoji" target="_blank" rel="noopener noreferrer">Twemoji</a> &middot; <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> &middot; <a href="https://lucide.dev/license" target="_blank" rel="noopener noreferrer">Lucide license</a> &middot; <a href="https://en.wikipedia.org/wiki/Wikipedia:Copyrights" target="_blank" rel="noopener noreferrer">Wikipedia license</a></p></details>
 </dialog>
 <script>/* APP_DATA */</script>
 <script>/* AI_SCRIPT */</script>

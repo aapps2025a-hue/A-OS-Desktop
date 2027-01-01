@@ -1,10 +1,12 @@
 # A-OS Pet
 
-An offline desktop companion for A-OS, also packaged as the self-contained
+A desktop companion with offline commands and optional Wikipedia search, also packaged as the self-contained
 `A-OS Pet.app` for the test dashboard. Build with
 `node previews/artuai-pet/build.cjs` (Lucide required only at build time).
-This trains the small intent classifier and embeds it with all 25 pet images.
+This trains the small intent classifier and embeds it with all 26 pet images.
 The build also generates `public/aos-pet.js`, loaded by `public/a-os.html`.
+The desktop extension loads Pixel Penguin artwork from local assets on demand;
+the portable `.app` embeds all four original images for offline use.
 
 Local desktop: http://127.0.0.1:5019/a-os.html?pet-preview=1
 Standalone preview: http://127.0.0.1:5019/a-os-pet
@@ -36,6 +38,32 @@ Spoken replies are opt-in using the browser's speech synthesis; availability
 and whether a selected system voice is local depend on the browser/platform.
 Nothing is trained on the user's messages. No chat history is saved.
 
+## Pixel Penguin Commands
+
+New installations default to Pixel Penguin; existing pet choices are preserved.
+Choose Pixel Penguin in the pet picker to use the supplied idle JPG and sleep,
+thinking and running GIFs. The artwork remains 50x50 unless resized in Edit.
+
+- `say Hello Artur` or `repeat Hello` shows and speaks that text, even when
+  automatic spoken replies are off. Unsupported/blocked speech shows a status.
+- `run`, `run around`, or `start running` runs across the desktop until `stop`,
+  sleep, following, dragging or disabling the pet. Reduced motion disables running.
+- `sleep` and `wake up` switch sleep state. The moon and footprints buttons
+  also toggle sleeping and running.
+- `search Wikipedia for Saturn`, `Wikipedia Saturn`, or `search Saturn` uses
+  Wikipedia's public API. The search button makes the next input a Wikipedia query.
+  Results are short attributed excerpts with article links, not AI-generated answers.
+
+Only the explicit search query goes to `https://en.wikipedia.org/w/api.php`,
+without credentials or a referrer. Search needs internet access and the host's
+Content Security Policy must allow that endpoint. The isolated security test
+dashboard intentionally blocks external network access; it shows a connection
+error there, while search works in the A-OS desktop and standalone pet preview.
+Requests time out after 12 seconds. New commands, dismiss, disabling and hiding
+the pet cancel pending requests; stale results never replace a newer reply.
+GIFs use the idle JPG when animations are off, reduced motion is enabled, or
+the page/pet is hidden. Existing uploaded custom GIFs retain their original behavior.
+
 ## Desktop Integration
 
 Open A-OS Pet in the app menu or its desktop widget. The companion
@@ -64,9 +92,10 @@ Existing ArtuAI files are not deleted.
 `node previews/artuai-pet/test-desktop.cjs`
 
 `node previews/artuai-pet/test-size-migration.cjs`
+`node previews/artuai-pet/test-commands.cjs`
 
 Tests cover intent classification/unknowns, desktop and mobile layout, sandbox
-compatibility, dragging, 25 pets, settings, persistence, source-linked facts,
+compatibility, dragging, 26 pets, settings, persistence, source-linked facts,
 app-menu search, desktop-only visibility, disable/re-enable and animation control.
 
 Graphics: existing A-OS Twemoji 14.0.2 assets, Twitter and contributors,
@@ -74,6 +103,8 @@ CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 Source: https://github.com/twitter/twemoji. Embedded without modification.
 Lucide icons: ISC license, https://lucide.dev/license.
 Attribution and license links are also included in the app's editor.
+Pixel Penguin uses the four unmodified files supplied by the user; source URLs
+are recorded in `public/assets/pets/pixel-penguin/README.md`.
 
 The desktop `.app` is a web-app file, not a native Windows executable or a
 macOS application bundle. Import it at `/testdash` to test it in isolation.

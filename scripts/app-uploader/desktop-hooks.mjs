@@ -1,0 +1,55 @@
+// Apply the narrow integration points to the checked-in compiled desktop.
+// Require exact matches so a different upstream build cannot be patched silently.
+import {readFileSync,writeFileSync} from "node:fs";
+const entry = new URL("../../public/assets/index-D5wdOlTt-managed9.js",import.meta.url);
+let code = readFileSync(entry,"utf8");
+function hook(original,updated) {
+  if (code.includes(updated)) return;
+  if (code.split(original).length !== 2) throw Error("Desktop signature missing or ambiguous: "+original);
+  code = code.replace(original,()=>updated);
+}
+hook("window.AOS_IMPORT_PACKAGE=ud;",'window.AOS_IMPORT_PACKAGE=ud;window.AOS_APP_UPLOADER?.bind({refresh:()=>Qn(JSON.parse(localStorage.getItem("aos-files")||"[]")),launch:site=>Xe("webapp",site)});');
+hook('Xe=(w,U)=>{if(!w||isRetiredDesktopApp(w))','Xe=(w,U)=>{if(w==="appuploader")return window.AOS_APP_UPLOADER?.open();if(!w||isRetiredDesktopApp(w))');
+hook('["Notes","Notes.png","notes"],["Security","Security Shield.png","security"]',
+  '["Notes","Notes.png","notes"],...window.AOS_APP_UPLOADER?[[".app Uploader","App Uploader.svg","appuploader"]]:[],["Security","Security Shield.png","security"]');
+hook('onDoubleClick:()=>{if(w.type==="folder"&&w.name.toLowerCase().endsWith(".app"))',
+  'onDoubleClick:()=>{if(window.AOS_APP_UPLOADER?.launchFile(w))return;if(w.type==="folder"&&w.name.toLowerCase().endsWith(".app"))');
+hook('openItem:()=>{let w=Pt.file;w.type===','openItem:()=>{let w=Pt.file;if(window.AOS_APP_UPLOADER?.launchFile(w)){ms(null);return}w.type===');
+hook('ke=L=>{if(L.type==="folder"){ie(L.id,L.name)','ke=L=>{if(window.AOS_APP_UPLOADER?.launchFile(L))return;if(L.type==="folder"){ie(L.id,L.name)');
+hook('function j2({site:n,onDownload:c,onOpenWebWindow:d}){return n?',
+  'function j2({site:n,onDownload:c,onOpenWebWindow:d}){if(n?.aosUploader&&window.AOS_APP_UPLOADER)return(0,i.jsx)("div",{className:"aos-uploader-host","data-upload-id":n.aosUploader,ref:window.AOS_APP_UPLOADER.mount},n.aosUploader);return n?');
+hook('initialOffset:U,resizable:Zi','initialOffset:w.webApp?.aosUploader?2:U,resizable:Zi');
+hook('appOverride:{...ps[w.app],icon:Bt.iconPack===','appOverride:{...ps[w.app],icon:w.webApp?.aosUploader==="picker"?"App Uploader.svg":w.webApp?.aosUploader?"Unnamed app.png":Bt.iconPack===');
+hook('icon:F[Uc($e.name)]||rf($e.name)||$e.icon','icon:$e.uploadId&&window.AOS_APP_UPLOADER?$e.icon:F[Uc($e.name)]||rf($e.name)||$e.icon');
+// A-OS Web resolves these operations through its virtual /OS directory.
+// With no web file service, the ISO keeps its native behavior.
+hook('function Kw(){if(typeof window>"u")return;', 'function Kw(){if(typeof window>"u"||window.AOS_SYSTEM_FILES)return;');
+hook('let U=localStorage.getItem("aos-os-deleted")', 'let U=!window.AOS_SYSTEM_FILES&&localStorage.getItem("aos-os-deleted")');
+hook('X=[...Y,...he].map($e=>','X=(window.AOS_SYSTEM_FILES?window.AOS_SYSTEM_FILES.init(Y,sr,Pw(),tn):[...Y,...he]).map($e=>');
+hook('window.AOS_IMPORT_PACKAGE=ud;', 'window.AOS_SYSTEM_FILES?.bind(Xe);window.AOS_IMPORT_PACKAGE=ud;');
+hook('let F=++Ja.current;G(Y=>[...Y,{id:crypto.randomUUID(),app:w,', 'if(window.AOS_SYSTEM_FILES?.intercept(w,U))return;let F=++Ja.current;G(Y=>[...Y,{id:crypto.randomUUID(),app:w,');
+hook('Q=(b==null?void 0:b.icon)||{embed:', 'Q=window.AOS_SYSTEM_FILES?.meta(n)?.icon||(b==null?void 0:b.icon)||{embed:');
+hook('children:(b==null?void 0:b.name)||G[n]', 'children:window.AOS_SYSTEM_FILES?.meta(n)?.title||(b==null?void 0:b.name)||G[n]');
+hook('onClick:()=>ke(W.file),children:"Open"}),W.file.type==="file"',
+  'onClick:()=>ke(W.file),children:"Open"}),window.AOS_SYSTEM_FILES?.editable(W.file)&&l.jsx("button",{type:"button",className:"w-full rounded-md px-3 py-2 text-left hover:bg-slate-700",onClick:()=>{O(null);window.AOS_SYSTEM_FILES.edit(W.file)},children:"Edit .app"}),W.file.type==="file"');
+hook('remove:()=>{if(Pt.file.name==="a-os"', 'remove:()=>{if(window.AOS_SYSTEM_FILES){Yt(window.AOS_SYSTEM_FILES.without(pt,Pt.file.id)),ms(null);return}if(Pt.file.name==="a-os"');
+hook('U==="rm -rf /os"){localStorage.setItem("aos-os-deleted"', 'U==="rm -rf /os"){if(window.AOS_SYSTEM_FILES){Yt(window.AOS_SYSTEM_FILES.without(pt,U==="rm -rf /os"?"os-root":"os-aos-file"));F("Removed from A-OS Files.");return}localStorage.setItem("aos-os-deleted"');
+hook('let Y=localStorage.getItem("aos-os-deleted")==="true"?"recovery":w', 'let Y=!window.AOS_SYSTEM_FILES&&localStorage.getItem("aos-os-deleted")==="true"?"recovery":w');
+hook('U==="/restart-aos"?localStorage.getItem("aos-os-deleted")', 'U==="/restart-aos"?!window.AOS_SYSTEM_FILES&&localStorage.getItem("aos-os-deleted")');
+hook('F=localStorage.getItem("aos-os-deleted")==="true"||!pt.some(Y=>Y.name==="a-os"||Y.id==="os-aos-file")',
+  'F=!window.AOS_SYSTEM_FILES&&(localStorage.getItem("aos-os-deleted")==="true"||!pt.some(Y=>Y.name==="a-os"||Y.id==="os-aos-file"))');
+hook('JSON.stringify(/^(data:|https?:)/i.test(_)?_:wf+_)','JSON.stringify(window.AOS_SYSTEM_FILES?window.AOS_SYSTEM_FILES.image(/^(data:|https?:)/i.test(_)?_:wf+_):/^(data:|https?:)/i.test(_)?_:wf+_)');
+hook('else if(w.type==="folder")Xe("files");else{ml(w.id);','else if(w.type==="folder")window.AOS_SYSTEM_FILES?.navigate(w)||Xe("files");else{ml(w.id);');
+hook('w.type==="folder"?Xe("files"):(ml(w.id),Xe("vscode")),ms(null)','w.type==="folder"?window.AOS_SYSTEM_FILES?.navigate(w)||Xe("files"):(ml(w.id),Xe("vscode")),ms(null)');
+hook('if(w==="A-AI")gr(!0);else if(w==="Quick settings")','if(w==="A-AI")window.AOS_SYSTEM_FILES?.intercept("a-ai")||gr(!0);else if(w==="Quick settings")');
+hook('url("${N}")`,backgroundSize:"cover",backgroundPosition:"center"','url("${window.AOS_SYSTEM_FILES?.image(N)??N}")`,backgroundSize:"cover",backgroundPosition:"center"');
+hook('window.AOS_SYSTEM_FILES?.bind(Xe);','window.AOS_SYSTEM_FILES?.configure(rr,yr,()=>gr(!0),Ie);window.AOS_SYSTEM_FILES?.bind(Xe);');
+hook('h.filter(g=>!p.includes(g[2])).map(g=>{var b,E,C,j,M;', 'h.filter(g=>!p.includes(g[2])).map(g=>{var b,E,C,j,M;let info=window.AOS_SYSTEM_FILES?.meta(g[2]);if(info)g=[info.title,info.icon||g[1],g[2]];');
+hook('src:b!=null&&b.devCode?Te+"Code.png":b?pr(b.domain):Te+"Unnamed app.png"', 'src:b!=null&&b.devCode?Te+"Code.png":window.AOS_SYSTEM_FILES?Te+"Internet.png":b?pr(b.domain):Te+"Unnamed app.png"');
+hook('n.app==="calculator"?(0,i.jsx)(o2,{})','n.app==="calculator"?window.AOS_SYSTEM_FILES?(0,i.jsx)("div",{className:"aos-uploader-host aos-calculator-host","data-upload-id":"os-program-calculator",ref:window.AOS_APP_UPLOADER.mount}):(0,i.jsx)(o2,{})');
+hook('let[E,C]=(0,x.useState)(!1),[j,M]=(0,x.useState)({x:(y||0)%5*34-68','const smallCalculator=n==="calculator"&&!!window.AOS_SYSTEM_FILES;if(smallCalculator){y=2;h=false}let[E,C]=(0,x.useState)(!1),[j,M]=(0,x.useState)({x:(y||0)%5*34-68');
+hook('width:Math.max(480,Math.min(window.innerWidth-24,D.current.width','width:Math.max(smallCalculator?274:480,Math.min(window.innerWidth-24,D.current.width');
+hook('((he=ps[U.id])==null?void 0:he.icon)||U.file,state:F?', 'window.AOS_SYSTEM_FILES?.meta(U.id)?.icon||((he=ps[U.id])==null?void 0:he.icon)||U.file,state:F?');
+// The web FileDrop shortcut already occupies the first desktop grid cell.
+hook('left:w.x??18+U%5*92,top:w.y??100+Math.floor(U/5)*98','left:w.x??18+(U+(window.AOS_SYSTEM_FILES?1:0))%5*92,top:w.y??100+Math.floor((U+(window.AOS_SYSTEM_FILES?1:0))/5)*98');
+writeFileSync(entry,code);

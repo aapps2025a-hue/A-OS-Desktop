@@ -29,6 +29,7 @@
   const pet = mountAOSPet(root, {desktop: true});
 
   function enable() {
+    if (window.AOS_SYSTEM_FILES?.intercept("pet")) return;
     desired = true;
     enabled = true;
     surface.classList.add("enabled");

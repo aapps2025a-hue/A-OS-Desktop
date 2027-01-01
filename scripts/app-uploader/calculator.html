@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculator</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: 35 45 70;
+      --text: #20283a;
+      --text-2: #68738a;
+      --muted: #8b95a8;
+      --accent: #6758e8;
+      --accent-fg: #fff;
+      --surface: rgb(255 255 255 / .94);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: transparent; }
+    body {
+      display: grid;
+      place-items: center;
+      grid-template-columns: minmax(0,1fr);
+      grid-template-rows: minmax(0,1fr);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .calc {
+      display: flex;
+      flex-direction: column;
+      width: min(100%, 460px);
+      height: min(100%, 720px);
+      min-height: 0;
+      padding: 18px;
+      gap: 12px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; }
+    .icons { display: flex; gap: 4px; }
+    .icons button {
+      display:grid; place-items:center; width:32px; height:32px; padding:3px;
+      border:0; border-radius:9px; background:transparent; cursor:pointer;
+    }
+    .icons button:hover { background:#e4e1ff; }
+    .icons button[aria-pressed="true"] { box-shadow:inset 0 0 0 2px var(--accent); }
+    .icons img { width:24px; height:24px; clip-path:inset(5.55% 4.95% round 5%); }
+    .mode-toggle {
+      border: 0;
+      border-radius: 999px;
+      padding: 9px 14px;
+      background: #f0efff;
+      color: var(--accent);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .18s ease, color .18s ease, transform .18s ease;
+    }
+    .mode-toggle:hover { background: #e4e1ff; }
+    .mode-toggle:active { transform: scale(.97); }
+    .calc.advanced .mode-toggle { background: var(--accent); color: #fff; }
+    .screen {
+      flex: 0 0 auto;
+      min-height: 112px;
+      padding: 14px 12px;
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+      border-radius: 16px;
+      background: #f7f8fc;
+    }
+    .expr { min-height: 20px; font-size: 13px; color: var(--text-2); overflow-wrap:anywhere; }
+    .value { font-size: 46px; font-weight: 600; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .value.small { font-size: 30px; }
+    .value.tiny { font-size: min(21px,5.6vw); }
+    .keys { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: 8px; min-height: 0; }
+    .keys button {
+      min-width: 0;
+      min-height: 0;
+      border: 0;
+      border-radius: 13px;
+      background: rgb(var(--ink) / .06);
+      color: var(--text);
+      font: inherit;
+      font-size: 18px;
+      font-weight: 550;
+      cursor: pointer;
+      transition: background .15s ease, transform .15s ease;
+    }
+    .keys button:hover { filter: brightness(.94); }
+    .keys button:active { transform: scale(.96); background: rgb(var(--ink) / .14); }
+    .keys .fn { background: #f2f3f8; color: var(--text-2); }
+    .keys .op { background: #eeecff; color: var(--accent); font-size: 22px; }
+    .keys .eq { background: var(--accent); color: var(--accent-fg); font-size: 22px; font-weight: 700; }
+    .keys .eq:hover { background: #5949db; }
+    .keys .wide { grid-column: span 4; }
+    .advanced-key { display: none; }
+    .calc.advanced .keys { gap: 6px; }
+    .calc.advanced .advanced-key { display: block; font-size: 15px; }
+    @media (min-width:461px), (min-height:721px) { .calc { border-radius:22px; } }
+    button:focus-visible { outline: 3px solid rgb(103 88 232 / .35); outline-offset: 2px; }
+
+    @media (max-height: 620px) {
+      .calc { padding: 12px; gap: 8px; }
+      .screen { min-height: 82px; padding:10px 12px; }
+      .keys { gap: 5px; }
+      .keys button { border-radius: 9px; }
+    }
+    @media (max-height:440px) {
+      .calc { padding:8px; gap:6px; }
+      .calc.advanced .keys { gap:3px; }
+      .screen { min-height:0; padding:4px 9px; }
+      .value { font-size:30px; }
+      .keys button { padding:0; font-size:16px; }
+      .mode-toggle { padding:6px 10px; }
+    }
+    @media (max-height:305px) {
+      .calc { overflow:auto; }
+      .keys { min-height:200px; }
+      .advanced .keys { min-height:260px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="calc">
+    <header class="toolbar">
+      <div class="icons" role="group" aria-label="Calculator icon">
+        <button type="button" title="Classic icon" aria-label="Classic icon"><img src="/OS/Images/Calculator.png" alt=""></button>
+        <button type="button" title="Gloss icon" aria-label="Gloss icon"><img src="/OS/Images/Calculator%20Gloss.png" alt=""></button>
+        <button type="button" title="Gradient icon" aria-label="Gradient icon"><img src="/OS/Images/Calculator%20Gradient.png" alt=""></button>
+      </div>
+      <button type="button" class="mode-toggle" id="mode-toggle" aria-expanded="false">Show Advanced</button>
+    </header>
+    <div class="screen" aria-live="polite">
+      <div class="expr" id="expr"></div>
+      <div class="value" id="value">0</div>
+    </div>
+    <div class="keys">
+      <button data-key="sin" class="fn advanced-key">sin</button>
+      <button data-key="cos" class="fn advanced-key">cos</button>
+      <button data-key="tan" class="fn advanced-key">tan</button>
+      <button data-key="sqrt" class="fn advanced-key">√x</button>
+      <button data-key="square" class="fn advanced-key">x²</button>
+      <button data-key="reciprocal" class="fn advanced-key">1/x</button>
+      <button data-key="log" class="fn advanced-key">log</button>
+      <button data-key="ln" class="fn advanced-key">ln</button>
+      <button data-key="%" class="fn">%</button>
+      <button data-key="Escape" class="fn">CE</button>
+      <button data-key="c" class="fn">C</button>
+      <button data-key="Backspace" class="fn" aria-label="Backspace">⌫</button>
+      <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+      <button data-key="/" class="op" aria-label="Divide">÷</button>
+      <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+      <button data-key="*" class="op" aria-label="Multiply">×</button>
+      <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+      <button data-key="-" class="op" aria-label="Subtract">−</button>
+      <button data-key="n" class="fn" aria-label="Plus or minus">±</button>
+      <button data-key="0">0</button><button data-key=".">.</button>
+      <button data-key="+" class="op" aria-label="Add">+</button>
+      <button data-key="=" class="eq wide" aria-label="Equals">=</button>
+    </div>
+  </main>
+  <script>
+    const icons = document.querySelectorAll(".icons button");
+    function markIcon(selected) {
+      icons.forEach((button,index)=>button.setAttribute("aria-pressed", String(index===selected)));
+    }
+    markIcon(Number(localStorage.getItem("calculator-icon"))||0);
+    icons.forEach((button,index)=>button.addEventListener("click",()=>{
+      localStorage.setItem("calculator-icon",String(index));
+      markIcon(index);
+    }));
+    var $ = function (id) { return document.getElementById(id); };
+    var SYMBOL = { "+": "+", "-": "−", "*": "×", "/": "÷" };
+    var cur = "0", acc = null, op = null, fresh = true, failed = false;
+
+    function fmt(n) {
+      var s = String(parseFloat(n.toPrecision(12)));
+      return s === "-0" ? "0" : s;
+    }
+    function apply(a, b, o) {
+      if (o === "+") return a + b;
+      if (o === "-") return a - b;
+      if (o === "*") return a * b;
+      if (o === "/") return b === 0 ? NaN : a / b;
+      return b;
+    }
+    function render(expr) {
+      var v = $("value");
+      v.textContent = cur;
+      v.className = "value" + (cur.length > 14 ? " tiny" : cur.length > 9 ? " small" : "");
+      $("expr").textContent = expr || "";
+    }
+    function fail(message) {
+      cur = message || "Cannot divide by zero"; acc = null; op = null; fresh = true; failed = true;
+      render("");
+    }
+    function clearAll() { cur = "0"; acc = null; op = null; fresh = true; failed = false; render(""); }
+
+    function digit(d) {
+      if (failed) clearAll();
+      if (fresh) { cur = d === "." ? "0." : d; fresh = false; }
+      else if (d === ".") { if (cur.indexOf(".") < 0) cur += "."; }
+      else if (cur.replace(/[-.]/g, "").length < 15) cur = cur === "0" ? d : cur + d;
+      render(op ? fmt(acc) + " " + SYMBOL[op] : "");
+    }
+    function operator(o) {
+      if (failed) return;
+      var v = parseFloat(cur);
+      if (op && !fresh) acc = apply(acc, v, op);
+      else if (!op) acc = v;
+      if (!isFinite(acc)) return fail();
+      op = o; fresh = true; cur = fmt(acc);
+      render(cur + " " + SYMBOL[o]);
+    }
+    function equals() {
+      if (failed || op === null) return;
+      var v = parseFloat(cur), r = apply(acc, v, op);
+      var expr = fmt(acc) + " " + SYMBOL[op] + " " + fmt(v) + " =";
+      if (!isFinite(r)) return fail();
+      cur = fmt(r); acc = null; op = null; fresh = true;
+      render(expr);
+    }
+    function percent() { if (failed) return; cur = fmt(parseFloat(cur) / 100); fresh = true; render(""); }
+    function negate() { if (failed || cur === "0") return; cur = cur[0] === "-" ? cur.slice(1) : "-" + cur; render(op ? fmt(acc) + " " + SYMBOL[op] : ""); }
+    function backspace() {
+      if (failed) return clearAll();
+      if (fresh) return;
+      cur = cur.length > 1 && !(cur.length === 2 && cur[0] === "-") ? cur.slice(0, -1) : "0";
+      render(op ? fmt(acc) + " " + SYMBOL[op] : "");
+    }
+    function scientific(key) {
+      if (failed) return false;
+      var n = parseFloat(cur), result;
+      if (key === "sin") result = Math.sin(n);
+      else if (key === "cos") result = Math.cos(n);
+      else if (key === "tan") result = Math.tan(n);
+      else if (key === "sqrt") result = n < 0 ? NaN : Math.sqrt(n);
+      else if (key === "square") result = n * n;
+      else if (key === "reciprocal") result = n === 0 ? NaN : 1 / n;
+      else if (key === "log") result = n <= 0 ? NaN : Math.log10(n);
+      else if (key === "ln") result = n <= 0 ? NaN : Math.log(n);
+      else return false;
+      if (!isFinite(result)) return fail(key === "reciprocal" && n === 0 ? undefined : "Error");
+      cur = fmt(result);
+      fresh = true;
+      render(op ? fmt(acc) + " " + SYMBOL[op] : "");
+      return true;
+    }
+    function press(key) {
+      if (/^[0-9.]$/.test(key)) digit(key);
+      else if (key === "+" || key === "-" || key === "*" || key === "/") operator(key);
+      else if (key === "=" || key === "Enter") equals();
+      else if (key === "%") percent();
+      else if (key === "n") negate();
+      else if (key === "Backspace") backspace();
+      else if (key === "Escape") { if (failed) clearAll(); else { cur = "0"; fresh = true; render(op ? fmt(acc) + " " + SYMBOL[op] : ""); } }
+      else if (key === "c" || key === "C") clearAll();
+      else if (scientific(key)) { /* handled by scientific() */ }
+      else return false;
+      return true;
+    }
+    document.querySelector(".keys").addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (b) press(b.getAttribute("data-key"));
+    });
+    $("mode-toggle").addEventListener("click", function () {
+      var enabled = document.querySelector(".calc").classList.toggle("advanced");
+      this.setAttribute("aria-expanded", String(enabled));
+      this.textContent = enabled ? "Show Basic" : "Show Advanced";
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key==="Enter" && e.target.closest?.(".mode-toggle, .icons")) return;
+      if (press(e.key)) e.preventDefault();
+    });
+    render("");
+  </script>
+</body>
+</html>

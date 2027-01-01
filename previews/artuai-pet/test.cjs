@@ -24,7 +24,7 @@ async function start(page, name) {
     page.on("request", request => { if (/^https?:/.test(request.url()) && !request.url().startsWith(BASE)) remote.push(request.url()); });
     await page.goto(BASE + "/a-os-pet", {waitUntil: "networkidle"});
     assert.equal(await page.locator("#setup input:not([type=file])").count(), 1);
-    assert.equal(await page.locator("#setup-pets button").count(), 25);
+    assert.equal(await page.locator("#setup-pets button").count(), 26);
     assert.equal(await page.locator("#setup-pets img").evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0)), true);
     await page.screenshot({path: join(OUTPUT, "desktop-setup.png")});
     await start(page, "Artur");
@@ -93,7 +93,7 @@ async function start(page, name) {
     assert.equal(await page.locator("#pet-mood").innerText(), "Dancing");
 
     // Every included pet can be selected and has a real rendered asset.
-    for (const name of ["Penguin", "Cat", "Dog", "Fox", "Panda", "Rabbit", "Koala", "Bear", "Tiger", "Lion", "Unicorn", "Horse", "Frog", "Turtle", "Octopus", "Whale", "Dolphin", "Fish", "Parrot", "Owl", "Duck", "Butterfly", "Bee", "Otter", "Hamster"]) {
+    for (const name of ["Pixel Penguin", "Penguin", "Cat", "Dog", "Fox", "Panda", "Rabbit", "Koala", "Bear", "Tiger", "Lion", "Unicorn", "Horse", "Frog", "Turtle", "Octopus", "Whale", "Dolphin", "Fish", "Parrot", "Owl", "Duck", "Butterfly", "Bee", "Otter", "Hamster"]) {
       await page.getByRole("button", {name: "Choose pet", exact: true}).click();
       await page.locator("#change-pets").getByRole("button", {name, exact: true}).click();
       assert.equal(await page.locator("#pet-label").innerText(), name);
@@ -108,7 +108,7 @@ async function start(page, name) {
     assert.match(await page.locator("#pet-image").getAttribute("src"), /^data:image\/png;base64,/);
     assert.deepEqual(errors, []);
     assert.deepEqual(remote, [], "no external requests during normal use");
-    console.log("PASS desktop: name-only setup, 25 pets, drag, five options, follow, jokes, both modes, editing, persistence, naps, replies, custom images, no remote requests.");
+    console.log("PASS desktop: name-only setup, 26 pets, drag, five options, follow, jokes, both modes, editing, persistence, naps, replies, custom images, no remote requests.");
 
     const mobile = await browser.newPage({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
     await mobile.goto(BASE + "/a-os-pet", {waitUntil: "networkidle"});

@@ -1,0 +1,15 @@
+{
+  "name": "aos-web-app-uploader",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node desktop-hooks.mjs && node build.mjs",
+    "test": "node test.cjs"
+  },
+  "dependencies": {
+    "@zip.js/zip.js": "2.33.0",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "playwright-core": "1.66.1"
+  }
+}
