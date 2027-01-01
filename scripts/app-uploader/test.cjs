@@ -61,6 +61,11 @@ async function run(){
       console.log(status.slice(0,150));
       return status;
     };
+    if(process.env.AOS_TEST_ICONS==="1") {
+      await require("./test-icons.cjs")({page,put,desktop});
+      assert.deepEqual(errors,[]);
+      return;
+    }
     assert.match(await put({name:"broken.app",mimeType:"application/octet-stream",buffer:Buffer.from("INVALID")}),/Choose/);
     assert.match(await put({name:"virus.app",mimeType:"text/html",buffer:Buffer.from("<main>Harmless test</main>")}),/blocked/);
     const hello={name:"Greeting.app",mimeType:"text/html",buffer:Buffer.from("<!doctype html><main>Hello from A-OS</main>")};

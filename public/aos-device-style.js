@@ -51,6 +51,10 @@
     window.dispatchEvent(new CustomEvent("aos-icon-pack-change", {detail:pack}));
   }
   window.AOSDeviceIcons = {
+    mountPicker(host) {
+      host.replaceChildren(picker());
+      apply();
+    },
     previews() { choices.forEach(loadPack); },
     restore(settings) {
       // Import an existing Language selection once, before profile packs take precedence.

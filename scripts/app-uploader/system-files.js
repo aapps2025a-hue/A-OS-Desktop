@@ -1,4 +1,5 @@
 import {imageFiles,systemImages} from "./system-images.js";
+import {folderIcons} from "./app-icons.js";
 import {editApp} from "./system-editor.js";
 import calculator from "./calculator.html";
 const calculatorIcons=["Calculator.png","Calculator Gloss.png","Calculator Gradient.png"];
@@ -76,6 +77,7 @@ export function systemFiles({files,refresh,notify,openPage,uploads}) {
   function configure(available,web,ai,toast) {catalog=available;openSite=web;openAI=ai;notify=toast;}
   let launch,defaults=[],ready=false,active=false,sites=new Map(),registry=new Map(),live=new Map(),pendingSetup=false;
   const pictures=systemImages();
+  let automaticIcons=new Map();
   const program=id=>live.get("os-program-"+id);
   const meta=id=>{
     const file=program(id);
@@ -84,6 +86,7 @@ export function systemFiles({files,refresh,notify,openPage,uploads}) {
     return parse(file);
   };
   function index(list) {
+    automaticIcons=folderIcons(list);
     const folder=(id,parent,name)=>list.some(f=>f.type==="folder" && f.id===id && f.parent===parent && lower(f.name)===name);
     const root=folder("os-root","root","os");
     active=root && folder(apps,"os-root","apps");
@@ -268,6 +271,7 @@ export function systemFiles({files,refresh,notify,openPage,uploads}) {
     get:id=>live.get(id),valid:id=>registry.has(id),uploads,notify,
     write:updated=>save(files().map(f=>f.id===updated.id?updated:f))});
   return {init,configure,bind(fn){launch=fn;},changed,without,restore,handle,intercept,meta,edit,editable,navigate,
+    folderIcon:id=>automaticIcons.get(id),
     calculatorIcon,calculatorIndex:()=>Math.max(0,calculatorIcons.indexOf(program("calculator")?.icon)),
     image:pictures.image,reconcile:pictures.reconcile,fromOS:pictures.fromOS,
     get:id=>live.get(id),get active(){return active;},uploadFile,unavailable};

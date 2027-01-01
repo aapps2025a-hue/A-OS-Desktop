@@ -85,6 +85,23 @@ that are missing, so it will never overwrite a replacement:
 python scripts/generate-a-os-assets.py
 ```
 
+## First run and app icons
+
+Open `a-os.html` in a fresh browser profile to try Hello setup. Existing
+profiles keep their settings. The setup source is `scripts/app-uploader/setup.jsx`
+and its stylesheet is `public/aos-setup.css`.
+
+For a custom icon, put `icon.svg`, `icon.svc` (SVG content), `icon.png`,
+`icon.jpg`, `icon.jpeg`, `icon.webp`, `icon.ico` or `icon.gif` inside your
+`.app` folder or package. Keep one icon next to `index.html` or `index.html.app`
+for predictable results. The web uploader also accepts WebOS manifests.
+Root icons take priority over nested icons and the manifest fallback.
+
+Run `npm ci` and `npm run build` in `scripts/app-uploader` to regenerate the
+setup and uploader scripts. With the desktop served on port 5019, run
+`node test-setup.cjs` and `node test.cjs`. Set `AOS_TEST_ICONS=1` for the
+dedicated package icon tests.
+
 ## Publish
 
 Firebase Hosting:

@@ -1,0 +1,116 @@
+/* Hello..zip uses a 1920 by 1080 canvas. Scale the controls with the sheet. */
+.hello-setup {
+  --unit:clamp(1px,min(.14286vw,.254vh),2.6px);
+  position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:16px;
+  background:#008aa0 url("./assets/backgrounds/Aqua A (No A).png") center/cover;
+  color:#050e13;color-scheme:light;line-height:1.25;
+  font:400 var(--unit)/1.25 Poppins,"Segoe UI",sans-serif;
+}
+.hello-setup *{box-sizing:border-box;letter-spacing:normal}
+.hello-setup :is(button,input,select) {font:inherit;color:inherit;border:0;margin:0;padding:0;background:none}
+.hello-setup button,.hello-setup select {cursor:pointer}
+.hello-setup :is(button,select,input):focus-visible{outline:3px solid #123eba;outline-offset:2px}
+.hello-setup button {transition:filter .16s,transform .16s}
+.hello-setup button:hover {filter:brightness(.95) saturate(1.3)}
+.hello-setup button:active {transform:scale(.97)}
+.hello-setup button:disabled {opacity:.68;cursor:wait}
+.hello-setup h1 {outline:none;font-size:35em;font-weight:400;margin:0;line-height:1.15}
+.hello-setup .hello-next,.hello-setup .hello-back {
+  color:#19354f;background:linear-gradient(45deg,#698bff,#b9ffff);border-radius:2em;
+  font-size:max(15px,12em);padding:.5em 1.04em;min-height:36px;
+}
+.hello-setup .hello-back {background:linear-gradient(45deg,#809cbb,#d6edf6)}
+.hello-setup.hello-start {background-color:#001418;background-blend-mode:multiply;color:white;text-align:center}
+.hello-start>div {display:grid;justify-items:center;gap:11em;transform:translateY(-9em)}
+.hello-start h1 {font-size:68em;line-height:1}
+.hello-start h1 span {font-weight:700}
+.hello-start label {position:relative;background:linear-gradient(100deg,#0406ce,#101064);border-radius:100px;padding:2px 25em 2px 2px}
+.hello-start label:after {content:"";position:absolute;right:7em;top:27%;width:10em;height:10em;border:solid #000;border-width:0 .9ex .9ex 0;transform:rotate(45deg);pointer-events:none}
+.hello-start select {appearance:none;display:block;width:6.2em;height:1.46em;padding:0 .38em;background:transparent;color:white;font-size:20em;border:2px solid #000;border-radius:3em;text-overflow:ellipsis}
+.hello-start select option {color:white;background:#111465;font-size:.68em}
+.hello-start select:focus-visible {outline-color:#78e0ff}
+.hello-start .hello-next {color:#fff;font-size:max(15px,10em);text-shadow:0 1px 3px #223b8c77;background:linear-gradient(42deg,#6a88ff,#8ebfff 55%,#acffff)}
+.hello-sheet {
+  display:flex;flex-direction:column;position:relative;width:min(482em,calc(100vw - 32px));min-height:273em;
+  padding:10em 11em 12em;background:rgb(247 253 255 / 80%);border-radius:19em;
+}
+.hello-sheet header {display:flex;gap:6em;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hello-sheet nav {display:flex;gap:6em;margin-left:auto}
+.hello-sheet header>span {font-size:max(13px,11em);text-align:center;max-width:7em}
+.hello-sheet [role=alert] {background:#fff2f3;color:#8d1830;font-size:max(13px,9em);padding:.45em .85em;border-radius:.85em;margin-top:.55em;text-align:center;overflow-wrap:anywhere}
+.hello-sheet input {width:100%;min-width:0;height:2.23em;min-height:36px;background:#43baff82;color:#102c44;border-radius:2em;font-size:max(15px,12em);padding:0 .82em}
+.hello-sheet input::placeholder {color:#395e78;opacity:.88}
+.hello-you {display:flex;flex-direction:column;align-items:center;gap:9em;margin-top:25em}
+.hello-you>input {width:15.8em;max-width:100%}
+.hello-pair {display:flex;justify-content:center;gap:7em;flex-wrap:wrap;width:100%}
+.hello-pair label {position:relative;width:max(145px,133em);max-width:100%}
+.hello-pair input {padding-right:2.25em;font-size:max(14px,11em);height:2.43em}
+.hello-pair label button {position:absolute;right:0;top:0;display:grid;place-items:center;height:100%;width:26em;min-width:32px;border-radius:50%}
+.hello-pair svg {width:80%;stroke:currentColor;stroke-width:1.3;fill:none}
+.hello-choice {display:flex;gap:5em;justify-content:center;flex-wrap:wrap}
+.hello-choice button {font-size:max(13px,10em);color:#164058;background:#63b9c7aa;border-radius:2em;padding:.5em .7em;min-height:32px}
+.hello-choice [aria-pressed=true] {background:#66b9cb;box-shadow:0 0 0 2px #506cdb}
+.hello-accounts {display:grid;gap:7em;margin-top:6em}
+.hello-accounts>div {background:white;border-radius:18em;border:2px solid transparent;overflow:hidden;padding:6em 8em}
+.hello-accounts>div.chosen {border-color:#09151a}
+.hello-accounts>div>button {display:flex;align-items:center;justify-content:space-between;width:100%;gap:.5em;text-align:left;font-size:max(18px,16em)}
+.hello-accounts>div:last-child>button {font-size:max(20px,23em);min-height:1.62em;padding:0 .18em}
+.hello-accounts i {position:relative;flex:none;width:max(22px,calc(21 * var(--unit)));aspect-ratio:1;border-radius:50%;background:#3bb7ff}
+.hello-accounts .chosen i {background:linear-gradient(45deg,#6485ff,#aeffff)}
+.hello-accounts .chosen i:after {content:"";position:absolute;inset:6% 0 42% 10%;border:solid #09151a;border-width:0 0 max(2px,calc(1.8 * var(--unit))) max(2px,calc(1.8 * var(--unit)));transform:rotate(-45deg)}
+.hello-accounts form {display:grid;gap:7em;margin:10em 2em 0}
+.hello-accounts form>div,.hello-connected {display:flex;justify-content:center;gap:3em;align-items:center;flex-wrap:wrap}
+.hello-accounts form button,.hello-connected button {background:#00849b;color:white;border-radius:2em;font-size:max(14px,12em);padding:.48em .9em}
+.hello-connected span {font-size:max(15px,12em);padding:1em;overflow-wrap:anywhere}
+.hello-pack,.hello-options,.hello-nets,.hello-progress {margin:auto;transform:translateY(-6em)}
+.hello-pack {width:94%;padding-top:14em}
+.hello-pack .aos-device-style {display:block;border:0;background:#fffffff0;border-radius:1.75em;margin:0;max-width:none;padding:.85em;font-size:max(13px,8em);color:#354860}
+.hello-pack legend {display:none}
+.hello-pack .art-choices {grid-template-columns:repeat(4,1fr);gap:.6em;margin:.65em 0 1em}
+.hello-pack .art-choices button {padding:.9em .2em;gap:.32em;background:#dbe7ed42;border-radius:.75em}
+.hello-pack .art-choices b {font-size:.9em}
+.hello-pack .aos-device-style img {width:2em;height:2em}
+.hello-pack .aos-device-style label {margin-top:.65em}
+.hello-pack .aos-device-style select {width:14em;max-width:100%;padding:.5em}
+.hello-options,.hello-nets {display:grid;width:91%;gap:6em;border-radius:12em}
+.hello-options {background:#f7fafdd9}
+.hello-options button,.hello-nets button {display:flex;align-items:center;gap:10em;background:white;text-align:left;color:#1b263d;border:2px solid transparent;border-radius:12em;min-height:max(56px,49em);padding:6em 10em}
+.hello-options button[aria-pressed=true],.hello-nets button[aria-pressed=true] {background:#f3f8ff;border-color:#69acff}
+.hello-options b,.hello-nets b {font-size:max(15px,9em);overflow-wrap:anywhere}
+.hello-options small,.hello-nets small {display:block;color:#546781;font-size:max(13px,8em);margin-top:.3em}
+.hello-options i {margin-left:auto;border:2px solid #a9b8cb;flex:none;width:max(15px,12em);aspect-ratio:1;border-radius:50%}
+.hello-options [aria-pressed=true] i {border:max(4px,3.7em) solid #137dff}
+.hello-engine {position:relative;display:grid;place-items:center;font:bold max(21px,20em)/1 Arial;color:#1679ec;background:#fff;width:1.47em;aspect-ratio:1;border-radius:50%;flex:none;overflow:hidden}
+.hello-engine img {position:absolute;width:100%;height:100%;object-fit:contain;background:white}
+.hello-nets {max-height:148em;overflow:auto;transform:none;margin-top:22em}
+.hello-nets button {border:0!important;min-height:max(46px,35em);border-radius:22em;padding:5em 9em;gap:15em}
+.hello-nets span:last-child {margin-left:auto;display:grid;place-items:center;border-radius:50%;font-size:max(15px,12em);background:#fff;width:1.3em;height:1.3em;flex:none}
+.hello-bars {display:flex;gap:2em;align-items:end;height:18em}
+.hello-bars i {border-radius:4em;background:#087aff;width:3em;height:5em}
+.hello-bars i:nth-child(2){height:10em}
+.hello-bars i:nth-child(3){height:15em}
+.hello-sheet .hello-refresh {align-self:start;font-size:max(16px,14em);margin:0 .35em}
+.hello-progress {width:60%;text-align:center;transform:translateY(-25em)}
+.hello-progress progress {appearance:none;border:0;border-radius:12px;display:block;width:100%;height:max(8px,7em);overflow:hidden;background:#ffffffc9}
+.hello-progress progress::-webkit-progress-bar {background:transparent}
+.hello-progress progress::-webkit-progress-value {background:linear-gradient(100deg,#ad80ff,#39dfe4);border-radius:2em;transition:width .4s}
+.hello-progress progress::-moz-progress-bar {background:linear-gradient(100deg,#ad80ff,#39dfe4)}
+.hello-progress p {margin:.8em 0 0;font-size:max(17px,16em)}
+@media(max-width:720px),(max-height:475px) {
+  .hello-setup {place-items:safe center;--unit:1px}
+  .hello-sheet {width:min(560px,100%);min-height:min(78vh,388px);padding:15px;gap:15px}
+  .hello-sheet h1 {font-size:30px}
+  .hello-pack,.hello-options,.hello-nets,.hello-progress {width:100%;transform:none}
+  .hello-pack {padding-top:0}
+  .hello-pack .art-choices {grid-template-columns:repeat(2,1fr)}
+  .hello-sheet header {gap:12px}
+  .hello-sheet header>span {max-width:none;text-align:left}
+  .hello-pair label {width:100%}
+  .hello-form,.hello-you {margin-top:8px}
+  .hello-sheet .hello-accounts>div {padding:10px}
+  .hello-sheet .hello-accounts>div>button {font-size:18px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .hello-sheet,.hello-start>div {animation:aos-greet .28s ease-out}
+  @keyframes aos-greet {from{opacity:0;translate:0 8px}to{opacity:1;translate:none}}
+}

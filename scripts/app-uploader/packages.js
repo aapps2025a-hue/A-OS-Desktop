@@ -1,9 +1,10 @@
 import {ZipReader,BlobReader} from "@zip.js/zip.js/index-native.js";
 import {webOSPage} from "../../windows_app_opener/webos.mjs";
+import {packageIcon} from "./app-icons.js";
 
 const limit = 25*1024*1024;
 const utf8 = bytes => new TextDecoder("utf-8",{fatal:true}).decode(bytes);
-const mime = name => ({css:"text/css",js:"text/javascript",mjs:"text/javascript",svg:"image/svg+xml",
+const mime = name => ({css:"text/css",js:"text/javascript",mjs:"text/javascript",svg:"image/svg+xml",svc:"image/svg+xml",
   png:"image/png",jpeg:"image/jpeg",jpg:"image/jpeg",gif:"image/gif",webp:"image/webp",ico:"image/x-icon",
   wav:"audio/wav",mp3:"audio/mpeg",mp4:"video/mp4",webm:"video/webm",html:"text/html",htm:"text/html",
   ttf:"font/ttf",woff:"font/woff",woff2:"font/woff2",json:"application/json"})[name.split(".").pop().toLowerCase()] || "application/octet-stream";
@@ -40,8 +41,8 @@ async function unpack(file) {
   if (!resources.has("manifest.json")) {
     const roots = new Set([...resources.keys()].map(path=>path.split("/")[0]));
     const prefix = [...roots][0] + "/";
-    if (roots.size!==1 || !resources.has(prefix+"manifest.json")) throw Error("WebOS package is missing manifest.json.");
-    return new Map([...resources].map(([name,data])=>[name.slice(prefix.length),data]));
+    if (roots.size===1 && [...resources.keys()].every(path=>path.startsWith(prefix)))
+      return new Map([...resources].map(([name,data])=>[name.slice(prefix.length),data]));
   }
   return resources;
 }
@@ -53,19 +54,22 @@ export async function inspect(file) {
   if (await file.slice(0,2).text()==="PK") {
     const resources=await unpack(file);
     const raw=resources.get("manifest.json");
-    if (!raw || raw.length>65536) throw Error("Missing or oversized WebOS manifest.");
-    const manifest=JSON.parse(utf8(raw));
-    const {id,name,version,entry="index.html",permissions=[]}=manifest || {};
-    validatePath(entry);
-    if (typeof id!=="string" || !/^[a-z0-9][a-z0-9-]{1,31}$/.test(id) || typeof name!=="string" || !name.trim() || name.length>40 ||
-        typeof version!=="string" || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version) || !Array.isArray(permissions) || permissions.length>20 ||
-        !permissions.every(p=>typeof p==="string" && p.length<=300) || !resources.has(entry) || !/\.html?$/i.test(entry)) {
-      throw Error("Check the WebOS manifest and HTML entry page.");
-    }
-    app={manifest:{id,name,version,permissions},entry,resources,html:utf8(resources.get(entry))};
-    const icon=resources.get(manifest.icon);
-    if(icon?.length && icon.length<=32768 && /\.(svg|png|jpe?g|gif|webp)$/i.test(manifest.icon)) {
-      app.icon="data:"+mime(manifest.icon)+";base64,"+btoa(String.fromCharCode(...icon));
+    if (!raw) {
+      const paths=[...resources.keys()];
+      const entry=paths.find(path=>/^index\.html?(?:\.app)?$/i.test(path)) || paths.find(path=>/^[^/]+\.html\.app$/i.test(path));
+      if(!entry) throw Error("Include index.html, index.html.app or a WebOS manifest.json.");
+      app={entry,resources,html:utf8(resources.get(entry))};
+    } else {
+      if (raw.length>65536) throw Error("Oversized WebOS manifest.");
+      const manifest=JSON.parse(utf8(raw));
+      const {id,name,version,entry="index.html",permissions=[]}=manifest || {};
+      validatePath(entry);
+      if (typeof id!=="string" || !/^[a-z0-9][a-z0-9-]{1,31}$/.test(id) || typeof name!=="string" || !name.trim() || name.length>40 ||
+          typeof version!=="string" || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version) || !Array.isArray(permissions) || permissions.length>20 ||
+          !permissions.every(p=>typeof p==="string" && p.length<=300) || !resources.has(entry) || !/\.html?$/i.test(entry)) {
+        throw Error("Check the WebOS manifest and HTML entry page.");
+      }
+      app={manifest:{id,name,version,permissions},entry,resources,html:utf8(resources.get(entry)),declaredIcon:manifest.icon};
     }
   } else {
     const html=utf8(await file.arrayBuffer());
@@ -80,8 +84,9 @@ export async function inspect(file) {
   };
   scan(file.name,app.html);
   if (app.resources) for (const [name,bytes] of app.resources) {
-    if (/\.(?:js|mjs|css|html?|json|svg|txt)$/i.test(name)) scan(name,utf8(bytes));
+    if (/\.(?:js|mjs|css|html?|html\.app|json|svg|svc|txt)$/i.test(name)) scan(name,utf8(bytes));
   }
+  if(app.resources) app.icon=await packageIcon(app.resources,app.declaredIcon,mime);
   return app;
 }
 
@@ -145,7 +150,8 @@ function linkedPage(app,urls) {
     }
   }
   for(const style of template.content.querySelectorAll("style")) style.textContent=css(style.textContent,app.entry);
-  return webOSPage("<body>"+template.innerHTML+"</body>",app);
+  const page="<body>"+template.innerHTML+"</body>";
+  return app.manifest?webOSPage(page,app):page;
 }
 
 export function makePage(app,initial) {
@@ -161,9 +167,9 @@ export function makePage(app,initial) {
     urls.set(name,"data:"+mime(name)+";base64,"+b64);
   }
   const init=JSON.stringify([initial,[...urls],app.entry||"index.html"]).replaceAll("<","\\u003c");
-  const net=app.manifest?"":" https:";
+  const net=app.resources?"":" https:";
   const policy="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'unsafe-inline' data:"+net+
     "; style-src 'unsafe-inline' data:"+net+"; img-src blob: data:; media-src blob: data:"+net+"; font-src data:"+net+"; connect-src blob: data:"+net;
   return '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+policy+'"><script>('+
-    bootFrame.toString()+')(...'+init+');</script>'+(app.manifest?linkedPage(app,urls):app.html);
+    bootFrame.toString()+')(...'+init+');</script>'+(app.resources?linkedPage(app,urls):app.html);
 }

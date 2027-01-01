@@ -3635,8 +3635,8 @@
     const length = Math.min(maxLength, Math.max(0, reader.size - offset));
     const dataDescriptorArray = length ? await readUint8Array(reader, offset, length) : EMPTY_UINT8_ARRAY;
     const dataDescriptorView = getDataView(dataDescriptorArray);
-    const candidates = [[zip64, true], [zip64, false], [!zip64, true], [!zip64, false]].map(([zip64Layout, signature]) => readDataDescriptor(dataDescriptorView, zip64Layout, signature)).filter((candidate) => candidate && candidate.compressedSize == compressedSize && candidate.uncompressedSize == uncompressedSize);
-    return candidates.find((candidate) => candidate.crc32 == crc32) || candidates[0] || readDataDescriptor(dataDescriptorView, zip64, true) || readDataDescriptor(dataDescriptorView, zip64, false);
+    const candidates2 = [[zip64, true], [zip64, false], [!zip64, true], [!zip64, false]].map(([zip64Layout, signature]) => readDataDescriptor(dataDescriptorView, zip64Layout, signature)).filter((candidate) => candidate && candidate.compressedSize == compressedSize && candidate.uncompressedSize == uncompressedSize);
+    return candidates2.find((candidate) => candidate.crc32 == crc32) || candidates2[0] || readDataDescriptor(dataDescriptorView, zip64, true) || readDataDescriptor(dataDescriptorView, zip64, false);
   }
   async function getEntryDataDescriptorLength(reader, offset, { crc32, compressedSize, uncompressedSize, extraFieldZip64 }) {
     const dataDescriptor = await readLocalDataDescriptor(reader, offset, { crc32, compressedSize, uncompressedSize, zip64: Boolean(extraFieldZip64) });
@@ -9360,6 +9360,59 @@
     return start + init + source2.slice(start.length);
   }
 
+  // app-icons.js
+  init_define_AOS_BUNDLED_IMAGES();
+  var extensions = ["svg", "svc", "png", "jpg", "jpeg", "webp", "ico", "gif"];
+  var imageName = /\.(svg|svc|png|jpe?g|webp|ico|gif)$/i;
+  function candidates(paths, declared) {
+    const byName = new Map(paths.map((name) => [name.toLowerCase(), name]));
+    const ordered = extensions.map((ext) => byName.get("icon." + ext)).filter(Boolean);
+    ordered.push(...paths.filter((name) => /\/icon\.[a-z]+$/i.test(name) && imageName.test(name)));
+    if (typeof declared === "string" && imageName.test(declared)) ordered.push(declared.replace(/^\.\//, ""));
+    return [...new Set(ordered)];
+  }
+  async function packageIcon(resources, declared, mime2) {
+    for (const path of candidates([...resources.keys()], declared)) {
+      const bytes = resources.get(path);
+      if (!bytes?.length) continue;
+      const src = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(new Blob([bytes], { type: mime2(path) }));
+      });
+      const image = new Image();
+      image.src = src;
+      try {
+        await image.decode();
+        return src;
+      } catch {
+      }
+    }
+  }
+  function folderIcons(files) {
+    const icons = /* @__PURE__ */ new Map();
+    const folders = new Map(files.filter((f) => f.type === "folder" && /\.app$/i.test(f.name)).map((f) => [f.id, /* @__PURE__ */ new Map()]));
+    for (const f of files) {
+      if (f.type === "file" && typeof f.content === "string") folders.get(f.parent)?.set(f.name, f.content);
+    }
+    for (const [id, entries] of folders) {
+      for (const file of candidates([...entries.keys()])) {
+        const src = entries.get(file);
+        const ext = file.split(".").pop().toLowerCase();
+        const type = { svc: "svg+xml", svg: "svg+xml", jpg: "jpeg", ico: "x-icon" }[ext] || ext;
+        const b64 = src.match(/^data:[^,]*;base64,([a-z0-9+/=\s]+)$/i);
+        if (b64) icons.set(id, "data:image/" + type + ";base64," + b64[1]);
+        else if (type === "svg+xml" && /^\s*(?:<\?xml[^>]*>\s*)?<svg\b/i.test(src))
+          icons.set(id, "data:image/svg+xml," + encodeURIComponent(src));
+        else if (/^data:image\/svg\+xml,/i.test(src)) icons.set(id, src);
+        else if (/^\.\/assets\/(?:icons|os)\/[^/]+$/i.test(src)) icons.set(id, src);
+        if (icons.has(id)) break;
+      }
+    }
+    return icons;
+  }
+
   // packages.js
   var limit = 25 * 1024 * 1024;
   var utf8 = (bytes) => new TextDecoder("utf-8", { fatal: true }).decode(bytes);
@@ -9368,6 +9421,7 @@
     js: "text/javascript",
     mjs: "text/javascript",
     svg: "image/svg+xml",
+    svc: "image/svg+xml",
     png: "image/png",
     jpeg: "image/jpeg",
     jpg: "image/jpeg",
@@ -9417,8 +9471,8 @@
     if (!resources.has("manifest.json")) {
       const roots = new Set([...resources.keys()].map((path) => path.split("/")[0]));
       const prefix = [...roots][0] + "/";
-      if (roots.size !== 1 || !resources.has(prefix + "manifest.json")) throw Error("WebOS package is missing manifest.json.");
-      return new Map([...resources].map(([name, data]) => [name.slice(prefix.length), data]));
+      if (roots.size === 1 && [...resources.keys()].every((path) => path.startsWith(prefix)))
+        return new Map([...resources].map(([name, data]) => [name.slice(prefix.length), data]));
     }
     return resources;
   }
@@ -9429,17 +9483,20 @@
     if (await file.slice(0, 2).text() === "PK") {
       const resources = await unpack(file);
       const raw = resources.get("manifest.json");
-      if (!raw || raw.length > 65536) throw Error("Missing or oversized WebOS manifest.");
-      const manifest = JSON.parse(utf8(raw));
-      const { id, name, version: version2, entry = "index.html", permissions = [] } = manifest || {};
-      validatePath(entry);
-      if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]{1,31}$/.test(id) || typeof name !== "string" || !name.trim() || name.length > 40 || typeof version2 !== "string" || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version2) || !Array.isArray(permissions) || permissions.length > 20 || !permissions.every((p) => typeof p === "string" && p.length <= 300) || !resources.has(entry) || !/\.html?$/i.test(entry)) {
-        throw Error("Check the WebOS manifest and HTML entry page.");
-      }
-      app = { manifest: { id, name, version: version2, permissions }, entry, resources, html: utf8(resources.get(entry)) };
-      const icon = resources.get(manifest.icon);
-      if (icon?.length && icon.length <= 32768 && /\.(svg|png|jpe?g|gif|webp)$/i.test(manifest.icon)) {
-        app.icon = "data:" + mime(manifest.icon) + ";base64," + btoa(String.fromCharCode(...icon));
+      if (!raw) {
+        const paths = [...resources.keys()];
+        const entry = paths.find((path) => /^index\.html?(?:\.app)?$/i.test(path)) || paths.find((path) => /^[^/]+\.html\.app$/i.test(path));
+        if (!entry) throw Error("Include index.html, index.html.app or a WebOS manifest.json.");
+        app = { entry, resources, html: utf8(resources.get(entry)) };
+      } else {
+        if (raw.length > 65536) throw Error("Oversized WebOS manifest.");
+        const manifest = JSON.parse(utf8(raw));
+        const { id, name, version: version2, entry = "index.html", permissions = [] } = manifest || {};
+        validatePath(entry);
+        if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]{1,31}$/.test(id) || typeof name !== "string" || !name.trim() || name.length > 40 || typeof version2 !== "string" || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version2) || !Array.isArray(permissions) || permissions.length > 20 || !permissions.every((p) => typeof p === "string" && p.length <= 300) || !resources.has(entry) || !/\.html?$/i.test(entry)) {
+          throw Error("Check the WebOS manifest and HTML entry page.");
+        }
+        app = { manifest: { id, name, version: version2, permissions }, entry, resources, html: utf8(resources.get(entry)), declaredIcon: manifest.icon };
       }
     } else {
       const html = utf8(await file.arrayBuffer());
@@ -9454,8 +9511,9 @@
     };
     scan(file.name, app.html);
     if (app.resources) for (const [name, bytes] of app.resources) {
-      if (/\.(?:js|mjs|css|html?|json|svg|txt)$/i.test(name)) scan(name, utf8(bytes));
+      if (/\.(?:js|mjs|css|html?|html\.app|json|svg|svc|txt)$/i.test(name)) scan(name, utf8(bytes));
     }
+    if (app.resources) app.icon = await packageIcon(app.resources, app.declaredIcon, mime);
     return app;
   }
   function bootFrame(initial, urls, entry) {
@@ -9531,7 +9589,8 @@
       }
     }
     for (const style of template.content.querySelectorAll("style")) style.textContent = css(style.textContent, app.entry);
-    return webOSPage("<body>" + template.innerHTML + "</body>", app);
+    const page = "<body>" + template.innerHTML + "</body>";
+    return app.manifest ? webOSPage(page, app) : page;
   }
   function makePage(app, initial) {
     const urls = /* @__PURE__ */ new Map();
@@ -9546,9 +9605,9 @@
       urls.set(name, "data:" + mime(name) + ";base64," + b64);
     }
     const init = JSON.stringify([initial, [...urls], app.entry || "index.html"]).replaceAll("<", "\\u003c");
-    const net = app.manifest ? "" : " https:";
+    const net = app.resources ? "" : " https:";
     const policy = "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'unsafe-inline' data:" + net + "; style-src 'unsafe-inline' data:" + net + "; img-src blob: data:; media-src blob: data:" + net + "; font-src data:" + net + "; connect-src blob: data:" + net;
-    return '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + policy + '"><script>(' + bootFrame.toString() + ")(..." + init + ");<\/script>" + (app.manifest ? linkedPage(app, urls) : app.html);
+    return '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + policy + '"><script>(' + bootFrame.toString() + ")(..." + init + ");<\/script>" + (app.resources ? linkedPage(app, urls) : app.html);
   }
 
   // uploader.css
@@ -9849,6 +9908,7 @@
     }
     let launch, defaults = [], ready = false, active = false, sites = /* @__PURE__ */ new Map(), registry = /* @__PURE__ */ new Map(), live = /* @__PURE__ */ new Map(), pendingSetup = false;
     const pictures = systemImages();
+    let automaticIcons = /* @__PURE__ */ new Map();
     const program = (id) => live.get("os-program-" + id);
     const meta = (id) => {
       const file = program(id);
@@ -9857,6 +9917,7 @@
       return parse(file);
     };
     function index(list) {
+      automaticIcons = folderIcons(list);
       const folder = (id, parent2, name) => list.some((f) => f.type === "folder" && f.id === id && f.parent === parent2 && lower(f.name) === name);
       const root = folder("os-root", "root", "os");
       active = root && folder(apps, "os-root", "apps");
@@ -10083,6 +10144,7 @@
       edit,
       editable,
       navigate,
+      folderIcon: (id) => automaticIcons.get(id),
       calculatorIcon,
       calculatorIndex: () => Math.max(0, calculatorIcons.indexOf(program("calculator")?.icon)),
       image: pictures.image,
@@ -10110,6 +10172,26 @@
     const lookup = (id) => system.get("os-upload-" + id);
     const key = (id, user = profile()) => JSON.stringify([user, id]);
     let desktop, database;
+    const archiveIcons = /* @__PURE__ */ new Map();
+    let iconQueue = Promise.resolve();
+    function icon(item) {
+      if (!item) return;
+      if (!isUpload(item)) return system.folderIcon(item.id);
+      const id = key(item.uploadId);
+      if (!archiveIcons.has(id) && (item.iconSource === "archive" || !item.iconSource && item.format === "WebOS")) {
+        archiveIcons.set(id, null);
+        iconQueue = iconQueue.then(async () => {
+          const file = await data("files", "get", id);
+          if (!file) return;
+          const image = (await inspect(file)).icon;
+          if (!image || key(item.uploadId) !== id || !lookup(item.uploadId)) return;
+          archiveIcons.set(id, image);
+          desktop.refresh();
+        }).catch(() => {
+        });
+      }
+      return archiveIcons.get(id) || (item.icon?.startsWith("data:image/") ? item.icon : void 0);
+    }
     const system = window.AOS_SYSTEM_FILES = systemFiles({
       files,
       notify,
@@ -10162,6 +10244,8 @@
         if (!system.active) throw Error("Restore /OS/Apps with Shift + Alt + A before uploading.");
         const used = new Set(list.filter((f) => f.parent === "root").map((f) => f.name.toLowerCase()));
         for (let i2 = 2; used.has(name.toLowerCase()); i2++) name = file.name.slice(0, -4) + " (" + i2 + ").app";
+        const iconSource = !parsed.icon ? "default" : parsed.icon.length > 44e3 ? "archive" : "inline";
+        if (iconSource === "archive") archiveIcons.set(id, parsed.icon);
         const item = {
           id: uploadId,
           uploadId,
@@ -10170,7 +10254,8 @@
           parent: "root",
           mime: "application/x-aos-app",
           content: "aos-upload:" + uploadId,
-          icon: parsed.icon || "Unnamed app.png",
+          iconSource,
+          icon: iconSource === "inline" ? parsed.icon : "Unnamed app.png",
           size: file.size,
           format: parsed.manifest ? "WebOS" : "A-OS",
           ...position(list)
@@ -10178,6 +10263,7 @@
         localStorage.setItem("aos-files", JSON.stringify([...list, system.uploadFile(item, list), item]));
         if (!lookup(uploadId)) throw Error("A-OS Files could not save the app.");
       } catch (error) {
+        archiveIcons.delete(id);
         await data("files", "delete", id);
         throw error;
       }
@@ -10226,7 +10312,11 @@
             a.click();
             setTimeout(() => URL.revokeObjectURL(a.href), 3e4);
           };
-          row.append(name, type, run2, save);
+          const logo = document.createElement("img");
+          logo.src = icon(item) || "./assets/icons/Unnamed app.png";
+          logo.alt = "";
+          logo.width = logo.height = 28;
+          row.append(logo, name, type, run2, save);
           list.append(row);
         }
       }
@@ -10342,6 +10432,8 @@
       }
     }
     window.AOS_APP_UPLOADER = {
+      icon,
+      windowIcon: (site) => site?.aosUploader ? icon(lookup(site.aosUploader)) : system.folderIcon(site?.folderId),
       bind(controls) {
         desktop = controls;
       },

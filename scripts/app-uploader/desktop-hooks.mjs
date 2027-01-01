@@ -49,7 +49,35 @@ hook('src:b!=null&&b.devCode?Te+"Code.png":b?pr(b.domain):Te+"Unnamed app.png"',
 hook('n.app==="calculator"?(0,i.jsx)(o2,{})','n.app==="calculator"?window.AOS_SYSTEM_FILES?(0,i.jsx)("div",{className:"aos-uploader-host aos-calculator-host","data-upload-id":"os-program-calculator",ref:window.AOS_APP_UPLOADER.mount}):(0,i.jsx)(o2,{})');
 hook('let[E,C]=(0,x.useState)(!1),[j,M]=(0,x.useState)({x:(y||0)%5*34-68','const smallCalculator=n==="calculator"&&!!window.AOS_SYSTEM_FILES;if(smallCalculator){y=2;h=false}let[E,C]=(0,x.useState)(!1),[j,M]=(0,x.useState)({x:(y||0)%5*34-68');
 hook('width:Math.max(480,Math.min(window.innerWidth-24,D.current.width','width:Math.max(smallCalculator?274:480,Math.min(window.innerWidth-24,D.current.width');
-hook('((he=ps[U.id])==null?void 0:he.icon)||U.file,state:F?', 'window.AOS_SYSTEM_FILES?.meta(U.id)?.icon||((he=ps[U.id])==null?void 0:he.icon)||U.file,state:F?');
+hook('((he=ps[U.id])==null?void 0:he.icon)||U.file', 'window.AOS_SYSTEM_FILES?.meta(U.id)?.icon||((he=ps[U.id])==null?void 0:he.icon)||U.file');
 // The web FileDrop shortcut already occupies the first desktop grid cell.
 hook('left:w.x??18+U%5*92,top:w.y??100+Math.floor(U/5)*98','left:w.x??18+(U+(window.AOS_SYSTEM_FILES?1:0))%5*92,top:w.y??100+Math.floor((U+(window.AOS_SYSTEM_FILES?1:0))/5)*98');
+// Use the original login client, but defer saving its session until setup finishes.
+hook('async function Cg(n,c,d){','async function Cg(n,c,d,persist=true){');
+hook('return Fi(p),p}async function kS','return persist&&Fi(p),p}async function kS');
+hook('return n==="boot"?(0,i.jsxs)("main",{className:"boot",',
+  'return n==="boot"&&window.AOSSetup&&localStorage.getItem("aos-configured")!=="true"?(0,i.jsx)(window.AOSSetup,{React:x,languages:Vc,language:As,setLanguage:Wi,authenticate:Cg,sessionKey:$x,engines:MS,favicon:pr}):n==="boot"?(0,i.jsxs)("main",{className:"boot",');
+// An intentionally empty per-profile password differs from a missing credential.
+hook('li&&Wt?"login":li?"setup":"boot"', 'li&&Wt?"login":li&&localStorage.getItem(ma(He))===""?"desktop":li?"setup":"boot"');
+for(const variable of ["c","p"]) {
+  const url='`https://www.google.com/search?q=${encodeURIComponent('+variable+')}`';
+  hook(url,'(window.AOSSearchURL?.('+variable+')??'+url+')');
+}
+// Resolve a package's icon before generic file-type and icon-pack defaults.
+const desktopIcon='Bt.iconPack==="A-Emoji 3D"&&w.type==="folder"?or(w.name.endsWith(".app")?"webapp":"files"):(F=w.icon)!=null&&F.startsWith("data:")?w.icon:Te+(w.icon||"Unnamed app.png")';
+hook(desktopIcon,'window.AOS_APP_UPLOADER?.icon(w)||('+desktopIcon+')');
+const filesIcon='(ne=L.icon)!=null&&ne.startsWith("data:")?L.icon:Ke(L.icon||(L.type==="folder"?"Files.png":"Unnamed app.png"))';
+const resolved='window.AOS_APP_UPLOADER?.icon(L)||('+filesIcon+')';
+if(!code.includes(resolved)) {
+  if(code.split(filesIcon).length!==3) throw Error("Expected both Files views");
+  code=code.replaceAll(filesIcon,resolved);
+}
+hook('devCode:Y.content}):Ie("This .app folder','devCode:Y.content,folderId:w.id}):Ie("This .app folder');
+const titleIcon='Q!=null&&Q.startsWith("data:")||Q!=null&&Q.startsWith("/")?Q:Te+Q';
+hook(titleIcon,'window.AOS_APP_UPLOADER?.windowIcon(c)||('+titleIcon+')');
+const pin='Bt.iconPack==="A-Emoji 3D"?or(X.type==="folder"?"files":"mediaview"):X.icon||"Unnamed app.png"';
+hook(pin,'window.AOS_APP_UPLOADER?.icon(X)||('+pin+')');
+hook('ml(X.id),Xe(X.name.endsWith(".zip")','if(window.AOS_APP_UPLOADER?.launchFile(X))return;ml(X.id),Xe(X.name.endsWith(".zip")');
+const task='Bt.iconPack==="A-Emoji 3D"?or(U.id):window.AOS_SYSTEM_FILES?.meta(U.id)?.icon||((he=ps[U.id])==null?void 0:he.icon)||U.file';
+hook(task,'window.AOS_APP_UPLOADER?.windowIcon(F?.webApp)||('+task+')');
 writeFileSync(entry,code);

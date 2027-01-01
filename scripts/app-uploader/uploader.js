@@ -16,6 +16,27 @@ function install() {
   const lookup=id=>system.get("os-upload-"+id);
   const key=(id,user=profile())=>JSON.stringify([user,id]);
   let desktop, database;
+  // Keep large and animated icons in the original archive. Copying them to
+  // every shortcut and profile snapshot would quickly fill localStorage.
+  const archiveIcons=new Map();
+  let iconQueue=Promise.resolve();
+  function icon(item) {
+    if(!item) return;
+    if(!isUpload(item)) return system.folderIcon(item.id);
+    const id=key(item.uploadId);
+    if(!archiveIcons.has(id) && (item.iconSource==="archive" || (!item.iconSource && item.format==="WebOS"))) {
+      archiveIcons.set(id,null);
+      iconQueue=iconQueue.then(async()=>{
+        const file=await data("files","get",id);
+        if(!file) return;
+        const image=(await inspect(file)).icon;
+        if(!image || key(item.uploadId)!==id || !lookup(item.uploadId)) return;
+        archiveIcons.set(id,image);
+        desktop.refresh();
+      }).catch(()=>{}); // Missing/corrupt package keeps its fallback icon.
+    }
+    return archiveIcons.get(id) || (item.icon?.startsWith("data:image/")?item.icon:undefined);
+  }
   const system=window.AOS_SYSTEM_FILES=systemFiles({
     files,notify,refresh:()=>desktop.refresh(),
     openPage:file=>desktop.launch({name:file.name.slice(0,-4),domain:"local.app",aosUploader:file.id}),
@@ -65,11 +86,15 @@ function install() {
       if(!system.active) throw Error("Restore /OS/Apps with Shift + Alt + A before uploading.");
       const used=new Set(list.filter(f=>f.parent==="root").map(f=>f.name.toLowerCase()));
       for(let i=2;used.has(name.toLowerCase());i++) name=file.name.slice(0,-4)+" ("+i+").app";
+      const iconSource=!parsed.icon?"default":parsed.icon.length>44000?"archive":"inline";
+      if(iconSource==="archive") archiveIcons.set(id,parsed.icon);
       const item={id:uploadId,uploadId,name,type:"file",parent:"root",mime:"application/x-aos-app",
-        content:"aos-upload:"+uploadId,icon:parsed.icon || "Unnamed app.png",size:file.size,format:parsed.manifest?"WebOS":"A-OS",...position(list)};
+        content:"aos-upload:"+uploadId,iconSource,icon:iconSource==="inline"?parsed.icon:"Unnamed app.png",
+        size:file.size,format:parsed.manifest?"WebOS":"A-OS",...position(list)};
       localStorage.setItem("aos-files",JSON.stringify([...list,system.uploadFile(item,list),item]));
       if (!lookup(uploadId)) throw Error("A-OS Files could not save the app.");
     } catch(error) {
+      archiveIcons.delete(id);
       await data("files","delete",id);
       throw error;
     }
@@ -121,7 +146,11 @@ function install() {
           a.click();
           setTimeout(()=>URL.revokeObjectURL(a.href),30000);
         };
-        row.append(name,type,run,save);
+        const logo=document.createElement("img");
+        logo.src=icon(item)||"./assets/icons/Unnamed app.png";
+        logo.alt="";
+        logo.width=logo.height=28;
+        row.append(logo,name,type,run,save);
         list.append(row);
       }
     }
@@ -220,6 +249,7 @@ function install() {
     }
   }
   window.AOS_APP_UPLOADER={
+    icon,windowIcon:site=>site?.aosUploader?icon(lookup(site.aosUploader)):system.folderIcon(site?.folderId),
     bind(controls){desktop=controls;},
     open(){desktop.launch({name:".app Uploader",domain:"local.app",aosUploader:"picker"});},
     launchFile,
