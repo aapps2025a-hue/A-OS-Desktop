@@ -102,6 +102,21 @@ setup and uploader scripts. With the desktop served on port 5019, run
 `node test-setup.cjs` and `node test.cjs`. Set `AOS_TEST_ICONS=1` for the
 dedicated package icon tests.
 
+## CMD Runner
+
+On A-OS Web, press **Ctrl + Shift + Alt + R** or open **CMD Runner** from
+the app menu. Type an app name and press Enter. Use the arrows to choose
+between matches.
+
+- `setup` or `settup` opens Hello. On an existing desktop it keeps your account.
+- `desktop` minimizes windows.
+- `upld file` opens a file picker and adds a file or .app to the desktop.
+- `refresh sys` asks before replacing edited or missing system images and
+  apps with the originals. It keeps your documents and uploaded apps.
+
+Set `AOS_TEST_RUNNER=1` when running `node test.cjs` to exercise these commands
+in an isolated browser profile.
+
 ## Publish
 
 Firebase Hosting:

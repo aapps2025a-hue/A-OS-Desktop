@@ -9,7 +9,7 @@ function hook(original,updated) {
   code = code.replace(original,()=>updated);
 }
 hook("window.AOS_IMPORT_PACKAGE=ud;",'window.AOS_IMPORT_PACKAGE=ud;window.AOS_APP_UPLOADER?.bind({refresh:()=>Qn(JSON.parse(localStorage.getItem("aos-files")||"[]")),launch:site=>Xe("webapp",site)});');
-hook('Xe=(w,U)=>{if(!w||isRetiredDesktopApp(w))','Xe=(w,U)=>{if(w==="appuploader")return window.AOS_APP_UPLOADER?.open();if(!w||isRetiredDesktopApp(w))');
+hook('if(!w||isRetiredDesktopApp(w))','if(w==="appuploader")return window.AOS_APP_UPLOADER?.open();if(!w||isRetiredDesktopApp(w))');
 hook('["Notes","Notes.png","notes"],["Security","Security Shield.png","security"]',
   '["Notes","Notes.png","notes"],...window.AOS_APP_UPLOADER?[[".app Uploader","App Uploader.svg","appuploader"]]:[],["Security","Security Shield.png","security"]');
 hook('onDoubleClick:()=>{if(w.type==="folder"&&w.name.toLowerCase().endsWith(".app"))',
@@ -80,4 +80,13 @@ hook(pin,'window.AOS_APP_UPLOADER?.icon(X)||('+pin+')');
 hook('ml(X.id),Xe(X.name.endsWith(".zip")','if(window.AOS_APP_UPLOADER?.launchFile(X))return;ml(X.id),Xe(X.name.endsWith(".zip")');
 const task='Bt.iconPack==="A-Emoji 3D"?or(U.id):window.AOS_SYSTEM_FILES?.meta(U.id)?.icon||((he=ps[U.id])==null?void 0:he.icon)||U.file';
 hook(task,'window.AOS_APP_UPLOADER?.windowIcon(F?.webApp)||('+task+')');
+// CMD Runner is a web desktop utility. Keep the keyboard entry available even
+// when /OS/Apps itself needs repair. Only expose actions for the current screen.
+hook('tn=[{id:"coderunner"', 'tn=[...window.AOS_CMD_RUNNER?[{id:"cmdrunner",name:"CMD Runner",file:"CMD Runner.svg"}]:[],{id:"coderunner"');
+hook('Xe=(w,U)=>{if(w==="appuploader")', 'Xe=(w,U)=>{if(w==="cmdrunner"&&window.AOS_CMD_RUNNER){N(false);window.AOS_CMD_RUNNER.open();return}if(w==="appuploader")');
+hook('function US(){let[n,c]=','function US(){const [runnerSetup,setRunnerSetup]=x.useState(false);let[n,c]=');
+hook('window.AOS_SYSTEM_FILES?.configure(rr,yr,()=>gr(!0),Ie);',
+  'window.AOS_CMD_RUNNER?.bind({screen:n,profile:Ue,setup:()=>{N(false);if(n==="desktop")setRunnerSetup(true);else if(n==="boot"||n==="setup")c("boot")},desktop:()=>{setRunnerSetup(false);N(false);H(false);O(false);gr(false);ro(null);G(list=>list.map(win=>({...win,minimized:true})));D(null)},reset:(overrides,disabled)=>{at(overrides);mn(disabled)},folder:(folder,html)=>Xe("webapp",{name:folder.name.slice(0,-4),devCode:html,folderId:folder.id})});window.AOS_SYSTEM_FILES?.configure(rr,yr,()=>gr(!0),Ie);');
+hook('children:[(0,i.jsx)("div",{id:"aos-custom-pointer",',
+  'children:[runnerSetup&&window.AOSSetup&&(0,i.jsx)("dialog",{className:"aos-runner-setup",ref:el=>{if(el&&!el.open)el.showModal()},onCancel:()=>setRunnerSetup(false),children:(0,i.jsx)(window.AOSSetup,{React:x,languages:Vc,language:As,setLanguage:Wi,engines:MS,favicon:pr,exit:()=>setRunnerSetup(false)})}),(0,i.jsx)("div",{id:"aos-custom-pointer",');
 writeFileSync(entry,code);

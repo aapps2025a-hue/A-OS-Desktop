@@ -46,6 +46,11 @@ async function run(){
   try {
     await page.goto(root,{waitUntil:"domcontentloaded"});
     await desktop();
+    if(process.env.AOS_TEST_RUNNER==="1") {
+      await require("./test-runner.cjs")({page,desktop,snap});
+      assert.deepEqual(errors,[]);
+      return;
+    }
     await page.locator(".launcher-button").first().click();
     await page.locator(".launcher button").filter({hasText:".app Uploader"}).click();
     await page.locator(".upload-drop").waitFor();

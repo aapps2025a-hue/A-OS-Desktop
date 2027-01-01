@@ -35,6 +35,9 @@ function commit({name,password,language,engine,network,session,sessionKey}) {
     [sessionKey]:session ? JSON.stringify(session) : null,
     "aos-configured":"true"
   };
+  saveSettings(updates);
+}
+function saveSettings(updates) {
   const write=(key,value)=>value===null?store.removeItem(key):store.setItem(key,value);
   const before=new Map();
   try {
@@ -49,7 +52,7 @@ function commit({name,password,language,engine,network,session,sessionKey}) {
   }
 }
 
-window.AOSSetup = function Setup({React,languages,language,setLanguage,authenticate,sessionKey,engines,favicon}) {
+window.AOSSetup = function Setup({React,languages,language,setLanguage,authenticate,sessionKey,engines,favicon,exit}) {
   const {useState,useEffect,useRef}=React;
   const [step,setStep]=useState(0);
   const [name,setName]=useState("");
@@ -58,8 +61,8 @@ window.AOSSetup = function Setup({React,languages,language,setLanguage,authentic
   const [revealed,show]=useState([false,false]);
   const [local,setLocal]=useState(false);
   const [session,setSession]=useState(null);
-  const [engine,choose]=useState("Google");
-  const [network,select]=useState(virtual);
+  const [engine,choose]=useState(()=>exit && store.getItem("aos-search-engine") || "Google");
+  const [network,select]=useState(()=>exit && store.getItem("aos-network") || virtual);
   const [nearby,setNearby]=useState([]);
   const [busy,setBusy]=useState(false);
   const [error,report]=useState("");
@@ -67,6 +70,12 @@ window.AOSSetup = function Setup({React,languages,language,setLanguage,authentic
   const [online,connected]=useState(navigator.onLine);
   const picker=useRef(null), heading=useRef(null);
   const go=page=>{report("");setStep(page);};
+  useEffect(()=>{
+    if(exit || step===6 || busy) return;
+    const restart=()=>go(0);
+    window.addEventListener("aos-show-setup",restart);
+    return ()=>window.removeEventListener("aos-show-setup",restart);
+  },[exit,step,busy]);
   useEffect(()=>{
     heading.current?.focus({preventScroll:true});
     if(step===3) window.AOSDeviceIcons.mountPicker(picker.current);
@@ -86,9 +95,10 @@ window.AOSSetup = function Setup({React,languages,language,setLanguage,authentic
     after(520,()=>advance(60));
     after(1250,()=>{
       try {
-        commit({name:name.trim(),password:secure?passwords[0]:"",language,engine,network,session:local?null:session,sessionKey});
+        if(exit) saveSettings({"aos-language":language,"aos-search-engine":engine,"aos-network":network});
+        else commit({name:name.trim(),password:secure?passwords[0]:"",language,engine,network,session:local?null:session,sessionKey});
         advance(100);
-        after(720,()=>location.reload());
+        after(720,exit || (()=>location.reload()));
       } catch(e) { report(e.message); }
     });
     return ()=>timers.forEach(clearTimeout);
@@ -143,7 +153,7 @@ window.AOSSetup = function Setup({React,languages,language,setLanguage,authentic
       show([false,false]);
     }
     if(step===2 && !local && !session) return report("Log in, sign up or select Local Account to continue.");
-    go(step+1);
+    go(exit && step===0 ? 3 : step+1);
   }
   if(step===0) return <main className="hello-setup hello-start">
     <div>
@@ -152,6 +162,7 @@ window.AOSSetup = function Setup({React,languages,language,setLanguage,authentic
         {languages.map(l=><option key={l.code} value={l.code}>{l.native}</option>)}
       </select></label>
       <button className="hello-next" onClick={next}>Let’s GO!</button>
+      {exit && <button className="hello-leave" onClick={exit}>Back to desktop</button>}
     </div>
   </main>;
 
@@ -160,9 +171,9 @@ window.AOSSetup = function Setup({React,languages,language,setLanguage,authentic
       <header>
         <h1 id="hello-title" ref={heading} tabIndex={-1}>{pages[step]}</h1>
         {step!==6 ? <nav>
-          <button disabled={busy} className="hello-back" onClick={()=>go(step-1)}>Back</button>
+          <button disabled={busy} className="hello-back" onClick={()=>go(exit && step===3 ? 0 : step-1)}>Back</button>
           <button disabled={busy} className="hello-next" onClick={next}>Next</button>
-        </nav> : <span>System will restart when done</span>}
+        </nav> : <span>{exit?"Saving your preferences":"System will restart when done"}</span>}
       </header>
       {step===1 && <form className="hello-you" onSubmit={e=>{e.preventDefault();next();}}>
         <input aria-label="Name" autoComplete="nickname" placeholder="Name" maxLength={48} value={name} onChange={e=>setName(e.target.value)}/>
@@ -207,7 +218,7 @@ window.AOSSetup = function Setup({React,languages,language,setLanguage,authentic
       </React.Fragment>}
       {step===6 && <div className="hello-progress">
         <progress aria-label="Setting up" value={progress} max="100"/>
-        <p aria-live="polite">{progress===100?"All done. Restarting…":"Installing... "+progress+"% There."}</p>
+        <p aria-live="polite">{exit?(progress===100?"Saved":"Saving… "+progress+"%"):progress===100?"All done. Restarting…":"Installing... "+progress+"% There."}</p>
         {error && <button className="hello-back" onClick={()=>{advance(0);go(5);}}>Back</button>}
       </div>}
       {error && <div role="alert">{error}</div>}

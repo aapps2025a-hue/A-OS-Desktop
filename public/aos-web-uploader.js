@@ -18,7 +18,7 @@
   var define_AOS_BUNDLED_IMAGES_default;
   var init_define_AOS_BUNDLED_IMAGES = __esm({
     "<define:AOS_BUNDLED_IMAGES>"() {
-      define_AOS_BUNDLED_IMAGES_default = ["icons/0 battery  Charging.png", "icons/0 battery.png", "icons/38.png", "icons/Advanced Terminal.png", "icons/AI Services (Hidden App).png", "icons/aos.png", "icons/App Uploader.svg", "icons/Arrow Left.png", "icons/Arrow Right.png", "icons/Arrow Up.png", "icons/Battery.png", "icons/Browser.png", "icons/Bug.png", "icons/Bugged.png", "icons/Calculator Gloss.png", "icons/Calculator Gradient.png", "icons/Calculator.png", "icons/Camera.png", "icons/Clock.png", "icons/Cloud.png", "icons/Code.png", "icons/Company.png", "icons/Cross.png", "icons/cse.png", "icons/css.png", "icons/Dead A Screen (bsod but das).png", "icons/Downloads.png", "icons/Draw.png", "icons/Error.png", "icons/FileDrop.svg", "icons/Files.png", "icons/Full Battery  Charging.png", "icons/Full Battery.png", "icons/Half Battery Charging.png", "icons/Half Battery.png", "icons/html.png", "icons/Image.png", "icons/Images.png", "icons/Internet.png", "icons/ISO.png", "icons/js.png", "icons/Keyboard.svg", "icons/Less.png", "icons/lock.png", "icons/Low Battery Charging.png", "icons/Low Battery.png", "icons/Lucky.png", "icons/Media Files.png", "icons/Money.png", "icons/More.png", "icons/Mostly Full Battery (2).png", "icons/Mostly Full Battery.png", "icons/Music.png", "icons/Notes.png", "icons/OS Logo.png", "icons/PC.png", "icons/Profile.png", "icons/Reboot.png", "icons/Record.png", "icons/sad.png", "icons/Safe.png", "icons/Screenshot.svg", "icons/Search.svg", "icons/Security Shield Assistant.png", "icons/Security Shield.png", "icons/Settings.png", "icons/Shutdown.png", "icons/splash.png", "icons/STAR.png", "icons/Success.png", "icons/System.png", "icons/Terminal.png", "icons/terminalcmd.png", "icons/Text Editor.png", "icons/This PC.png", "icons/Tick.png", "icons/tma.png", "icons/Trash.png", "icons/Unnamed app.png", "icons/UnSafe.png", "icons/Video.png", "icons/Weather.png", "icons/zip.png", "backgrounds/A-OS 1.0 (A-OS Flower).gif", "backgrounds/A-OS Liquid Blue.png", "backgrounds/A-OS Liquid Green.png", "backgrounds/A-OS Liquid Logo.png", "backgrounds/A-OS Liquid Orange.png", "backgrounds/A-OS Liquid Purple.png", "backgrounds/A-OS Liquid Red.png", "backgrounds/A-OS, it is it.gif", "backgrounds/AI Remix.png", "backgrounds/AI.png", "backgrounds/Aqua A (Default).png", "backgrounds/Aqua A (No A).png", "backgrounds/Aqua A (Remix).png", "backgrounds/Blackish Blue.png", "backgrounds/Dark Blue.png", "backgrounds/Default A.gif", "backgrounds/Family Home.png", "backgrounds/Faro.jpg", "backgrounds/Flowers.png", "backgrounds/Leafs.png", "backgrounds/Light Blue.png", "backgrounds/Orange Shapes.png", "backgrounds/Porto.png", "backgrounds/Portugual.png", "backgrounds/Rain.png", "backgrounds/Rainy Day.png", "backgrounds/Scotland.png", "backgrounds/Sun.png", "backgrounds/Sunny Day.png", "os/A-OS Boot.gif", "os/A-OS-Boot.gif", "os/SERVER.gif", "os/splash-no-text.gif", "os/splash.gif", "pets/pixel-penguin/idle.jpg", "pets/pixel-penguin/run.gif", "pets/pixel-penguin/sleep.gif", "pets/pixel-penguin/thinking.gif"];
+      define_AOS_BUNDLED_IMAGES_default = ["icons/0 battery  Charging.png", "icons/0 battery.png", "icons/38.png", "icons/Advanced Terminal.png", "icons/AI Services (Hidden App).png", "icons/aos.png", "icons/App Uploader.svg", "icons/Arrow Left.png", "icons/Arrow Right.png", "icons/Arrow Up.png", "icons/Battery.png", "icons/Browser.png", "icons/Bug.png", "icons/Bugged.png", "icons/Calculator Gloss.png", "icons/Calculator Gradient.png", "icons/Calculator.png", "icons/Camera.png", "icons/Clock.png", "icons/Cloud.png", "icons/CMD Runner.svg", "icons/Code.png", "icons/Company.png", "icons/Cross.png", "icons/cse.png", "icons/css.png", "icons/Dead A Screen (bsod but das).png", "icons/Downloads.png", "icons/Draw.png", "icons/Error.png", "icons/FileDrop.svg", "icons/Files.png", "icons/Full Battery  Charging.png", "icons/Full Battery.png", "icons/Half Battery Charging.png", "icons/Half Battery.png", "icons/html.png", "icons/Image.png", "icons/Images.png", "icons/Internet.png", "icons/ISO.png", "icons/js.png", "icons/Keyboard.svg", "icons/Less.png", "icons/lock.png", "icons/Low Battery Charging.png", "icons/Low Battery.png", "icons/Lucky.png", "icons/Media Files.png", "icons/Money.png", "icons/More.png", "icons/Mostly Full Battery (2).png", "icons/Mostly Full Battery.png", "icons/Music.png", "icons/Notes.png", "icons/OS Logo.png", "icons/PC.png", "icons/Profile.png", "icons/Reboot.png", "icons/Record.png", "icons/sad.png", "icons/Safe.png", "icons/Screenshot.svg", "icons/Search.svg", "icons/Security Shield Assistant.png", "icons/Security Shield.png", "icons/Settings.png", "icons/Shutdown.png", "icons/splash.png", "icons/STAR.png", "icons/Success.png", "icons/System.png", "icons/Terminal.png", "icons/terminalcmd.png", "icons/Text Editor.png", "icons/This PC.png", "icons/Tick.png", "icons/tma.png", "icons/Trash.png", "icons/Unnamed app.png", "icons/UnSafe.png", "icons/Video.png", "icons/Weather.png", "icons/zip.png", "backgrounds/A-OS 1.0 (A-OS Flower).gif", "backgrounds/A-OS Liquid Blue.png", "backgrounds/A-OS Liquid Green.png", "backgrounds/A-OS Liquid Logo.png", "backgrounds/A-OS Liquid Orange.png", "backgrounds/A-OS Liquid Purple.png", "backgrounds/A-OS Liquid Red.png", "backgrounds/A-OS, it is it.gif", "backgrounds/AI Remix.png", "backgrounds/AI.png", "backgrounds/Aqua A (Default).png", "backgrounds/Aqua A (No A).png", "backgrounds/Aqua A (Remix).png", "backgrounds/Blackish Blue.png", "backgrounds/Dark Blue.png", "backgrounds/Default A.gif", "backgrounds/Family Home.png", "backgrounds/Faro.jpg", "backgrounds/Flowers.png", "backgrounds/Leafs.png", "backgrounds/Light Blue.png", "backgrounds/Orange Shapes.png", "backgrounds/Porto.png", "backgrounds/Portugual.png", "backgrounds/Rain.png", "backgrounds/Rainy Day.png", "backgrounds/Scotland.png", "backgrounds/Sun.png", "backgrounds/Sunny Day.png", "os/A-OS Boot.gif", "os/A-OS-Boot.gif", "os/SERVER.gif", "os/splash-no-text.gif", "os/splash.gif", "pets/pixel-penguin/idle.jpg", "pets/pixel-penguin/run.gif", "pets/pixel-penguin/sleep.gif", "pets/pixel-penguin/thinking.gif"];
     }
   });
 
@@ -9132,7 +9132,7 @@
     }
     const missing2 = () => OsError("ENOENT", "No such file or directory");
     const denied = () => OsError("EACCES", "This path is outside the app's private workspace.");
-    function normalize(path) {
+    function normalize2(path) {
       if (typeof path !== "string" || !path.startsWith("/") || path.length > 2048 || /[\\\0]/.test(path) || path.split("/").includes("..")) throw denied();
       return "/" + path.split("/").filter((p) => p && p !== ".").join("/");
     }
@@ -9140,13 +9140,13 @@
     for (const p of info.permissions) {
       const match = /^fs\.(read|write):(\/.*)$/.exec(p);
       if (!match) continue;
-      const root = normalize(match[2]);
+      const root = normalize2(match[2]);
       if (!inside("/home/user", root) && !inside("/tmp", root)) continue;
       readable.push(root);
       if (match[1] === "write") writable.push(root);
     }
     function checked(path, write = false) {
-      path = normalize(path);
+      path = normalize2(path);
       if (!(write ? writable : readable).some((base) => inside(base, path))) throw denied();
       return path;
     }
@@ -9391,7 +9391,7 @@
     }
   }
   function folderIcons(files) {
-    const icons = /* @__PURE__ */ new Map();
+    const icons2 = /* @__PURE__ */ new Map();
     const folders = new Map(files.filter((f) => f.type === "folder" && /\.app$/i.test(f.name)).map((f) => [f.id, /* @__PURE__ */ new Map()]));
     for (const f of files) {
       if (f.type === "file" && typeof f.content === "string") folders.get(f.parent)?.set(f.name, f.content);
@@ -9402,15 +9402,15 @@
         const ext = file.split(".").pop().toLowerCase();
         const type = { svc: "svg+xml", svg: "svg+xml", jpg: "jpeg", ico: "x-icon" }[ext] || ext;
         const b64 = src.match(/^data:[^,]*;base64,([a-z0-9+/=\s]+)$/i);
-        if (b64) icons.set(id, "data:image/" + type + ";base64," + b64[1]);
+        if (b64) icons2.set(id, "data:image/" + type + ";base64," + b64[1]);
         else if (type === "svg+xml" && /^\s*(?:<\?xml[^>]*>\s*)?<svg\b/i.test(src))
-          icons.set(id, "data:image/svg+xml," + encodeURIComponent(src));
-        else if (/^data:image\/svg\+xml,/i.test(src)) icons.set(id, src);
-        else if (/^\.\/assets\/(?:icons|os)\/[^/]+$/i.test(src)) icons.set(id, src);
-        if (icons.has(id)) break;
+          icons2.set(id, "data:image/svg+xml," + encodeURIComponent(src));
+        else if (/^data:image\/svg\+xml,/i.test(src)) icons2.set(id, src);
+        else if (/^\.\/assets\/(?:icons|os)\/[^/]+$/i.test(src)) icons2.set(id, src);
+        if (icons2.has(id)) break;
       }
     }
-    return icons;
+    return icons2;
   }
 
   // packages.js
@@ -9707,6 +9707,50 @@
     return { update, image, fromOS, reconcile };
   }
 
+  // system-reset.js
+  init_define_AOS_BUNDLED_IMAGES();
+  function refreshedFiles(files, defaults, programs, uploadFile) {
+    const byPath2 = (f) => f.parent + "\0" + f.name.toLowerCase();
+    const existing = new Map(files.map((f) => [f.id, f]));
+    const factory = /* @__PURE__ */ new Map();
+    const paths = /* @__PURE__ */ new Set();
+    for (const item of [...defaults, ...programs]) {
+      const path = byPath2(item);
+      if (paths.has(path)) continue;
+      const previous = existing.get(item.id);
+      const replace = item.systemApp || item.parent === "os-images-dir" || ["os-root", "os-images-dir", "os-apps-dir", "os-splash", "hello-app", "hello-app-html"].includes(item.id);
+      if (previous && !replace) continue;
+      const restored = { ...item };
+      if (previous?.parent === "root" && item.parent === "root") {
+        for (const axis of ["x", "y"]) if (previous[axis] != null) restored[axis] = previous[axis];
+      }
+      factory.set(item.id, restored);
+      paths.add(path);
+    }
+    const result = [...factory.values()];
+    const occupied = /* @__PURE__ */ new Set([...paths, ...files.map(byPath2)]);
+    for (const file of files) {
+      if (factory.has(file.id)) continue;
+      let keep = file;
+      if (paths.has(byPath2(file))) {
+        const dot = file.name.lastIndexOf(".");
+        const stem = dot > 0 ? file.name.slice(0, dot) : file.name, ext = dot > 0 ? file.name.slice(dot) : "";
+        let index = 1;
+        do {
+          keep = { ...file, name: stem + " (saved " + index + ")" + ext };
+          index++;
+        } while (occupied.has(byPath2(keep)));
+        occupied.add(byPath2(keep));
+      }
+      result.push(keep);
+    }
+    for (const shortcut of files) {
+      if (shortcut.uploadId && shortcut.id === shortcut.uploadId && !existing.has("os-upload-" + shortcut.uploadId))
+        result.push(uploadFile(shortcut, result));
+    }
+    return result;
+  }
+
   // system-editor.js
   init_define_AOS_BUNDLED_IMAGES();
   async function replaceEntry(file, app, html) {
@@ -9899,7 +9943,7 @@
     return registry;
   }
   function systemFiles({ files, refresh, notify, openPage, uploads }) {
-    let catalog = [], openSite, openAI;
+    let catalog = [], openSite, openAI, samples = [];
     function configure2(available, web, ai, toast) {
       catalog = available;
       openSite = web;
@@ -9956,6 +10000,7 @@
       sites = installed(catalog);
       for (const [id, site] of sites) registry.set(id, siteLauncher(id, site));
       const hello = base.find((f) => f.id === "hello-app-html");
+      samples = base.filter((f) => f.id === "hello-app" || f.id === "hello-app-html");
       registry.set("hello", { ...launcher({ id: "hello", name: "Hello", file: "Unnamed app.png" }), content: hello.content });
       defaults = [...base.filter((f) => f.id.startsWith("os-")), ...media, ...imageFiles(media), ...registry.values()];
       const merge = (f) => {
@@ -9968,6 +10013,11 @@
       }
       if (!first && !localStorage.getItem("aos-calculator-art-v1") && list.some((f) => f.id === "os-images-dir")) {
         for (const file of defaults) if (calculatorIcons.slice(1).includes(file.name)) merge(file);
+      }
+      if (!first && list.some((f) => f.id === apps)) {
+        const runner = registry.get("cmdrunner");
+        if (runner) merge(runner);
+        for (const file of defaults) if (file.name === "CMD Runner.svg") merge(file);
       }
       const desktop = list.find((f) => f.id === "hello-app");
       if (desktop) {
@@ -10039,6 +10089,25 @@
       } catch (error) {
         notify(error.message);
       }
+    }
+    function resetSystem(update) {
+      if (!ready) throw Error("Wait for A-OS to finish starting.");
+      const templates = defaults.filter((f) => !f.systemApp);
+      const programs2 = [...registry.values()];
+      const next = refreshedFiles(files(), [...templates, ...samples], programs2, uploadFile);
+      const overrides = JSON.parse(localStorage.getItem("aos-app-overrides") || "{}");
+      for (const id of registry.keys()) delete overrides[id];
+      const disabled = JSON.parse(localStorage.getItem("aos-disabled-apps") || "[]").filter((id) => !registry.has(id));
+      save(next);
+      localStorage.setItem("aos-app-overrides", JSON.stringify(overrides));
+      localStorage.setItem("aos-disabled-apps", JSON.stringify(disabled));
+      update(overrides, disabled);
+    }
+    function programs() {
+      return [...live.values()].map((file) => {
+        const original = registry.get(file.systemApp);
+        return { file, original: original?.name, title: meta(file.systemApp)?.title };
+      });
     }
     const actions = {
       filedrop: () => window.AOS_FILEDROP.open(),
@@ -10138,6 +10207,9 @@
       changed,
       without,
       restore,
+      resetSystem,
+      programs,
+      save,
       handle,
       intercept,
       meta,
@@ -10157,6 +10229,209 @@
       uploadFile,
       unavailable
     };
+  }
+
+  // cmd-runner.js
+  init_define_AOS_BUNDLED_IMAGES();
+
+  // cmd-runner.css
+  var cmd_runner_default = '.cmd-runner {\n  --ink:#102c42; --blue:#0767ca;\n  width:min(504px,calc(100vw - 28px));max-width:none;max-height:calc(100dvh - 28px);\n  margin:auto;position:fixed;inset:0;padding:20px;overflow:auto;color:var(--ink);color-scheme:light;\n  border:1px solid #fff;border-radius:25px;background:linear-gradient(135deg,#e4f7fffa,#f5f9ffef);\n  box-shadow:0 20px 70px #00112e45, inset 0 -1px 1px #b5cfe8;\n  backdrop-filter:blur(28px);font:400 14px/1.4 Poppins,"Segoe UI",sans-serif\n}\n.cmd-runner::backdrop {background:#00122547}\n.cmd-runner [hidden],.cmd-runner [role=status]:empty {display:none}\n.cmd-runner :is(input,button) {font:inherit;margin:0;padding:0;background:none;border:none;color:inherit}\n.cmd-runner button {cursor:pointer}\n.cmd-runner :focus-visible {outline:2px solid var(--blue);outline-offset:2px}\n.cmd-runner :is(header,footer,form) {display:flex;align-items:center;gap:10px}\n.cmd-runner header {margin-bottom:17px}\n.cmd-runner header span,.cmd-runner .cmd-symbol,.cmd-runner .cmd-close {display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px}\n.cmd-runner header span {background:linear-gradient(140deg,#005767,#101733);color:#78f7dd}\n.cmd-runner h2,.cmd-runner h3 {font-size:19px;font-weight:600;color:var(--ink);margin:0}\n.cmd-runner svg,.cmd-runner img {display:block;width:21px;height:21px;object-fit:contain}\n.cmd-runner .cmd-close {margin-left:auto;color:#436278;border-radius:50%}\n.cmd-runner .cmd-close:hover {background:#d7e3ec}\n.cmd-runner form {border-radius:15px;background:white;border:1px solid #bfd0e0;padding:6px 6px 6px 14px}\n.cmd-runner form:focus-within {border-color:#1381e7;box-shadow:0 0 0 3px #0e80fb1c}\n.cmd-runner input[type=text] {min-width:0;width:100%;outline:none;font-size:15px}\n.cmd-runner input::placeholder {color:#6b7f92}\n.cmd-runner .cmd-go,.cmd-runner footer button {border-radius:10px;padding:9px 18px;font-weight:600}\n.cmd-runner button.cmd-go {background:var(--blue);color:white}\n.cmd-runner button.cmd-go:hover {background:#0054a8}\n.cmd-list {margin:14px -2px 0;max-height:min(43vh,285px);padding:3px;overflow:auto}\n.cmd-list button {display:flex;width:100%;gap:12px;border-radius:14px;align-items:center;text-align:left;padding:10px}\n.cmd-list button.cmd-selected,.cmd-list button:hover {background:#fff;box-shadow:0 1px 4px #16477c18}\n.cmd-list .cmd-symbol {background:#dbeeff;color:var(--blue)}\n.cmd-list .cmd-symbol img {width:30px;height:30px}\n.cmd-list button>span:nth-child(2) {min-width:0;flex:1}\n.cmd-list b,.cmd-list small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.cmd-list b {font-size:14px;font-weight:600}\n.cmd-list small {color:#52697e;font-size:12px;margin-top:2px}\n.cmd-list button>svg {width:17px;color:#6084a2}\n.cmd-runner p {margin:12px 0 0;line-height:1.6}\n.cmd-runner [role=status] {color:#804013;font-size:13px}\n.cmd-runner footer {justify-content:end;margin-top:20px}\n@media(max-width:470px) {\n  .cmd-runner {padding:14px}\n  .cmd-runner .cmd-go,.cmd-runner footer button {padding:9px 12px}\n  .cmd-list small {white-space:normal}\n}\n@media(prefers-reduced-motion:no-preference) {\n  .cmd-runner[open] {animation:show-cmd .18s ease-out}\n  @keyframes show-cmd {from {opacity:0;translate:0 10px;scale:.98}}\n}\n';
+
+  // cmd-runner.js
+  var normalize = (text) => String(text || "").toLowerCase().replace(/\.app$/i, "").replace(/[\s._-]+/g, "");
+  var title = (name) => name.replace(/\.app$/i, "");
+  var icons = {
+    upload: '<path d="M12 16V3m-5 5 5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2v-5"/>',
+    desktop: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M12 17v4m-5 0h10"/>',
+    setup: '<path d="M4 7h5m4 0h7M4 17h10m4 0h2"/><circle cx="11" cy="7" r="2.4"/><circle cx="16" cy="17" r="2.4"/>',
+    repair: '<path d="M3 10a9 9 0 1 1 1 7m-1-7V4m0 6h6"/>'
+  };
+  var svg = (path) => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + path + "</svg>";
+  function installRunner({ system, files, upload, launchFile, icon, profile }) {
+    const style = document.createElement("style");
+    style.textContent = cmd_runner_default;
+    document.head.append(style);
+    let shell, dialog;
+    function bind(next) {
+      if (dialog?.open && (next.screen !== shell.screen || next.profile !== shell.profile)) dialog.close();
+      shell = next;
+    }
+    function open() {
+      if (dialog?.open) {
+        dialog.querySelector("input[type=text]")?.focus();
+        return;
+      }
+      if (!shell) return;
+      const owner = profile();
+      const unlocked = () => shell.screen === "desktop" && profile() === owner && !!document.querySelector(".desktop");
+      const fresh = () => shell.screen === "boot" && localStorage.getItem("aos-configured") !== "true";
+      const box = dialog = document.createElement("dialog");
+      box.className = "cmd-runner";
+      box.setAttribute("aria-labelledby", "cmd-heading");
+      box.innerHTML = '<header><span aria-hidden="true">' + svg('<path d="m4 5 7 7-7 7m9 0h7"/>') + '</span><h2 id="cmd-heading">CMD Runner</h2><button type="button" class="cmd-close" aria-label="Close">' + svg('<path d="m6 6 12 12M18 6 6 18"/>') + '</button></header><form><input type="text" aria-label="App name or command" placeholder="Type an app name or command" autocomplete="off" spellcheck="false" autofocus><button class="cmd-go" type="submit">Run</button></form><div class="cmd-list" data-no-translate=""></div><p role="status"></p><div class="cmd-confirm" hidden><h3>Restore system images and apps?</h3><p>Refresh sys replaces edited built-in apps and images with the originals and brings back missing ones. Your personal files, uploaded apps and profile stay in place.</p><footer><button type="button">Cancel</button><button type="button" class="cmd-go">Restore originals</button></footer></div><input type="file" data-aos-allowed-picker="true" hidden aria-label="Upload file">';
+      const get = (selector) => box.querySelector(selector);
+      const field = get("input[type=text]"), list = get(".cmd-list"), status = get("[role=status]"), file = get("input[type=file]");
+      const confirm2 = get(".cmd-confirm"), form = get("form");
+      let selection = 0, matches = [], working = false;
+      box.onclose = () => box.remove();
+      get(".cmd-close").onclick = () => box.close();
+      const message = (text) => {
+        status.textContent = text;
+      };
+      const items = [];
+      function add(label, detail, action, key, aliases = [], src) {
+        items.push({ label, detail, action, key, src, terms: [label, ...aliases].map(normalize).filter(Boolean) });
+      }
+      if (unlocked()) {
+        add("Upload file", "Add a file or .app to your desktop", () => file.click(), "upload", ["upld file", "upload", "import file"]);
+        add("Desktop", "Minimize windows and show the desktop", () => {
+          box.close();
+          shell.desktop();
+          document.querySelectorAll(".aos-filedrop-window [data-fd-minimize], .aos-screenshot-window [data-screenshot-minimize], .astore-app-instance [data-window-minimize]").forEach((button) => button.click());
+        }, "desktop", ["show desktop"]);
+      }
+      if (unlocked() || fresh()) {
+        add("Setup", fresh() ? "Set up A-OS" : "Language, icons, search and internet", () => {
+          box.close();
+          if (unlocked()) shell.setup();
+          else if (document.querySelector(".hello-setup")) window.dispatchEvent(new Event("aos-show-setup"));
+          else location.reload();
+        }, "setup", ["settup", "setup a-os"]);
+      }
+      if (unlocked()) {
+        add("Refresh sys", "Restore system images and apps", () => confirming(true), "repair", ["refresh system", "reset images and apps", "reset apps and images"]);
+        const overrides = JSON.parse(localStorage.getItem("aos-app-overrides") || "{}");
+        const all = files();
+        for (const { file: item, original, title: custom } of system.programs()) {
+          if (item.systemApp === "cmdrunner") continue;
+          const label = custom || overrides[item.systemApp]?.name || title(item.name);
+          const shortcut = item.uploadId && all.find((row) => row.id === item.uploadId);
+          const src = icon(item) || overrides[item.systemApp]?.icon || item.icon;
+          const aliases = [original, item.name, item.systemApp, shortcut?.name];
+          if (item.systemApp === "weba") aliases.push("browser", "internet");
+          if (item.systemApp === "storage") aliases.push("storages");
+          add(
+            label,
+            item.uploadId ? "Uploaded app" : item.systemApp?.startsWith("site-") ? "Installed app" : "A-OS app",
+            () => {
+              box.close();
+              launchFile(item);
+            },
+            "app",
+            aliases,
+            src
+          );
+        }
+        for (const folder of all.filter((item) => item.type === "folder" && /\.app$/i.test(item.name) && item.id !== "hello-app")) {
+          const entry = all.find((child) => child.parent === folder.id && /\.html\.app$/i.test(child.name));
+          if (!entry?.content) continue;
+          add(title(folder.name), "App folder", () => {
+            const reason = window.AOS_SECURITY_API.dangerReason(entry, "app");
+            if (reason) return message("A-OS Security blocked this app. " + reason);
+            box.close();
+            shell.folder(folder, entry.content);
+          }, "app", [], icon(folder) || folder.icon);
+        }
+      }
+      function confirming(show) {
+        form.hidden = list.hidden = show;
+        confirm2.hidden = !show;
+        message("");
+        (show ? get("footer button") : field).focus();
+      }
+      get("footer button").onclick = () => confirming(false);
+      get("footer .cmd-go").onclick = () => {
+        if (!unlocked()) return box.close();
+        try {
+          system.resetSystem(shell.reset);
+          box.close();
+          window.dispatchEvent(new CustomEvent("aos-notification", { detail: { message: "System images and apps restored. Reopen apps to see changes." } }));
+        } catch (error) {
+          message(error.message);
+        }
+      };
+      file.onchange = async () => {
+        const selected = file.files[0];
+        if (!selected || !unlocked()) return;
+        working = true;
+        message("Adding file\u2026");
+        try {
+          await upload(selected);
+          box.close();
+        } catch (error) {
+          message(error.message);
+        } finally {
+          file.value = "";
+          working = false;
+        }
+      };
+      function mark() {
+        [...list.children].forEach((node, i2) => node.classList.toggle("cmd-selected", i2 === selection));
+        list.children[selection]?.scrollIntoView({ block: "nearest" });
+      }
+      function run(index) {
+        if (working || !confirm2.hidden) return;
+        if (!matches[index]) return message(items.length ? "No matching app or command. Try Refresh sys for a missing app." : "Sign in to A-OS to run commands.");
+        if (!unlocked() && !(fresh() && matches[index].key === "setup")) return box.close();
+        matches[index].action();
+      }
+      function render() {
+        const query = normalize(field.value.trim().replace(/^open\s+/i, ""));
+        const score = (item) => item.terms.some((t2) => t2 === query) ? 0 : item.terms.some((t2) => t2.startsWith(query)) ? 1 : 2;
+        matches = query ? items.filter((item) => item.terms.some((t2) => t2.includes(query))).sort((a, b) => score(a) - score(b)) : items.filter((item) => item.key !== "app");
+        selection = 0;
+        list.replaceChildren();
+        message(!items.length ? "Sign in to A-OS to run commands." : !matches.length ? "No matching app or command." : "");
+        for (const [index, item] of matches.entries()) {
+          const row = document.createElement("button");
+          row.type = "button";
+          row.innerHTML = '<span class="cmd-symbol"></span><span><b></b><small></small></span>' + svg('<path d="M5 12h14m-6-6 6 6-6 6"/>');
+          row.querySelector("b").textContent = item.label;
+          row.querySelector("small").textContent = item.detail;
+          const badge = row.firstChild;
+          if (item.key !== "app") badge.innerHTML = svg(icons[item.key]);
+          else {
+            const img = document.createElement("img");
+            img.alt = "";
+            const src = item.src || "Unnamed app.png";
+            img.src = /^data:image\/|^\.\/assets\//.test(src) ? src : "./assets/icons/" + encodeURIComponent(src);
+            badge.append(img);
+          }
+          row.onclick = () => run(index);
+          list.append(row);
+        }
+        mark();
+      }
+      form.onsubmit = (e2) => {
+        e2.preventDefault();
+        run(selection);
+      };
+      field.oninput = render;
+      field.onkeydown = (e2) => {
+        if (!["ArrowDown", "ArrowUp"].includes(e2.key) || !matches.length) return;
+        e2.preventDefault();
+        selection = (selection + (e2.key === "ArrowUp" ? -1 : 1) + matches.length) % matches.length;
+        mark();
+      };
+      box.addEventListener("cancel", (e2) => {
+        if (!confirm2.hidden) {
+          e2.preventDefault();
+          confirming(false);
+        }
+      });
+      document.body.append(box);
+      render();
+      box.showModal();
+      field.focus();
+    }
+    window.addEventListener("keydown", (e2) => {
+      if (e2.ctrlKey && e2.shiftKey && e2.altKey && !e2.metaKey && (e2.code === "KeyR" || e2.key?.toLowerCase() === "r")) {
+        e2.preventDefault();
+        e2.stopImmediatePropagation();
+        if (!e2.repeat) open();
+      }
+    }, true);
+    window.AOS_CMD_RUNNER = { open, bind };
   }
 
   // uploader.js
@@ -10231,6 +10506,36 @@
       }
       throw Error("Make some space on your desktop and try again.");
     }
+    async function upload(file) {
+      if (/\.app$/i.test(file.name)) return add(file);
+      const owner = profile();
+      const scanner = window.AOS_SECURITY_API;
+      if (!scanner?.dangerReason) throw Error("Wait for A-OS Security to finish starting.");
+      const text = /^text\//i.test(file.type) || /\.(txt|md|csv|json|xml|html?|css|js|py|log|ini)$/i.test(file.name);
+      const content = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(reader.error);
+        reader.onload = () => resolve(reader.result);
+        if (text) reader.readAsText(file);
+        else reader.readAsDataURL(file);
+      });
+      if (profile() !== owner || !document.querySelector(".desktop")) throw Error("Sign in again to upload files.");
+      const list = files();
+      const taken = new Set(list.filter((f) => f.parent === "root").map((f) => f.name.toLowerCase()));
+      const original = file.name.replace(/[\\/\x00-\x1f]/g, "-");
+      const dot = original.lastIndexOf(".");
+      let name = original;
+      for (let i2 = 2; taken.has(name.toLowerCase()); i2++)
+        name = dot > 0 ? original.slice(0, dot) + " (" + i2 + ")" + original.slice(dot) : original + " (" + i2 + ")";
+      const mime2 = file.type || (text ? "text/plain" : "application/octet-stream");
+      const symbol = mime2.startsWith("image/") ? "Image.png" : mime2.startsWith("video/") ? "Video.png" : mime2.startsWith("audio/") ? "Music.png" : text ? "Text Editor.png" : "Downloads.png";
+      const item = { name, content, mime: mime2, id: crypto.randomUUID(), type: "file", parent: "root", icon: symbol, size: file.size };
+      const reason = scanner.dangerReason(item, "file");
+      if (reason) throw Error("A-OS Security blocked this file. " + reason);
+      Object.assign(item, position(list));
+      system.save([...list, item]);
+      notify(name + " added to Desktop");
+    }
     async function add(file) {
       const user = profile();
       const parsed = await inspect(file);
@@ -10281,7 +10586,7 @@
       return true;
     }
     function render(host) {
-      host.innerHTML = '<div class="upload-panel"><div class="upload-main"><h1>.app Uploader</h1><p>Install A-OS and WebOS apps on your desktop.</p><div class="upload-drop"><img alt="" src="./assets/icons/App%20Uploader.svg"><strong>Drop an .app file here</strong><span>Up to 25 MB per app</span><button type="button" class="pick-app">Choose file</button><input type="file" accept=".app" hidden aria-label="Choose .app file"></div><p class="upload-status" role="status">Saved in this browser for your current profile.</p><button type="button" class="open-apps">Open /OS/Apps</button><h2>Uploaded apps</h2><div class="upload-list"></div></div></div>';
+      host.innerHTML = '<div class="upload-panel"><div class="upload-main"><h1>.app Uploader</h1><p>Install A-OS and WebOS apps on your desktop.</p><div class="upload-drop"><img alt="" src="./assets/icons/App%20Uploader.svg"><strong>Drop an .app file here</strong><span>Up to 25 MB per app</span><button type="button" class="pick-app">Choose file</button><input type="file" data-aos-allowed-picker="true" accept=".app" hidden aria-label="Choose .app file"></div><p class="upload-status" role="status">Saved in this browser for your current profile.</p><button type="button" class="open-apps">Open /OS/Apps</button><h2>Uploaded apps</h2><div class="upload-list"></div></div></div>';
       const get = (s) => host.querySelector(s);
       const input = get("input"), pick = get(".pick-app"), pad = get(".upload-drop"), status = get(".upload-status");
       function showList() {
@@ -10320,7 +10625,7 @@
           list.append(row);
         }
       }
-      async function upload(file) {
+      async function upload2(file) {
         if (!file || pick.disabled) return;
         pick.disabled = true;
         status.textContent = "Checking app\u2026";
@@ -10339,7 +10644,7 @@
       }
       get(".open-apps").onclick = () => window.dispatchEvent(new CustomEvent("aos-files-navigate", { detail: { folder: "os-apps-dir" } }));
       pick.onclick = () => input.click();
-      input.onchange = () => upload(input.files[0]);
+      input.onchange = () => upload2(input.files[0]);
       pad.ondragover = (e2) => {
         e2.preventDefault();
         e2.stopPropagation();
@@ -10350,7 +10655,7 @@
         e2.preventDefault();
         e2.stopPropagation();
         pad.classList.remove("hover");
-        upload(e2.dataTransfer.files[0]);
+        upload2(e2.dataTransfer.files[0]);
       };
       showList();
     }
@@ -10431,6 +10736,7 @@
         app.html = app.html.replaceAll(path, () => url);
       }
     }
+    installRunner({ system, files, upload, launchFile, profile, icon });
     window.AOS_APP_UPLOADER = {
       icon,
       windowIcon: (site) => site?.aosUploader ? icon(lookup(site.aosUploader)) : system.folderIcon(site?.folderId),

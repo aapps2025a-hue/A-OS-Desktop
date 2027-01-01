@@ -1,0 +1,50 @@
+.cmd-runner {
+  --ink:#102c42; --blue:#0767ca;
+  width:min(504px,calc(100vw - 28px));max-width:none;max-height:calc(100dvh - 28px);
+  margin:auto;position:fixed;inset:0;padding:20px;overflow:auto;color:var(--ink);color-scheme:light;
+  border:1px solid #fff;border-radius:25px;background:linear-gradient(135deg,#e4f7fffa,#f5f9ffef);
+  box-shadow:0 20px 70px #00112e45, inset 0 -1px 1px #b5cfe8;
+  backdrop-filter:blur(28px);font:400 14px/1.4 Poppins,"Segoe UI",sans-serif
+}
+.cmd-runner::backdrop {background:#00122547}
+.cmd-runner [hidden],.cmd-runner [role=status]:empty {display:none}
+.cmd-runner :is(input,button) {font:inherit;margin:0;padding:0;background:none;border:none;color:inherit}
+.cmd-runner button {cursor:pointer}
+.cmd-runner :focus-visible {outline:2px solid var(--blue);outline-offset:2px}
+.cmd-runner :is(header,footer,form) {display:flex;align-items:center;gap:10px}
+.cmd-runner header {margin-bottom:17px}
+.cmd-runner header span,.cmd-runner .cmd-symbol,.cmd-runner .cmd-close {display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px}
+.cmd-runner header span {background:linear-gradient(140deg,#005767,#101733);color:#78f7dd}
+.cmd-runner h2,.cmd-runner h3 {font-size:19px;font-weight:600;color:var(--ink);margin:0}
+.cmd-runner svg,.cmd-runner img {display:block;width:21px;height:21px;object-fit:contain}
+.cmd-runner .cmd-close {margin-left:auto;color:#436278;border-radius:50%}
+.cmd-runner .cmd-close:hover {background:#d7e3ec}
+.cmd-runner form {border-radius:15px;background:white;border:1px solid #bfd0e0;padding:6px 6px 6px 14px}
+.cmd-runner form:focus-within {border-color:#1381e7;box-shadow:0 0 0 3px #0e80fb1c}
+.cmd-runner input[type=text] {min-width:0;width:100%;outline:none;font-size:15px}
+.cmd-runner input::placeholder {color:#6b7f92}
+.cmd-runner .cmd-go,.cmd-runner footer button {border-radius:10px;padding:9px 18px;font-weight:600}
+.cmd-runner button.cmd-go {background:var(--blue);color:white}
+.cmd-runner button.cmd-go:hover {background:#0054a8}
+.cmd-list {margin:14px -2px 0;max-height:min(43vh,285px);padding:3px;overflow:auto}
+.cmd-list button {display:flex;width:100%;gap:12px;border-radius:14px;align-items:center;text-align:left;padding:10px}
+.cmd-list button.cmd-selected,.cmd-list button:hover {background:#fff;box-shadow:0 1px 4px #16477c18}
+.cmd-list .cmd-symbol {background:#dbeeff;color:var(--blue)}
+.cmd-list .cmd-symbol img {width:30px;height:30px}
+.cmd-list button>span:nth-child(2) {min-width:0;flex:1}
+.cmd-list b,.cmd-list small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmd-list b {font-size:14px;font-weight:600}
+.cmd-list small {color:#52697e;font-size:12px;margin-top:2px}
+.cmd-list button>svg {width:17px;color:#6084a2}
+.cmd-runner p {margin:12px 0 0;line-height:1.6}
+.cmd-runner [role=status] {color:#804013;font-size:13px}
+.cmd-runner footer {justify-content:end;margin-top:20px}
+@media(max-width:470px) {
+  .cmd-runner {padding:14px}
+  .cmd-runner .cmd-go,.cmd-runner footer button {padding:9px 12px}
+  .cmd-list small {white-space:normal}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .cmd-runner[open] {animation:show-cmd .18s ease-out}
+  @keyframes show-cmd {from {opacity:0;translate:0 10px;scale:.98}}
+}

@@ -1,6 +1,7 @@
 import {inspect,makePage} from "./packages.js";
 import styles from "./uploader.css";
 import {systemFiles} from "./system-files.js";
+import {installRunner} from "./cmd-runner.js";
 
 if (new URLSearchParams(location.search).get("aosLiveIso") !== "1" && !window.AOS_NATIVE_BRIDGE &&
     document.documentElement.dataset.aosSurface==="desktop") install();
@@ -73,6 +74,38 @@ function install() {
     }
     throw Error("Make some space on your desktop and try again.");
   }
+  async function upload(file) {
+    if(/\.app$/i.test(file.name)) return add(file);
+    const owner=profile();
+    const scanner=window.AOS_SECURITY_API;
+    if(!scanner?.dangerReason) throw Error("Wait for A-OS Security to finish starting.");
+    const text=/^text\//i.test(file.type) || /\.(txt|md|csv|json|xml|html?|css|js|py|log|ini)$/i.test(file.name);
+    // Ordinary A-OS files use the same virtual drive format as OSInternet downloads.
+    const content=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onerror=()=>reject(reader.error);
+      reader.onload=()=>resolve(reader.result);
+      if(text) reader.readAsText(file);
+      else reader.readAsDataURL(file);
+    });
+    if(profile()!==owner || !document.querySelector(".desktop")) throw Error("Sign in again to upload files.");
+    const list=files();
+    const taken=new Set(list.filter(f=>f.parent==="root").map(f=>f.name.toLowerCase()));
+    const original=file.name.replace(/[\\/\x00-\x1f]/g,"-");
+    const dot=original.lastIndexOf(".");
+    let name=original;
+    for(let i=2;taken.has(name.toLowerCase());i++)
+      name=dot>0?original.slice(0,dot)+" ("+i+")"+original.slice(dot):original+" ("+i+")";
+    const mime=file.type || (text?"text/plain":"application/octet-stream");
+    const symbol=mime.startsWith("image/")?"Image.png":mime.startsWith("video/")?"Video.png":
+      mime.startsWith("audio/")?"Music.png":text?"Text Editor.png":"Downloads.png";
+    const item={name,content,mime,id:crypto.randomUUID(),type:"file",parent:"root",icon:symbol,size:file.size};
+    const reason=scanner.dangerReason(item,"file");
+    if(reason) throw Error("A-OS Security blocked this file. "+reason);
+    Object.assign(item,position(list));
+    system.save([...list,item]);
+    notify(name+" added to Desktop");
+  }
   async function add(file){
     const user=profile();
     const parsed=await inspect(file);
@@ -116,7 +149,7 @@ function install() {
     host.innerHTML='<div class="upload-panel"><div class="upload-main"><h1>.app Uploader</h1><p>Install A-OS and WebOS apps on your desktop.</p>'+
       '<div class="upload-drop"><img alt="" src="./assets/icons/App%20Uploader.svg"><strong>Drop an .app file here</strong>'+
       '<span>Up to 25 MB per app</span><button type="button" class="pick-app">Choose file</button>'+
-      '<input type="file" accept=".app" hidden aria-label="Choose .app file"></div>'+
+      '<input type="file" data-aos-allowed-picker="true" accept=".app" hidden aria-label="Choose .app file"></div>'+
       '<p class="upload-status" role="status">Saved in this browser for your current profile.</p>'+
       '<button type="button" class="open-apps">Open /OS/Apps</button><h2>Uploaded apps</h2><div class="upload-list"></div></div></div>';
     const get=s=>host.querySelector(s);
@@ -248,6 +281,7 @@ function install() {
       app.html=app.html.replaceAll(path,()=>url);
     }
   }
+  installRunner({system,files,upload,launchFile,profile,icon});
   window.AOS_APP_UPLOADER={
     icon,windowIcon:site=>site?.aosUploader?icon(lookup(site.aosUploader)):system.folderIcon(site?.folderId),
     bind(controls){desktop=controls;},

@@ -36,6 +36,9 @@
       [sessionKey]: session ? JSON.stringify(session) : null,
       "aos-configured": "true"
     };
+    saveSettings(updates);
+  }
+  function saveSettings(updates) {
     const write = (key, value) => value === null ? store.removeItem(key) : store.setItem(key, value);
     const before = /* @__PURE__ */ new Map();
     try {
@@ -49,7 +52,7 @@
       throw Error("Couldn\u2019t save setup. Allow site storage or free some space and try again.");
     }
   }
-  window.AOSSetup = function Setup({ React, languages, language, setLanguage, authenticate, sessionKey, engines, favicon }) {
+  window.AOSSetup = function Setup({ React, languages, language, setLanguage, authenticate, sessionKey, engines, favicon, exit }) {
     const { useState, useEffect, useRef } = React;
     const [step, setStep] = useState(0);
     const [name, setName] = useState("");
@@ -58,8 +61,8 @@
     const [revealed, show] = useState([false, false]);
     const [local, setLocal] = useState(false);
     const [session, setSession] = useState(null);
-    const [engine, choose] = useState("Google");
-    const [network, select] = useState(virtual);
+    const [engine, choose] = useState(() => exit && store.getItem("aos-search-engine") || "Google");
+    const [network, select] = useState(() => exit && store.getItem("aos-network") || virtual);
     const [nearby, setNearby] = useState([]);
     const [busy, setBusy] = useState(false);
     const [error, report] = useState("");
@@ -70,6 +73,12 @@
       report("");
       setStep(page);
     };
+    useEffect(() => {
+      if (exit || step === 6 || busy) return;
+      const restart = () => go(0);
+      window.addEventListener("aos-show-setup", restart);
+      return () => window.removeEventListener("aos-show-setup", restart);
+    }, [exit, step, busy]);
     useEffect(() => {
       heading.current?.focus({ preventScroll: true });
       if (step === 3) window.AOSDeviceIcons.mountPicker(picker.current);
@@ -92,9 +101,10 @@
       after(520, () => advance(60));
       after(1250, () => {
         try {
-          commit({ name: name.trim(), password: secure ? passwords[0] : "", language, engine, network, session: local ? null : session, sessionKey });
+          if (exit) saveSettings({ "aos-language": language, "aos-search-engine": engine, "aos-network": network });
+          else commit({ name: name.trim(), password: secure ? passwords[0] : "", language, engine, network, session: local ? null : session, sessionKey });
           advance(100);
-          after(720, () => location.reload());
+          after(720, exit || (() => location.reload()));
         } catch (e) {
           report(e.message);
         }
@@ -166,10 +176,10 @@
         show([false, false]);
       }
       if (step === 2 && !local && !session) return report("Log in, sign up or select Local Account to continue.");
-      go(step + 1);
+      go(exit && step === 0 ? 3 : step + 1);
     }
-    if (step === 0) return /* @__PURE__ */ React.createElement("main", { className: "hello-setup hello-start" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h1", { "data-no-translate": "" }, "Hello", /* @__PURE__ */ React.createElement("span", null, ".")), /* @__PURE__ */ React.createElement("label", null, /* @__PURE__ */ React.createElement("select", { "aria-label": "Language", "data-no-translate": "", value: language, onChange: (e) => setLanguage(e.target.value) }, languages.map((l) => /* @__PURE__ */ React.createElement("option", { key: l.code, value: l.code }, l.native)))), /* @__PURE__ */ React.createElement("button", { className: "hello-next", onClick: next }, "Let\u2019s GO!")));
-    return /* @__PURE__ */ React.createElement("main", { className: "hello-setup" }, /* @__PURE__ */ React.createElement("section", { className: "hello-sheet", "aria-labelledby": "hello-title", key: step }, /* @__PURE__ */ React.createElement("header", null, /* @__PURE__ */ React.createElement("h1", { id: "hello-title", ref: heading, tabIndex: -1 }, pages[step]), step !== 6 ? /* @__PURE__ */ React.createElement("nav", null, /* @__PURE__ */ React.createElement("button", { disabled: busy, className: "hello-back", onClick: () => go(step - 1) }, "Back"), /* @__PURE__ */ React.createElement("button", { disabled: busy, className: "hello-next", onClick: next }, "Next")) : /* @__PURE__ */ React.createElement("span", null, "System will restart when done")), step === 1 && /* @__PURE__ */ React.createElement("form", { className: "hello-you", onSubmit: (e) => {
+    if (step === 0) return /* @__PURE__ */ React.createElement("main", { className: "hello-setup hello-start" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h1", { "data-no-translate": "" }, "Hello", /* @__PURE__ */ React.createElement("span", null, ".")), /* @__PURE__ */ React.createElement("label", null, /* @__PURE__ */ React.createElement("select", { "aria-label": "Language", "data-no-translate": "", value: language, onChange: (e) => setLanguage(e.target.value) }, languages.map((l) => /* @__PURE__ */ React.createElement("option", { key: l.code, value: l.code }, l.native)))), /* @__PURE__ */ React.createElement("button", { className: "hello-next", onClick: next }, "Let\u2019s GO!"), exit && /* @__PURE__ */ React.createElement("button", { className: "hello-leave", onClick: exit }, "Back to desktop")));
+    return /* @__PURE__ */ React.createElement("main", { className: "hello-setup" }, /* @__PURE__ */ React.createElement("section", { className: "hello-sheet", "aria-labelledby": "hello-title", key: step }, /* @__PURE__ */ React.createElement("header", null, /* @__PURE__ */ React.createElement("h1", { id: "hello-title", ref: heading, tabIndex: -1 }, pages[step]), step !== 6 ? /* @__PURE__ */ React.createElement("nav", null, /* @__PURE__ */ React.createElement("button", { disabled: busy, className: "hello-back", onClick: () => go(exit && step === 3 ? 0 : step - 1) }, "Back"), /* @__PURE__ */ React.createElement("button", { disabled: busy, className: "hello-next", onClick: next }, "Next")) : /* @__PURE__ */ React.createElement("span", null, exit ? "Saving your preferences" : "System will restart when done")), step === 1 && /* @__PURE__ */ React.createElement("form", { className: "hello-you", onSubmit: (e) => {
       e.preventDefault();
       next();
     } }, /* @__PURE__ */ React.createElement("input", { "aria-label": "Name", autoComplete: "nickname", placeholder: "Name", maxLength: 48, value: name, onChange: (e) => setName(e.target.value) }), secure && /* @__PURE__ */ React.createElement("div", { className: "hello-pair" }, passwords.map((value, i) => /* @__PURE__ */ React.createElement("label", { key: i }, /* @__PURE__ */ React.createElement(
@@ -205,7 +215,7 @@
       setLocal(true);
       setSession(null);
       report("");
-    } }, "Local Account", /* @__PURE__ */ React.createElement("i", null)))), step === 3 && /* @__PURE__ */ React.createElement("div", { className: "hello-pack", ref: picker }), step === 4 && /* @__PURE__ */ React.createElement("div", { className: "hello-options" }, engines.map((item, index) => /* @__PURE__ */ React.createElement("button", { key: item.name, "aria-pressed": engine === item.name, onClick: () => choose(item.name) }, /* @__PURE__ */ React.createElement("span", { className: "hello-engine engine-" + index, "data-no-translate": "" }, ["G", "\u2315", "\u{1F986}"][index], /* @__PURE__ */ React.createElement("img", { alt: "", src: favicon(item.domain), onError: (e) => e.target.hidden = true })), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", { "data-no-translate": "" }, item.name), /* @__PURE__ */ React.createElement("small", null, item.copy)), /* @__PURE__ */ React.createElement("i", null)))), step === 5 && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "hello-nets" }, [{ ssid: virtual, secure: false, strength: 3 }, ...nearby].map((item) => /* @__PURE__ */ React.createElement("button", { key: item.ssid, disabled: busy, "aria-pressed": network === item.ssid, onClick: () => join(item) }, /* @__PURE__ */ React.createElement("span", { className: "hello-bars", "aria-hidden": "true" }, [1, 2, 3].map((n) => /* @__PURE__ */ React.createElement("i", { key: n, style: { opacity: n > (item.strength || 2) ? 0.24 : 1 } }))), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", { "data-no-translate": "" }, item.ssid), /* @__PURE__ */ React.createElement("small", null, network === item.ssid ? (item.ssid === virtual && !online ? "Offline" : "Connected") + " \xB7 " : "", item.secure === false ? "No password" : "Password required")), /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true" }, "\u2192")))), /* @__PURE__ */ React.createElement("button", { className: "hello-refresh", disabled: busy, onClick: scan }, busy ? "Checking\u2026" : "Refresh")), step === 6 && /* @__PURE__ */ React.createElement("div", { className: "hello-progress" }, /* @__PURE__ */ React.createElement("progress", { "aria-label": "Setting up", value: progress, max: "100" }), /* @__PURE__ */ React.createElement("p", { "aria-live": "polite" }, progress === 100 ? "All done. Restarting\u2026" : "Installing... " + progress + "% There."), error && /* @__PURE__ */ React.createElement("button", { className: "hello-back", onClick: () => {
+    } }, "Local Account", /* @__PURE__ */ React.createElement("i", null)))), step === 3 && /* @__PURE__ */ React.createElement("div", { className: "hello-pack", ref: picker }), step === 4 && /* @__PURE__ */ React.createElement("div", { className: "hello-options" }, engines.map((item, index) => /* @__PURE__ */ React.createElement("button", { key: item.name, "aria-pressed": engine === item.name, onClick: () => choose(item.name) }, /* @__PURE__ */ React.createElement("span", { className: "hello-engine engine-" + index, "data-no-translate": "" }, ["G", "\u2315", "\u{1F986}"][index], /* @__PURE__ */ React.createElement("img", { alt: "", src: favicon(item.domain), onError: (e) => e.target.hidden = true })), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", { "data-no-translate": "" }, item.name), /* @__PURE__ */ React.createElement("small", null, item.copy)), /* @__PURE__ */ React.createElement("i", null)))), step === 5 && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "hello-nets" }, [{ ssid: virtual, secure: false, strength: 3 }, ...nearby].map((item) => /* @__PURE__ */ React.createElement("button", { key: item.ssid, disabled: busy, "aria-pressed": network === item.ssid, onClick: () => join(item) }, /* @__PURE__ */ React.createElement("span", { className: "hello-bars", "aria-hidden": "true" }, [1, 2, 3].map((n) => /* @__PURE__ */ React.createElement("i", { key: n, style: { opacity: n > (item.strength || 2) ? 0.24 : 1 } }))), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", { "data-no-translate": "" }, item.ssid), /* @__PURE__ */ React.createElement("small", null, network === item.ssid ? (item.ssid === virtual && !online ? "Offline" : "Connected") + " \xB7 " : "", item.secure === false ? "No password" : "Password required")), /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true" }, "\u2192")))), /* @__PURE__ */ React.createElement("button", { className: "hello-refresh", disabled: busy, onClick: scan }, busy ? "Checking\u2026" : "Refresh")), step === 6 && /* @__PURE__ */ React.createElement("div", { className: "hello-progress" }, /* @__PURE__ */ React.createElement("progress", { "aria-label": "Setting up", value: progress, max: "100" }), /* @__PURE__ */ React.createElement("p", { "aria-live": "polite" }, exit ? progress === 100 ? "Saved" : "Saving\u2026 " + progress + "%" : progress === 100 ? "All done. Restarting\u2026" : "Installing... " + progress + "% There."), error && /* @__PURE__ */ React.createElement("button", { className: "hello-back", onClick: () => {
       advance(0);
       go(5);
     } }, "Back")), error && /* @__PURE__ */ React.createElement("div", { role: "alert" }, error)));

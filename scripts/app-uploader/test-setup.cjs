@@ -29,6 +29,11 @@ async function test(browser,secure,width,height) {
     await snap(1);
     await button("Let’s GO!").click();
     await snap(2);
+    await page.keyboard.press("Control+Shift+Alt+r");
+    const command=page.getByLabel("App name or command");
+    await command.fill("setup");
+    await command.press("Enter");
+    await button("Let’s GO!").click();
     await next();
     await page.getByRole("alert").waitFor();
     await page.getByLabel("Name",{exact:true}).fill("New User");

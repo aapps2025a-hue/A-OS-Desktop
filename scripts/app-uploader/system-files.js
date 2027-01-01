@@ -1,5 +1,6 @@
 import {imageFiles,systemImages} from "./system-images.js";
 import {folderIcons} from "./app-icons.js";
+import {refreshedFiles} from "./system-reset.js";
 import {editApp} from "./system-editor.js";
 import calculator from "./calculator.html";
 const calculatorIcons=["Calculator.png","Calculator Gloss.png","Calculator Gradient.png"];
@@ -73,7 +74,7 @@ function installed(catalog) {
 }
 
 export function systemFiles({files,refresh,notify,openPage,uploads}) {
-  let catalog=[],openSite,openAI;
+  let catalog=[],openSite,openAI,samples=[];
   function configure(available,web,ai,toast) {catalog=available;openSite=web;openAI=ai;notify=toast;}
   let launch,defaults=[],ready=false,active=false,sites=new Map(),registry=new Map(),live=new Map(),pendingSetup=false;
   const pictures=systemImages();
@@ -128,6 +129,7 @@ export function systemFiles({files,refresh,notify,openPage,uploads}) {
     sites=installed(catalog);
     for(const [id,site] of sites) registry.set(id,siteLauncher(id,site));
     const hello=base.find(f=>f.id==="hello-app-html");
+    samples=base.filter(f=>f.id==="hello-app" || f.id==="hello-app-html");
     registry.set("hello",{...launcher({id:"hello",name:"Hello",file:"Unnamed app.png"}),content:hello.content});
     defaults=[...base.filter(f=>f.id.startsWith("os-")),...media,...imageFiles(media),...registry.values()];
     const merge=f=>{if(!list.some(g=>same(f,g))) list.push({...f});};
@@ -138,6 +140,11 @@ export function systemFiles({files,refresh,notify,openPage,uploads}) {
     }
     if(!first && !localStorage.getItem("aos-calculator-art-v1") && list.some(f=>f.id==="os-images-dir")) {
       for(const file of defaults) if(calculatorIcons.slice(1).includes(file.name)) merge(file);
+    }
+    if(!first && list.some(f=>f.id===apps)) {
+      const runner=registry.get("cmdrunner");
+      if(runner) merge(runner);
+      for(const file of defaults) if(file.name==="CMD Runner.svg") merge(file);
     }
     // Keep the desktop sample pointing at its single editable source.
     const desktop=list.find(f=>f.id==="hello-app");
@@ -193,6 +200,26 @@ export function systemFiles({files,refresh,notify,openPage,uploads}) {
     if(!confirm("Restore "+missing.length+" missing A-OS files? Your existing files and changes will stay in place.")) return;
     try {save([...list,...missing]);notify("Restored "+missing.length+" system files.");}
     catch(error){notify(error.message);}
+  }
+  function resetSystem(update) {
+    if(!ready) throw Error("Wait for A-OS to finish starting.");
+    const templates=defaults.filter(f=>!f.systemApp);
+    const programs=[...registry.values()];
+    const next=refreshedFiles(files(),[...templates,...samples],programs,uploadFile);
+    const overrides=JSON.parse(localStorage.getItem("aos-app-overrides")||"{}");
+    for(const id of registry.keys()) delete overrides[id];
+    const disabled=JSON.parse(localStorage.getItem("aos-disabled-apps")||"[]").filter(id=>!registry.has(id));
+    // Both settings only shrink. Save the potentially larger file list first.
+    save(next);
+    localStorage.setItem("aos-app-overrides",JSON.stringify(overrides));
+    localStorage.setItem("aos-disabled-apps",JSON.stringify(disabled));
+    update(overrides,disabled);
+  }
+  function programs() {
+    return [...live.values()].map(file=>{
+      const original=registry.get(file.systemApp);
+      return {file,original:original?.name,title:meta(file.systemApp)?.title};
+    });
   }
   const actions={
     filedrop:()=>window.AOS_FILEDROP.open(),pet:()=>window.AOS_PET.open(),
@@ -270,7 +297,7 @@ export function systemFiles({files,refresh,notify,openPage,uploads}) {
   const edit=file=>editApp({file:live.get(file.id),original:registry.get(file.systemApp),parse,
     get:id=>live.get(id),valid:id=>registry.has(id),uploads,notify,
     write:updated=>save(files().map(f=>f.id===updated.id?updated:f))});
-  return {init,configure,bind(fn){launch=fn;},changed,without,restore,handle,intercept,meta,edit,editable,navigate,
+  return {init,configure,bind(fn){launch=fn;},changed,without,restore,resetSystem,programs,save,handle,intercept,meta,edit,editable,navigate,
     folderIcon:id=>automaticIcons.get(id),
     calculatorIcon,calculatorIndex:()=>Math.max(0,calculatorIcons.indexOf(program("calculator")?.icon)),
     image:pictures.image,reconcile:pictures.reconcile,fromOS:pictures.fromOS,
