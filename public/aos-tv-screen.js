@@ -99,6 +99,7 @@
   };
 
   const open = () => {
+    if (window.AOS_SYSTEM_FILES?.intercept("tvscreen")) return;
     const existing = document.getElementById(WINDOW_ID);
     if (existing) {
       existing.focus();
@@ -123,6 +124,7 @@
     syncRunningButton();
   };
 
+  if (window.AOS_SYSTEM_FILES) window.AOS_OPEN_TV_SCREEN = open;
   const addLauncherApp = () => {
     document.querySelectorAll(".desktop .launcher").forEach((launcher) => {
       if (launcher.querySelector(`#${LAUNCHER_ID}`)) return;

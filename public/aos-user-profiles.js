@@ -5,6 +5,7 @@
   extras = extras.concat(["aos-accent-color", "aos-bg-animation", "aos-cloud-clipboard", "aos-files-quick-pins", "aos-files-sidepins", "aos-file-handlers", "aos-glassmorphism-mode", "aos-pointer-text-enabled", "aos-pointer-text", "aos-window-blur", "aos-window-transparency", "aos-browser-pending-tab", "aos-startup-sound-id", "aos-auto-apply-cloud", "aos-auto-backup", "aos-active-emoji-pack"]);
   extras = extras.concat(["aos-taskbar-layout", "aos-taskbar-size", "aos-taskbar-order", "aos-taskbar-desktop-shortcuts", "aos-taskbar-browser-pins", "aos-widget-safe-positions", "aos-search-placement", "aos-home-search-position"]);
   extras = extras.concat(["aos-notification-sounds", "aos-notification-volume", "aos-notification-tone", "aos-ringtone-tone"]);
+  extras.push("aos-system-inventory-v1","aos-calculator-art-v1");
   function workspaceKey(name) { return "aos-profile-workspace-" + encodeURIComponent(name || "Person"); }
   function passwordKey(name) { return "aos-profile-password-" + encodeURIComponent(name || "Person"); }
   function personalKeys() {

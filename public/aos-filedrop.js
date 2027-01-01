@@ -441,6 +441,7 @@
   }
 
   function open() {
+    if (window.AOS_SYSTEM_FILES?.intercept("filedrop")) return;
     ensureWindow();
     windowElement.hidden = false;
     windowElement.classList.remove("aos-filedrop-minimized");

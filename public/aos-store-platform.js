@@ -709,6 +709,7 @@
 
   function openApp(app, options) {
     app = normalizeApp(app);
+    if (window.AOS_SYSTEM_FILES?.intercept("site-" + app.slug)) return;
     options = options || {};
     if (app.slug === "a-store-dev") return openDeveloper();
     if (app.slug === "a-ai") {
@@ -1118,6 +1119,7 @@
   }
 
   function openDeveloper(existingApp) {
+    if (window.AOS_SYSTEM_FILES?.intercept("a-store-dev")) return;
     var previous = document.querySelector(".astore-dev-window");
     if (previous) {
       focusAppWindow(previous.closest(".astore-window-layer"));

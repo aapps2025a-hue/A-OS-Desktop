@@ -1068,6 +1068,7 @@
     var first = parts.shift().toLowerCase();
     var known = ["home", "os", "root", "documents", "downloads"];
     var current = userRoot ? userRoot.id : first === "os" || first === "root" ? "root" : first === "documents" ? "documents" : first === "downloads" ? "downloads" : "home";
+    if (first === "os" && window.AOS_SYSTEM_FILES && !userRoot) current = "os-root";
     if (userRoot || known.indexOf(first) === -1) parts.unshift(first);
     var fileId = "";
     parts.forEach(function (part, index) {
@@ -1191,6 +1192,10 @@
     var current = resolveFilesAddress(pathSpan.textContent.trim());
     var currentFolder = storedFiles().find(function (item) { return item && item.id === current.folder && item.systemPath; });
     var displayPath = currentFolder ? currentFolder.systemPath + "/" : pathSpan.textContent.trim();
+    if (window.AOS_SYSTEM_FILES && /^os-/.test(current.folder)) {
+      var route = fileFolderChain(current.folder, storedFiles());
+      if (route.chain[0]?.id === "os-root") displayPath = "/" + route.chain.map(item => item.name).join("/");
+    }
     if (document.activeElement !== input && input.value !== displayPath) input.value = displayPath;
     if (root.dataset.aosFilesLocationReady !== "true") {
       root.dataset.aosFilesLocationReady = "true";

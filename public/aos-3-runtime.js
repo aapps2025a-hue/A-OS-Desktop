@@ -198,6 +198,7 @@
   }
 
   function openChildGames() {
+    if (window.AOS_SYSTEM_FILES?.intercept("childgames")) return;
     closeChildGames();
     var overlay = document.createElement("section");
     overlay.id = "aos-child-games";
@@ -322,6 +323,7 @@
   }
 
   function openFamily() {
+    if (window.AOS_SYSTEM_FILES?.intercept("family")) return;
     var previous = document.getElementById("aos-family-app");
     if (previous) { previous.remove(); return; }
     var overlay = document.createElement("section");
@@ -601,7 +603,7 @@
     scanTimer = window.setTimeout(scan, 50);
   }
 
-  window.AOS_FAMILY_DEVICE = {open: openFamily, state: state};
+  window.AOS_FAMILY_DEVICE = {open: openFamily, games: openChildGames, state: state};
   window.addEventListener("aos-open-family", openFamily);
   document.addEventListener("submit", terminalCapture, true);
   document.addEventListener("click", adultChallenge, true);

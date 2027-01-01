@@ -81,7 +81,12 @@
     menu.querySelector("header strong").textContent = "A-OS System Menu";
     menu.querySelector("header small").textContent = "Recovery and personalization";
     body.replaceChildren();
-    mainActions.forEach(function (action) { body.appendChild(actionButton(action)); });
+    mainActions.forEach(function (action) {
+      if (action.id === "repair" && window.AOS_SYSTEM_FILES) {
+        action = {...action, label:"Restore missing system files", copy:"Add missing files back to /OS without restarting"};
+      }
+      body.appendChild(actionButton(action));
+    });
     body.querySelector("button").focus();
   }
 
@@ -182,6 +187,7 @@
 
   function repairAos() {
     closeMenu();
+    if (window.AOS_SYSTEM_FILES) return window.AOS_SYSTEM_FILES.restore();
     var recovery = new URL("./a-os-recovery.html", window.location.href);
     recovery.searchParams.set("reason", "manual-repair");
     recovery.searchParams.set("from", "system-menu");
@@ -266,7 +272,7 @@
 
   function openMenu() {
     if (document.getElementById(OVERLAY_ID)) return closeMenu();
-    var menu = menuShell("A-OS System Menu", "Recovery and personalization");
+    var menu = menuShell("A-OS System Menu", window.AOS_SYSTEM_FILES ? "System files and personalization" : "Recovery and personalization");
     menu.addEventListener("click", function (event) { handleMenuClick(menu, event); });
     menu.addEventListener("submit", function (event) {
       event.preventDefault();

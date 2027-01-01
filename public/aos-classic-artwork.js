@@ -108,6 +108,7 @@
   function refreshClassicAssets(root) {
     var scope = root && root.querySelectorAll ? root : document;
     scope.querySelectorAll("img[src], source[src]").forEach(function (asset) {
+      if (asset.tagName === "IMG") window.AOS_SYSTEM_FILES?.reconcile(asset);
       var source = asset.getAttribute("src");
       var versioned = versionClassicAsset(source);
       if (versioned !== source) asset.setAttribute("src", versioned);

@@ -257,7 +257,9 @@
     updatePinState();
   }
 
+  window.AOS_OPEN_SEARCH = showSearch;
   function showSearch() {
+    if (window.AOS_SYSTEM_FILES?.intercept("syssearch")) return;
     var root = createSearch();
     root.hidden = false;
     renderSearch();

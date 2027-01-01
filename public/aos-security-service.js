@@ -173,11 +173,13 @@
       reportStorageFull(normalizedKey);
       return;
     }
+    if (this === window.localStorage) window.AOS_SYSTEM_FILES?.changed(normalizedKey, value);
     if (this === window.localStorage && !internalWrite && !/^aos-security-|^aos-antivirus-/.test(normalizedKey) && automaticChecksEnabled()) scheduleScan(80);
   };
 
   Storage.prototype.removeItem = function (key) {
     nativeRemoveItem.call(this, key);
+    if (this === window.localStorage) window.AOS_SYSTEM_FILES?.changed(String(key), null);
     if (this === window.localStorage && !internalWrite && !/^aos-security-|^aos-antivirus-/.test(String(key)) && automaticChecksEnabled()) scheduleScan(80);
   };
 
