@@ -93,6 +93,12 @@ Firebase Hosting:
 firebase deploy --only hosting --project a-os-desktop
 ```
 
+Firebase sends desktop visitors directly to the GitHub Pages desktop. The
+predeploy script stages the Firebase build in `.firebase/desktop-hosting`.
+Only the legacy `/a-os.html` entry checks for an embedded Windows companion
+before forwarding browser visits. The companion requires a same-origin desktop.
+Store pages, downloads and `/version.json` remain on Firebase.
+
 GitHub Pages publishes automatically whenever the `main` branch is pushed.
 The Pages workflow prepares a copy of `public` with project-relative asset URLs;
 it does not modify the Firebase build.
