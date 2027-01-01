@@ -95,6 +95,13 @@ export async function inspect(file) {
 function bootFrame(initial, urls, entry) {
   const channel = new MessageChannel();
   parent.postMessage({type:"aos-upload-ready"},"*",[channel.port2]);
+  window.addEventListener("keydown",event=>{
+    if(event.isTrusted && event.ctrlKey && event.altKey && event.shiftKey && event.code==="KeyR") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if(!event.repeat) channel.port1.postMessage({runner:true});
+    }
+  },true);
   const saved = new Map(initial);
   function update(next) {
     const pairs = [...next];

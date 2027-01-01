@@ -1,4 +1,6 @@
 import css from "./cmd-runner.css";
+import {installDesktop} from "./desktop-process.js";
+import {startGuest} from "./guest.js";
 
 const normalize=text=>String(text||"").toLowerCase().replace(/\.app$/i,"").replace(/[\s._-]+/g,"");
 const title=name=>name.replace(/\.app$/i,"");
@@ -16,21 +18,30 @@ export function installRunner({system,files,upload,launchFile,icon,profile}) {
   document.head.append(style);
   let shell,dialog;
   function bind(next) {
-    if(dialog?.open && (next.screen!==shell.screen || next.profile!==shell.profile)) dialog.close();
+    if(dialog?.open && shell?.screen==="desktop" && (next.screen!==shell.screen || next.profile!==shell.profile)) dialog.close();
     shell=next;
+    if(window.AOS_RUNNER_PENDING && system.builtins().length) {
+      delete window.AOS_RUNNER_PENDING;
+      queueMicrotask(()=>open());
+    }
   }
-  function open() {
+  function showDesktop() {
+    shell.desktop();
+    document.querySelectorAll(".aos-filedrop-window [data-fd-minimize], .aos-screenshot-window [data-screenshot-minimize], .astore-app-instance [data-window-minimize]").forEach(button=>button.click());
+  }
+  installDesktop(system,open,showDesktop);
+  function open(command,guestFile) {
     if(dialog?.open) { dialog.querySelector("input[type=text]")?.focus();return; }
-    if(!shell) return;
     const owner=profile();
-    const unlocked=()=>shell.screen==="desktop" && profile()===owner && !!document.querySelector(".desktop");
-    const fresh=()=>shell.screen==="boot" && localStorage.getItem("aos-configured")!=="true";
+    const unlocked=()=>shell?.screen==="desktop" && profile()===owner && !!document.querySelector(".desktop");
+    const fresh=()=>localStorage.getItem("aos-configured")!=="true";
+    const guest=!unlocked() && !window.AOS_GUEST;
     const box=dialog=document.createElement("dialog");
     box.className="cmd-runner";
     box.setAttribute("aria-labelledby","cmd-heading");
     box.innerHTML='<header><span aria-hidden="true">'+svg('<path d="m4 5 7 7-7 7m9 0h7"/>')+'</span><h2 id="cmd-heading">CMD Runner</h2>'+
       '<button type="button" class="cmd-close" aria-label="Close">'+svg('<path d="m6 6 12 12M18 6 6 18"/>')+'</button></header>'+
-      '<form><input type="text" aria-label="App name or command" placeholder="Type an app name or command" autocomplete="off" spellcheck="false" autofocus>'+
+      '<form><input type="text" aria-label="App name or command" placeholder="Type an app name or command" autocomplete="off" spellcheck="false">'+
       '<button class="cmd-go" type="submit">Run</button></form>'+
       '<div class="cmd-list" data-no-translate=""></div><p role="status"></p>'+
       '<div class="cmd-confirm" hidden><h3>Restore system images and apps?</h3>'+
@@ -48,28 +59,41 @@ export function installRunner({system,files,upload,launchFile,icon,profile}) {
     function add(label,detail,action,key,aliases=[],src) {
       items.push({label,detail,action,key,src,terms:[label,...aliases].map(normalize).filter(Boolean)});
     }
+    if(guest) {
+      const notice=document.createElement("p");
+      notice.className="cmd-guest-note";
+      notice.textContent="Signed out · Commands open a temporary guest desktop. Files disappear when you leave.";
+      form.after(notice);
+      const enter=(name,file)=>{box.close();startGuest(name,file);};
+      add("Upload file","Add a file to the guest desktop",()=>file.click(),"upload",["upld file","upload","import file"]);
+      add("Desktop","Start a guest desktop",()=>enter("desktop"),"desktop",["show desktop"]);
+      add("Setup",fresh()?"Set up A-OS":"Open guest preferences",()=>{
+        if(!fresh()) return enter("setup");
+        box.close();
+        if(document.querySelector(".hello-setup")) window.dispatchEvent(new Event("aos-show-setup"));
+        else location.reload();
+      },"setup",["settup","setup a-os"]);
+      add("Refresh sys","Restore guest apps and images",()=>enter("refresh sys"),"repair",["refresh system","reset images and apps"]);
+      for(const app of system.builtins()) {
+        if(["desktop","cmdrunner"].includes(app.systemApp)) continue;
+        const aliases=[app.systemApp];
+        if(app.systemApp==="weba") aliases.push("browser","internet");
+        add(title(app.name),"Open as Guest",()=>enter(app.systemApp),"app",aliases,app.icon);
+      }
+    }
+    if(window.AOS_GUEST) add("Leave guest","Discard guest files and go back",window.AOS_GUEST.leave,"desktop",["exit","log out"]);
     if(unlocked()){
       add("Upload file","Add a file or .app to your desktop",()=>file.click(),"upload",["upld file","upload","import file"]);
       add("Desktop","Minimize windows and show the desktop",()=>{
-        box.close();
-        shell.desktop();
-        document.querySelectorAll(".aos-filedrop-window [data-fd-minimize], .aos-screenshot-window [data-screenshot-minimize], .astore-app-instance [data-window-minimize]").forEach(button=>button.click());
+        if(window.AOS_DESKTOP.start()) box.close();
+        else message("Desktop.app is missing or changed. Run refresh sys to restore it.");
       },"desktop",["show desktop"]);
-    }
-    if(unlocked()||fresh()) {
-      add("Setup",fresh()?"Set up A-OS":"Language, icons, search and internet",()=>{
-        box.close();
-        if(unlocked()) shell.setup();
-        else if(document.querySelector(".hello-setup")) window.dispatchEvent(new Event("aos-show-setup"));
-        else location.reload();
-      },"setup",["settup","setup a-os"]);
-    }
-    if(unlocked()){
+      add("Setup","Language, icons, search and internet",()=>{box.close();shell.setup();},"setup",["settup","setup a-os"]);
       add("Refresh sys","Restore system images and apps",()=>confirming(true),"repair",["refresh system","reset images and apps","reset apps and images"]);
       const overrides=JSON.parse(localStorage.getItem("aos-app-overrides")||"{}");
       const all=files();
       for(const {file:item,original,title:custom} of system.programs()) {
-        if(item.systemApp==="cmdrunner") continue;
+        if(item.systemApp==="cmdrunner" || item.systemApp==="desktop") continue;
         const label=custom||overrides[item.systemApp]?.name||title(item.name);
         const shortcut=item.uploadId && all.find(row=>row.id===item.uploadId);
         const src=icon(item)||overrides[item.systemApp]?.icon||item.icon;
@@ -100,12 +124,14 @@ export function installRunner({system,files,upload,launchFile,icon,profile}) {
       if(!unlocked()) return box.close();
       try {
         system.resetSystem(shell.reset);
+        if(!window.AOS_DESKTOP.current()) window.AOS_DESKTOP.start();
         box.close();
         window.dispatchEvent(new CustomEvent("aos-notification",{detail:{message:"System images and apps restored. Reopen apps to see changes."}}));
       } catch(error) { message(error.message); }
     };
-    file.onchange=async()=>{
-      const selected=file.files[0];
+    file.onchange=()=>receive(file.files[0]);
+    async function receive(selected) {
+      if(selected && guest) {box.close();return startGuest("upload",selected);}
       if(!selected||!unlocked()) return;
       working=true;
       message("Adding file…");
@@ -121,8 +147,8 @@ export function installRunner({system,files,upload,launchFile,icon,profile}) {
     }
     function run(index) {
       if(working || !confirm.hidden) return;
-      if(!matches[index]) return message(items.length?"No matching app or command. Try Refresh sys for a missing app.":"Sign in to A-OS to run commands.");
-      if(!unlocked() && !(fresh()&&matches[index].key==="setup")) return box.close();
+      if(!matches[index]) return message("No matching app or command. Try Refresh sys for a missing app.");
+      if(!guest && !unlocked() && !window.AOS_GUEST) return box.close();
       matches[index].action();
     }
     function render() {
@@ -131,7 +157,7 @@ export function installRunner({system,files,upload,launchFile,icon,profile}) {
       matches=query?items.filter(item=>item.terms.some(t=>t.includes(query))).sort((a,b)=>score(a)-score(b)):items.filter(item=>item.key!=="app");
       selection=0;
       list.replaceChildren();
-      message(!items.length?"Sign in to A-OS to run commands.":!matches.length?"No matching app or command.":"");
+      message(!matches.length?"No matching app or command.":"");
       for(const [index,item] of matches.entries()) {
         const row=document.createElement("button");
         row.type="button";
@@ -164,13 +190,36 @@ export function installRunner({system,files,upload,launchFile,icon,profile}) {
     });
     document.body.append(box);
     render();box.showModal();field.focus();
+    if(guestFile) receive(guestFile);
+    else if(command) {
+      field.value=command;
+      render();
+      if(matches[0]?.terms.includes(normalize(command))) run(0);
+    }
   }
 
   window.addEventListener("keydown",e=>{
     if(e.ctrlKey && e.shiftKey && e.altKey && !e.metaKey && (e.code==="KeyR"||e.key?.toLowerCase()==="r")) {
       e.preventDefault();e.stopImmediatePropagation();
-      if(!e.repeat) open();
+      if(!e.repeat) {
+        if(!system.builtins().length && document.readyState!=="complete") window.AOS_RUNNER_PENDING=true;
+        else open();
+      }
     }
   },true);
-  window.AOS_CMD_RUNNER={open,bind};
+  function taskManager(){
+    if(shell?.screen!=="desktop" || dialog?.open) return false;
+    const task=system.get("os-program-taskmanager");
+    if(!task) return false;
+    launchFile(task);
+    return true;
+  }
+  window.AOS_CMD_RUNNER={open,bind,taskManager};
+  window.dispatchEvent(new Event("aos-runner-installed"));
+  window.addEventListener("load",()=>{
+    if(window.AOS_RUNNER_PENDING) {
+      delete window.AOS_RUNNER_PENDING;
+      open();
+    }
+  },{once:true});
 }

@@ -8,6 +8,7 @@ const calculatorIcons=["Calculator.png","Calculator Gloss.png","Calculator Gradi
 const version="aos-system-inventory-v1";
 const apps="os-apps-dir";
 const extras=[
+  ["desktop","Desktop","This PC.png"],
   ["company","Company","Company.png"],["lucky","Lucky","Lucky.png"],["money","Money","Money.png"],
   ["star","STAR","STAR.png"],["safe","Safe","Safe.png"],["unsafe","Unsafe Lab","UnSafe.png"],
   ["bugged","Bug Inspector","Bugged.png"],["dead","Dead A Screen","Dead A Screen (bsod but das).png"],
@@ -74,7 +75,7 @@ function installed(catalog) {
 }
 
 export function systemFiles({files,refresh,notify,openPage,uploads}) {
-  let catalog=[],openSite,openAI,samples=[];
+  let catalog=[],openSite,openAI,samples=[],builtins=[];
   function configure(available,web,ai,toast) {catalog=available;openSite=web;openAI=ai;notify=toast;}
   let launch,defaults=[],ready=false,active=false,sites=new Map(),registry=new Map(),live=new Map(),pendingSetup=false;
   const pictures=systemImages();
@@ -121,6 +122,7 @@ export function systemFiles({files,refresh,notify,openPage,uploads}) {
     // Ignore template OS entries after legacy removal, never erase saved files.
     const list=deleted && !localStorage.getItem("aos-files")?existing.filter(f=>!f.id.startsWith("os-")):[...existing];
     registry=new Map([...native,...extras].map(item=>[item.id,launcher(item)]));
+    builtins=[...registry.values()];
     const calculatorFile=registry.get("calculator");
     const previous=list.find(f=>f.id===calculatorFile.id);
     // Upgrade only the original launcher. Preserve custom edits and deletions.
@@ -131,6 +133,7 @@ export function systemFiles({files,refresh,notify,openPage,uploads}) {
     const hello=base.find(f=>f.id==="hello-app-html");
     samples=base.filter(f=>f.id==="hello-app" || f.id==="hello-app-html");
     registry.set("hello",{...launcher({id:"hello",name:"Hello",file:"Unnamed app.png"}),content:hello.content});
+    builtins.push(registry.get("hello"));
     defaults=[...base.filter(f=>f.id.startsWith("os-")),...media,...imageFiles(media),...registry.values()];
     const merge=f=>{if(!list.some(g=>same(f,g))) list.push({...f});};
     for(const f of base) if(!f.id.startsWith("os-") && !f.id.startsWith("hello-app")) merge(f);
@@ -144,6 +147,7 @@ export function systemFiles({files,refresh,notify,openPage,uploads}) {
     if(!first && list.some(f=>f.id===apps)) {
       const runner=registry.get("cmdrunner");
       if(runner) merge(runner);
+      if(!localStorage.getItem("aos-desktop-app-v1")) merge(registry.get("desktop"));
       for(const file of defaults) if(file.name==="CMD Runner.svg") merge(file);
     }
     // Keep the desktop sample pointing at its single editable source.
@@ -183,6 +187,7 @@ export function systemFiles({files,refresh,notify,openPage,uploads}) {
       if(!Array.isArray(list)) return;
       if(ready || localStorage.getItem(version)) index(list);
       if(ready && !localStorage.getItem("aos-calculator-art-v1")) localStorage.setItem("aos-calculator-art-v1","1");
+      if(ready && program("desktop")) localStorage.setItem("aos-desktop-app-v1","1");
       if(pendingSetup) {
         pendingSetup=false;
         localStorage.setItem(version,"1");
@@ -198,7 +203,11 @@ export function systemFiles({files,refresh,notify,openPage,uploads}) {
     const missing=[...defaults.filter(f=>!f.systemApp),...registry.values()].filter(f=>!list.some(item=>same(item,f)));
     if(!missing.length) return notify("All system files are present. Use Edit .app to reset a changed launcher.");
     if(!confirm("Restore "+missing.length+" missing A-OS files? Your existing files and changes will stay in place.")) return;
-    try {save([...list,...missing]);notify("Restored "+missing.length+" system files.");}
+    try {
+      save([...list,...missing]);
+      if(missing.some(file=>file.systemApp==="desktop")) window.AOS_DESKTOP?.start();
+      notify("Restored "+missing.length+" system files.");
+    }
     catch(error){notify(error.message);}
   }
   function resetSystem(update) {
@@ -222,6 +231,7 @@ export function systemFiles({files,refresh,notify,openPage,uploads}) {
     });
   }
   const actions={
+    desktop:()=>window.AOS_DESKTOP.start(),
     filedrop:()=>window.AOS_FILEDROP.open(),pet:()=>window.AOS_PET.open(),
     syssearch:()=>window.AOS_OPEN_SEARCH(),family:()=>window.AOS_FAMILY_DEVICE.open(),
     childgames:()=>window.AOS_FAMILY_DEVICE.games(),"a-store-dev":()=>window.AOS_STORE_PLATFORM.openDeveloper(),
@@ -298,6 +308,8 @@ export function systemFiles({files,refresh,notify,openPage,uploads}) {
     get:id=>live.get(id),valid:id=>registry.has(id),uploads,notify,
     write:updated=>save(files().map(f=>f.id===updated.id?updated:f))});
   return {init,configure,bind(fn){launch=fn;},changed,without,restore,resetSystem,programs,save,handle,intercept,meta,edit,editable,navigate,
+    builtins:()=>builtins,
+    desktopReady:()=>parse(program("desktop"))?.app==="desktop",
     folderIcon:id=>automaticIcons.get(id),
     calculatorIcon,calculatorIndex:()=>Math.max(0,calculatorIcons.indexOf(program("calculator")?.icon)),
     image:pictures.image,reconcile:pictures.reconcile,fromOS:pictures.fromOS,

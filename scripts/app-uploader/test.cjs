@@ -40,11 +40,23 @@ async function run(){
       await password.fill("TestPassword42");
       await page.getByRole("button",{name:"Continue",exact:true}).click();
     }
+    await page.locator("main.desktop").waitFor({timeout:12000});
+    if(await page.locator(".cmd-restart").isVisible()){
+      if(!await page.evaluate(()=>window.AOS_SYSTEM_FILES.desktopReady())) return;
+      await page.locator(".cmd-restart").click();
+      await page.locator(".cmd-runner[open]").getByRole("textbox").fill("desktop");
+      await page.keyboard.press("Enter");
+    }
     await page.locator(".shelf").first().waitFor({timeout:12000});
     await page.waitForTimeout(700);
   };
   try {
     await page.goto(root,{waitUntil:"domcontentloaded"});
+    if(process.env.AOS_TEST_DESKTOP==="1") {
+      await require("./test-desktop.cjs")({page,snap});
+      assert.deepEqual(errors,[]);
+      return;
+    }
     await desktop();
     if(process.env.AOS_TEST_RUNNER==="1") {
       await require("./test-runner.cjs")({page,desktop,snap});

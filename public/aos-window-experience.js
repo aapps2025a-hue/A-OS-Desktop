@@ -189,6 +189,7 @@
   }
 
   function openTaskManager() {
+    if (window.AOS_CMD_RUNNER?.taskManager()) return;
     var shelfButton = document.querySelector('.shelf button[aria-label="Task Manager"]');
     if (shelfButton) {
       shelfButton.click();

@@ -1,0 +1,96 @@
+const assert=require("node:assert/strict");
+module.exports=async({page,snap})=>{
+  const password=page.locator('input[type="password"]:visible').first();
+  const guest=page.frameLocator(".cmd-guest iframe");
+  const runner=host=>host.locator(".cmd-runner[open] input[type=text]");
+  const run=async(command,host=page)=>{
+    await page.keyboard.press("Control+Shift+Alt+r");
+    await runner(host).fill(command);
+    await runner(host).press("Enter");
+  };
+  const login=async(random)=>{
+    await password.waitFor({timeout:17000});
+    // Make the two outcomes reproducible without adding a user-facing override.
+    await page.evaluate(value=>{window.originalRandom=Math.random;Math.random=()=>value;},random);
+    await password.fill("TestPassword42");
+    await page.getByRole("button",{name:"Continue",exact:true}).click();
+    await page.locator("main.desktop").waitFor();
+    await page.evaluate(()=>{Math.random=window.originalRandom;});
+  };
+  const leave=async()=>{
+    await page.getByRole("button",{name:"Leave guest"}).click();
+    await page.locator(".cmd-guest").waitFor({state:"detached"});
+    await password.waitFor();
+  };
+  const stopped=async()=>{
+    await page.locator(".cmd-restart").waitFor();
+    for(const selector of [".shelf",".wallmark",".desktop-files",".desk-shortcut","#aos-desktop-widgets-layer",".aos-widget-launcher",".aos-home-search",".aos-concept-widget-rail"])
+      assert.equal(await page.locator(selector).first().isVisible(),false,selector);
+    const style=await page.locator("main.desktop").evaluate(node=>{
+      const css=getComputedStyle(node);
+      return [css.backgroundColor,css.backgroundImage];
+    });
+    assert.deepEqual(style,["rgb(0, 0, 0)","none"]);
+  };
+  await password.waitFor({timeout:17000});
+  const saved=await page.evaluate(()=>localStorage.getItem("aos-files"));
+  await run("Settings");
+  await guest.locator(".system-window").filter({hasText:"Settings"}).first().waitFor();
+  assert.equal(await guest.locator("body").evaluate(()=>localStorage.getItem("aos-profile")),"Guest");
+  assert.equal(await guest.locator("body").evaluate(()=>localStorage.getItem("aos-profile-password-Person")),null);
+  await run("desktop",guest);
+  await guest.locator(".system-window:visible").waitFor({state:"hidden"});
+  await leave();
+  const picker=page.waitForEvent("filechooser");
+  await run("upld file");
+  await (await picker).setFiles({name:"OnlyGuest.txt",mimeType:"text/plain",buffer:Buffer.from("temporary")});
+  await guest.locator(".desktop-files").getByText("OnlyGuest.txt").waitFor();
+  await snap("guest-upload");
+  await leave();
+  assert.equal(await page.evaluate(()=>localStorage.getItem("aos-files")),saved);
+  await run("desktop");
+  await guest.locator(".shelf").first().waitFor();
+  assert.equal(await guest.getByText("OnlyGuest.txt").count(),0);
+  await leave();
+  console.log("PASS lock screen, signed-out apps, guest uploads and profile separation");
+  await login(.049);
+  await stopped();
+  await snap("stopped-unlock");
+  await run("desktop.app");
+  await page.locator(".shelf").first().waitFor();
+  await page.keyboard.press("Control+Shift+t");
+  const desktopTask=page.getByText("Desktop.app",{exact:true});
+  await desktopTask.click();
+  await page.getByRole("button",{name:"End Task"}).click();
+  await stopped();
+  assert.equal(await desktopTask.count(),0);
+  assert.equal(await page.locator(".system-window:visible").count(),1);
+  await run("Calculator");
+  const calc=page.frameLocator(".aos-calculator-host iframe");
+  await calc.getByRole("button",{name:"Equals"}).click();
+  await run("desktop");
+  await page.locator(".shelf").first().waitFor();
+  await desktopTask.waitFor({state:"attached"});
+  assert.equal(await desktopTask.count(),1);
+  await page.reload({waitUntil:"domcontentloaded"});
+  await login(.05);
+  await page.locator(".shelf").first().waitFor();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage["aos-files"]).filter(f=>f.name==="Desktop.app"&&f.parent==="os-apps-dir").length),1);
+  await page.evaluate(()=>localStorage.setItem("aos-files",JSON.stringify(JSON.parse(localStorage["aos-files"]).filter(f=>f.systemApp!=="desktop"))));
+  await page.reload({waitUntil:"domcontentloaded"});
+  await login(.6);
+  await stopped();
+  await page.locator(".cmd-restart").click();
+  await runner(page).fill("refresh sys");
+  await runner(page).press("Enter");
+  await page.locator(".cmd-confirm").getByText("Restore originals").click();
+  await page.locator(".shelf").first().waitFor();
+  console.log("PASS 5% threshold, desktop termination and relaunch, focused app shortcut and Desktop.app recovery");
+  const {skipDesktop}=await import("./desktop-process.js");
+  assert(skipDesktop({tasks:40},[],()=>.9));
+  assert(skipDesktop({unresponsiveApps:10},[],()=>.9));
+  assert(!skipDesktop({tasks:39},Array(40).fill({app:"taskmanager"}),()=>.9));
+  assert(skipDesktop(null,Array(40).fill({app:"notes"}),()=>.9));
+  assert.equal(Array.from({length:20},(_,i)=>skipDesktop(null,[],()=>i/20)).filter(Boolean).length,1);
+  console.log("PASS overloaded desktop and single roll per 20 equal intervals");
+};

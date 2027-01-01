@@ -89,4 +89,20 @@ hook('window.AOS_SYSTEM_FILES?.configure(rr,yr,()=>gr(!0),Ie);',
   'window.AOS_CMD_RUNNER?.bind({screen:n,profile:Ue,setup:()=>{N(false);if(n==="desktop")setRunnerSetup(true);else if(n==="boot"||n==="setup")c("boot")},desktop:()=>{setRunnerSetup(false);N(false);H(false);O(false);gr(false);ro(null);G(list=>list.map(win=>({...win,minimized:true})));D(null)},reset:(overrides,disabled)=>{at(overrides);mn(disabled)},folder:(folder,html)=>Xe("webapp",{name:folder.name.slice(0,-4),devCode:html,folderId:folder.id})});window.AOS_SYSTEM_FILES?.configure(rr,yr,()=>gr(!0),Ie);');
 hook('children:[(0,i.jsx)("div",{id:"aos-custom-pointer",',
   'children:[runnerSetup&&window.AOSSetup&&(0,i.jsx)("dialog",{className:"aos-runner-setup",ref:el=>{if(el&&!el.open)el.showModal()},onCancel:()=>setRunnerSetup(false),children:(0,i.jsx)(window.AOSSetup,{React:x,languages:Vc,language:As,setLanguage:Wi,engines:MS,favicon:pr,exit:()=>setRunnerSetup(false)})}),(0,i.jsx)("div",{id:"aos-custom-pointer",');
+// Expose Desktop.app as one running process, independently of its windows.
+hook('function US(){const [runnerSetup,setRunnerSetup]=x.useState(false);let[n,c]=(0,x.useState)("boot"),',
+  'function US(){const [runnerSetup,setRunnerSetup]=x.useState(false);let[n,c]=(0,x.useState)("boot");x.useLayoutEffect(()=>{window.AOS_DESKTOP?.screen(n,A)},[n]);let ');
+hook('function $j({windows:n=[],closeWindow:c,focusWindow:d,openApp:u}){const[m,p]',
+  'function $j({windows:n=[],closeWindow:c,focusWindow:d,openApp:u}){const desktopTask=window.AOS_DESKTOP?x.useSyncExternalStore(window.AOS_DESKTOP.subscribe,window.AOS_DESKTOP.current):null;const[m,p]');
+hook('],D=n.map((O,_)=>{var ie,ee;const ae=!!O.minimized',
+  '],D=[...desktopTask?[desktopTask]:[],...n.map((O,_)=>{var ie,ee;const ae=!!O.minimized');
+hook('windowId:O.id,isBackground:!1}}),A=[...D,...q]', 'windowId:O.id,isBackground:!1}})],A=[...D,...q]');
+hook('N=()=>{Q&&(Q.windowId&&c&&c(Q.windowId)', 'N=()=>{if(Q&&Q===desktopTask){window.AOS_DESKTOP.stop();h(null);return}Q&&(Q.windowId&&c&&c(Q.windowId)');
+hook('z=()=>{Q!=null&&Q.windowId&&d&&d(Q.windowId)', 'z=()=>{if(Q&&Q===desktopTask)return window.AOS_DESKTOP.start();Q!=null&&Q.windowId&&d&&d(Q.windowId)');
+// A sandboxed Guest has no service worker or cross-device profile.
+hook('"serviceWorker"in navigator&&navigator.serviceWorker.getRegistrations()', '!window.AOS_GUEST&&"serviceWorker"in navigator&&navigator.serviceWorker.getRegistrations()');
+hook('catch{}this.startPolling()}}getCurrentEmail()', 'catch{}if(!window.AOS_GUEST)this.startPolling()}}getCurrentEmail()');
+hook('ya=(w="login")=>{clearInterval(Ft.current.provision)',
+  'ya=(w="login")=>{if(window.AOS_GUEST&&w==="desktop")return c(w);clearInterval(Ft.current.provision)');
+hook('rememberSize:h,compact:g,appOverride:b}){const smallCalculator', 'rememberSize:h,compact:g,appOverride:b}){if(window.AOS_GUEST)y=2;const smallCalculator');
 writeFileSync(entry,code);

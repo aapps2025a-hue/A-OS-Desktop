@@ -106,16 +106,27 @@ dedicated package icon tests.
 
 On A-OS Web, press **Ctrl + Shift + Alt + R** or open **CMD Runner** from
 the app menu. Type an app name and press Enter. Use the arrows to choose
-between matches.
+between matches. The shortcut also works on the Hello and sign-in screens.
+Before sign-in, apps and uploads open on an isolated Guest desktop with
+temporary storage. **Leave guest** discards that session and returns to
+the original screen. On a new device, `setup` still starts the real setup.
 
 - `setup` or `settup` opens Hello. On an existing desktop it keeps your account.
-- `desktop` minimizes windows.
+- `desktop` starts Desktop.app and minimizes windows.
 - `upld file` opens a file picker and adds a file or .app to the desktop.
 - `refresh sys` asks before replacing edited or missing system images and
   apps with the originals. It keeps your documents and uploaded apps.
 
-Set `AOS_TEST_RUNNER=1` when running `node test.cjs` to exercise these commands
-in an isolated browser profile.
+In Task Manager, select **Desktop.app** and **End Task** to stop the
+desktop without closing other windows. Click CMD Runner or use the shortcut
+to start it again. If `/OS/Apps/Desktop.app` is missing, use `refresh sys`.
+Each successful password unlock has a 1 in 20 chance of starting with
+the desktop stopped. This also happens at the overload threshold of 40
+non-core windows or 10 unresponsive apps. Manual restarts skip the random
+check. The existing crash guard still handles overloads above those limits.
+
+Set `AOS_TEST_RUNNER=1` or `AOS_TEST_DESKTOP=1` when running `node test.cjs`
+to exercise command handling or Guest and desktop recovery in a test profile.
 
 ## Publish
 

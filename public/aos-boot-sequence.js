@@ -3,6 +3,21 @@
 
   if (window.top !== window || window.AOS_BOOT_GIF) return;
 
+  // Keep the first shortcut while the web desktop scripts are downloading.
+  if (document.documentElement.dataset.aosSurface === "desktop" &&
+      new URLSearchParams(location.search).get("aosLiveIso") !== "1") {
+    function queueRunner(event) {
+      if (window.AOS_CMD_RUNNER || window.AOS_NATIVE_BRIDGE || !event.ctrlKey ||
+          !event.altKey || !event.shiftKey || event.metaKey || event.code !== "KeyR") return;
+      event.preventDefault();
+      window.AOS_RUNNER_PENDING = true;
+    }
+    window.addEventListener("keydown", queueRunner, true);
+    window.addEventListener("aos-runner-installed", function () {
+      window.removeEventListener("keydown", queueRunner, true);
+    }, {once:true});
+  }
+
   var CHOICE_KEY = "aos-boot-gif-choice";
   var APP_GIFS_KEY = "aos-boot-gif-apps";
   var DEFAULT_ID = "default";

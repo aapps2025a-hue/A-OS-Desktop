@@ -48,3 +48,32 @@
   .cmd-runner[open] {animation:show-cmd .18s ease-out}
   @keyframes show-cmd {from {opacity:0;translate:0 10px;scale:.98}}
 }
+.cmd-runner .cmd-guest-note {font-size:12px;color:#476178}
+.cmd-guest[open] {
+  position:fixed;inset:0;margin:0;display:grid;grid-template-rows:auto minmax(0,1fr);
+  width:100%;height:100%;max-width:none;max-height:none;padding:0;border:none;
+  background:#132e43;color:white;font:13px/1.3 Poppins,"Segoe UI",sans-serif
+}
+.cmd-guest header {display:flex;align-items:center;gap:12px;padding:6px 12px}
+.cmd-guest header span {font-size:12px;color:#cce7f6}
+.cmd-guest header button {margin-left:auto;flex:none;color:white;font:inherit;background:#ffffff19;border:1px solid #ffffff55;border-radius:8px;padding:5px 10px;cursor:pointer}
+.cmd-guest header button:hover {background:#ffffff32}
+.cmd-guest iframe {width:100%;height:100%;border:0}
+.cmd-guest p {position:absolute;left:50%;top:45%;translate:-50% 0;text-align:center}
+.cmd-restart:not([hidden]) {
+  position:fixed;bottom:20px;inset-inline:0;margin-inline:auto;width:max-content;transform:none!important;z-index:2147483000;
+  display:flex;align-items:center;gap:13px;text-align:left;
+  font:500 14px/1.5 Poppins,"Segoe UI",sans-serif;white-space:nowrap;cursor:pointer;
+  background:#101921;border:1px solid #344350;color:#e9f7ff;border-radius:16px;padding:10px 17px
+}
+.cmd-restart b {color:#77defc;font:600 22px/1 monospace}
+.cmd-restart small {display:block;font-size:11px;color:#aabfce}
+.cmd-restart:is(:hover,:focus-visible) {border-color:#73dafb;background:#142332}
+html[data-desktop-stopped] :is(body,#root,main.desktop) {background:#000!important}
+html[data-desktop-stopped] main.desktop::before,
+html[data-desktop-stopped] main.desktop::after,
+html[data-desktop-stopped] #aos-desktop-widgets-layer,
+html[data-desktop-stopped] .aos-concept-snapbar,
+html[data-desktop-stopped] .aos-concept-widget-rail,
+html[data-desktop-stopped] #aos-pet-desktop,
+html[data-desktop-stopped] main.desktop > :not(.window-host,.system-window,.aos-runner-setup,#aos-custom-pointer,[role="alert"],[role="dialog"]) {display:none!important}

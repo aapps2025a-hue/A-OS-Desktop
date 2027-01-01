@@ -23,10 +23,35 @@ async function test(browser,secure,width,height) {
     return r.abort();
   });
   try {
-    await page.goto(root,{waitUntil:"domcontentloaded"});
+    if(!secure){
+      let release;
+      const waiting=new Promise(resolve=>{release=resolve;});
+      await page.route("**/aos-web-uploader.js*",async route=>{
+        await waiting;
+        await route.continue();
+      },{times:1});
+      await page.goto(root,{waitUntil:"commit"});
+      try {
+        await page.waitForFunction(()=>!!window.AOS_BOOT_GIF);
+        await page.keyboard.press("Control+Shift+Alt+r");
+      } finally {release();}
+      const pending=page.getByLabel("App name or command");
+      await pending.waitFor();
+      await page.keyboard.press("Escape");
+    } else await page.goto(root,{waitUntil:"domcontentloaded"});
     await page.locator("#aos-boot-sequence").waitFor({state:"detached"});
     await page.locator(".hello-start").waitFor();
     await snap(1);
+    if(!secure) {
+      await page.keyboard.press("Control+Shift+Alt+r");
+      const runner=page.getByLabel("App name or command");
+      await runner.fill("calculator");
+      await runner.press("Enter");
+      const guest=page.frameLocator(".cmd-guest iframe");
+      await guest.frameLocator(".aos-calculator-host iframe").getByRole("button",{name:"Equals"}).waitFor();
+      await page.getByRole("button",{name:"Leave guest"}).click();
+      assert.notEqual(await page.evaluate(()=>localStorage.getItem("aos-configured")),"true");
+    }
     await button("Let’s GO!").click();
     await snap(2);
     await page.keyboard.press("Control+Shift+Alt+r");
@@ -74,6 +99,12 @@ async function test(browser,secure,width,height) {
     if(secure){
       await page.locator(".login-modern input[type=password]").first().fill("test-only");
       await button("Continue").click();
+      await page.locator("main.desktop").waitFor();
+      if(await page.locator(".cmd-restart").isVisible()){
+        await page.keyboard.press("Control+Shift+Alt+r");
+        await page.getByLabel("App name or command").fill("desktop");
+        await page.keyboard.press("Enter");
+      }
     }
     await page.locator(".shelf").first().waitFor();
     const state=await page.evaluate(()=>({

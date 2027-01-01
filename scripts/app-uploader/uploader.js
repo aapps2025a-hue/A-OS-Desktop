@@ -56,6 +56,11 @@ function install() {
     return database;
   }
   async function data(store,operation,id,value){
+    if(window.AOS_GUEST) {
+      const memory=window.AOS_GUEST.packages,key=store+":"+id;
+      if(operation==="put") return memory.set(key,value);
+      return memory[operation](key);
+    }
     const database=await db();
     return new Promise((resolve,reject)=>{
       const tx=database.transaction(store,operation==="get"?"readonly":"readwrite");
@@ -219,6 +224,10 @@ function install() {
     const port=event.ports[0];
     port.onmessage=({data:msg})=>{
       if (!record.host.isConnected || profile()!==record.user) {port.close();return;}
+      if(msg?.runner===true && record.host.contains(document.activeElement)) {
+        window.AOS_CMD_RUNNER.open();
+        return;
+      }
       if (msg?.close===true) {
         record.host.closest(".system-window")?.querySelector('button[title="Close"],button[aria-label="Close"]')?.click();
         return;
