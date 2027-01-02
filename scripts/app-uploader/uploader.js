@@ -1,4 +1,4 @@
-import {inspect,makePage} from "./packages.js";
+import {inspect,makePage,openPackagePage} from "./packages.js";
 import styles from "./uploader.css";
 import {systemFiles} from "./system-files.js";
 import {installRunner} from "./cmd-runner.js";
@@ -15,6 +15,27 @@ function install() {
   const files=()=>JSON.parse(localStorage.getItem("aos-files")||"[]");
   const isUpload=item=>item?.type==="file" && /^web-upload-[a-f0-9-]{36}$/.test(item.uploadId);
   const lookup=id=>system.get("os-upload-"+id);
+  // Standalone HTML apps can also be authored in Files. Exclude shortcuts,
+  // private launchers and internal files of folder packages.
+  function looseApps(list){
+    const parents=new Map(list.map(item=>[item.id,item]));
+    return list.filter(item=>{
+      if(item.type!=="file" || item.systemApp || item.uploadId || item.protected || item.hidden ||
+         !/\.app$/i.test(item.name) || !/^\s*</.test(item.content) || item.parent==="os-apps-dir" ||
+         /^(?:os-|sysuser|hello-app)/i.test(item.id)) return false;
+      let parent=item.parent;
+      const seen=new Set();
+      while(parent && parent!=="root"){
+        if(seen.has(parent) || /^(?:trash|sysuser|os-root)$/i.test(parent)) return false;
+        seen.add(parent);
+        const folder=parents.get(parent);
+        if(!folder) break;
+        if(folder.hidden || folder.protected || /^(?:SYSUSER|Trash)$|\.app$/i.test(folder.name)) return false;
+        parent=folder.parent;
+      }
+      return true;
+    });
+  }
   const key=(id,user=profile())=>JSON.stringify([user,id]);
   let desktop, database;
   // Keep large and animated icons in the original archive. Copying them to
@@ -144,6 +165,10 @@ function install() {
 
   function launchFile(file) {
     if(system.handle(file)) return true;
+    if(!isUpload(file) && file?.type==="file" && /\.app$/i.test(file.name) && looseApps(files()).some(f=>f.id===file.id)){
+      desktop.launch({name:file.name.slice(0,-4),domain:"local.app",aosUploader:"loose:"+file.id});
+      return true;
+    }
     if (!isUpload(file)) return false;
     if(!lookup(file.uploadId)) return system.unavailable(file.name);
     const name=file.name.replace(/\.app$/i,"");
@@ -224,6 +249,16 @@ function install() {
     const port=event.ports[0];
     port.onmessage=({data:msg})=>{
       if (!record.host.isConnected || profile()!==record.user) {port.close();return;}
+      if(window.AOS_APP_ACTIONS?.handle(record.frame,msg,target=>{
+        const {app,user,id}=record;
+        openPackagePage(app.resources,app.entry,target,async(frame,entry)=>{
+          const initial=await data("state","get",id)||[];
+          if(!frame.isConnected || profile()!==user) return;
+          const page={...app,entry,html:new TextDecoder().decode(app.resources.get(entry))};
+          frames.set(frame.contentWindow,{host:frame,frame,user,id,app:page});
+          frame.srcdoc=makePage(page,initial);
+        });
+      })) return;
       if(msg?.runner===true && record.host.contains(document.activeElement)) {
         window.AOS_CMD_RUNNER.open();
         return;
@@ -245,7 +280,8 @@ function install() {
     const user=profile(), id=key(uploadId,user);
     host.textContent="Checking app…";
     const uploaded=uploadId.startsWith("web-upload-");
-    const item=uploaded?lookup(uploadId):system.get(uploadId);
+    const loose=uploadId.startsWith("loose:");
+    const item=loose?looseApps(files()).find(f=>f.id===uploadId.slice(6)):uploaded?lookup(uploadId):system.get(uploadId);
     if(!item) throw Error("The app is missing from /OS/Apps.");
     const file=uploaded?await data("files","get",id):new File([item.content],item.name);
     if(!file) throw Error("This app is unavailable in this profile. Upload the original file again.");
@@ -262,14 +298,14 @@ function install() {
     const initial=await data("state","get",id)||[];
     const calculator=uploadId==="os-program-calculator";
     if(calculator) initial.push(["calculator-icon",String(system.calculatorIndex())]);
-    if(!host.isConnected || profile()!==user || !system.get(item.id)) return;
+    if(!host.isConnected || profile()!==user || !(loose?looseApps(files()).some(f=>f.id===item.id):system.get(item.id))) return;
     const frame=document.createElement("iframe");
     frame.setAttribute("sandbox","allow-scripts");
     frame.referrerPolicy="no-referrer";
     frame.title=file.name;
     frame.srcdoc=makePage(app,initial);
     host.replaceChildren(frame);
-    frames.set(frame.contentWindow,{host,user,id,calculator});
+    frames.set(frame.contentWindow,{host,user,id,calculator,frame,app});
     if(calculator) {
       frame.addEventListener("load",()=>{if(host.isConnected) frame.focus();},{once:true});
     }
@@ -298,7 +334,7 @@ function install() {
       app.html=app.html.replaceAll(path,()=>url);
     }
   }
-  installRunner({system,files,upload,launchFile,profile,icon});
+  installRunner({system,files,upload,launchFile,profile,icon,looseApps});
   window.AOS_APP_UPLOADER={
     icon,windowIcon:site=>site?.aosUploader?icon(lookup(site.aosUploader)):system.folderIcon(site?.folderId),
     bind(controls){desktop=controls;},

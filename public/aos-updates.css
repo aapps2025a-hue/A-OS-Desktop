@@ -1,0 +1,55 @@
+html.aos-compact-status .desktop .shelf .status :is(.aos-status-battery,.aos-status-date) {display:none!important}
+html.aos-compact-status .desktop .shelf .status {min-width:0!important;width:auto!important;gap:9px!important;padding-inline:13px!important}
+.desktop .quick:has(.aos-alerts) {max-height:calc(100dvh - 139px)!important;overflow-y:auto!important;overscroll-behavior:contain}
+.quick .aos-alerts {margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #708aab44;font-size:13px}
+.aos-alerts-heading,.aos-alert-item,.aos-restore-head,.aos-restore-row,.aos-restore-actions {
+  display:flex;align-items:center;justify-content:space-between;gap:10px
+}
+.aos-alerts-heading strong {font-size:15px}
+.aos-alerts-heading span,.aos-alert-item time {font-size:11px;opacity:.75}
+.aos-alert-list {display:grid;gap:6px;max-height:min(215px,29dvh);overflow:auto;overscroll-behavior:contain;margin-top:8px}
+.aos-alert-item {background:#f8fbffdd;color:#1b365b;border-radius:13px;padding:10px 10px 10px 13px;overflow-wrap:anywhere}
+.aos-alert-item time {margin-left:9px;white-space:nowrap}
+.aos-alert-item p {margin:3px 0 0;font-size:13px;line-height:1.4;white-space:pre-wrap}
+.quick .aos-alerts button,.aos-restore button {
+  display:inline-grid;place-items:center;flex:none;width:auto;height:auto;min-height:28px;padding:4px 10px;
+  color:#185499;background:#e8f2fe;border:0;border-radius:10px;font:inherit;font-size:12px;cursor:pointer
+}
+.quick .aos-alert-item button,.aos-restore-head button {width:28px;height:28px;padding:0;font:20px/1 system-ui}
+.quick .aos-alerts button:hover,.aos-restore button:hover {background:#d4e8ff}
+.chrome-app main .aos-option-row {
+  box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:15px;width:min(720px,100%);
+  border-radius:16px;border:1px solid #ffffffb8;padding:13px 16px;margin:0 0 12px;background:#ffffffa8;
+  color:#1a2d49;cursor:pointer;font:inherit;text-align:left;line-height:1.45
+}
+.chrome-app main .aos-option-row:hover {background:#ffffffd9}
+.aos-option-row small,.aos-restore-row small {display:block;margin-top:4px;font-size:13px;color:#536984}
+.aos-option-row span[aria-hidden] {background:#fff;border-radius:8px;line-height:20px;text-align:center;width:20px}
+.aos-option-row input {width:38px;height:22px;flex:none;border-radius:18px;background:#91a5b9;appearance:none;cursor:pointer;padding:3px}
+.aos-option-row input::after {display:block;width:16px;height:16px;border-radius:50%;background:white;content:"";box-shadow:0 1px 4px #15294f44}
+.aos-option-row input:checked {background:#146bd7}
+.aos-option-row input:checked::after {transform:translateX(16px)}
+dialog.aos-restore {
+  box-sizing:border-box;width:min(530px,94vw);max-height:90dvh;overflow:auto;padding:22px;margin:auto;
+  color:#142d4c;background:#f3f8ff;border:1px solid white;border-radius:24px;box-shadow:0 18px 78px #021e4955;
+  font:14px/1.5 var(--aos-font,"Segoe UI",sans-serif)
+}
+.aos-restore::backdrop {background:#00183766;backdrop-filter:blur(5px)}
+.aos-restore h2 {font-weight:600;font-size:22px;line-height:1.3;margin:0}
+.desktop .quick:has(.aos-alerts) .quick-tiles {grid-template-columns:repeat(3,minmax(0,1fr))}
+.desktop .quick:has(.aos-alerts) .quick-tiles > * {min-width:0}
+.aos-restore p {font-size:14px;color:#445e7a;margin:10px 0 16px}
+.aos-restore p[role=status] {margin:14px 0 0}
+.aos-restore p:empty {display:none}
+.aos-restore-list {display:grid;gap:7px;max-height:48dvh;overflow:auto;overscroll-behavior:contain}
+.aos-restore-row {padding:11px 14px;border-radius:13px;background:white;border:1px solid #dbe7f7;cursor:pointer}
+.aos-restore-row:has(input:checked) {border-color:#1674e8;background:#e6f2ff}
+.aos-restore-row div {flex:1;min-width:0;overflow-wrap:anywhere}
+.aos-restore-row img {width:38px;height:38px;object-fit:contain;border-radius:9px}
+.aos-restore-row input {width:18px;height:18px;accent-color:#1269d4}
+.aos-restore-actions {justify-content:flex-end;margin-top:16px}
+.aos-restore-actions button {min-height:38px;font-size:14px;padding:8px 14px}
+.aos-restore-actions button:last-child,.aos-restore-row button {background:#125ec8;color:white}
+.aos-restore button:disabled {opacity:.5;cursor:default}
+.aos-restore-actions button:last-child:hover,.aos-restore-row button:hover {background:#094da8}
+.aos-restore-return {position:fixed;right:10px;top:36px;z-index:2147483620;padding:6px 12px;border:1px solid #fff8;border-radius:20px;background:#143558ed;color:white;cursor:pointer;font-size:12px}

@@ -12,7 +12,7 @@ const icons={
 };
 const svg=path=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';
 
-export function installRunner({system,files,upload,launchFile,icon,profile}) {
+export function installRunner({system,files,upload,launchFile,icon,profile,looseApps}) {
   const style=document.createElement("style");
   style.textContent=css;
   document.head.append(style);
@@ -30,6 +30,43 @@ export function installRunner({system,files,upload,launchFile,icon,profile}) {
     document.querySelectorAll(".aos-filedrop-window [data-fd-minimize], .aos-screenshot-window [data-screenshot-minimize], .astore-app-instance [data-window-minimize]").forEach(button=>button.click());
   }
   installDesktop(system,open,showDesktop);
+  function addPrograms(add,close,message) {
+    const overrides=JSON.parse(localStorage.getItem("aos-app-overrides")||"{}");
+    const all=files();
+    for(const {file:item,original,title:custom} of system.programs()) {
+      if(item.systemApp==="cmdrunner" || item.systemApp==="desktop") continue;
+      const label=custom||overrides[item.systemApp]?.name||title(item.name);
+      const shortcut=item.uploadId && all.find(row=>row.id===item.uploadId);
+      const src=icon(item)||overrides[item.systemApp]?.icon||item.icon;
+      const aliases=[original,item.name,item.systemApp,shortcut?.name];
+      if(item.systemApp==="weba") aliases.push("browser","internet");
+      if(item.systemApp==="storage") aliases.push("storages");
+      add(label,item.uploadId?"Uploaded app":item.systemApp?.startsWith("site-")?"Installed app":"A-OS app",
+        ()=>{close();launchFile(item);},"app",aliases,src);
+    }
+    for(const file of looseApps(all)){
+      add(title(file.name),"A-OS Files",()=>{close();launchFile(file);},"app",[file.name],file.icon||"Unnamed app.png");
+    }
+    for(const folder of all.filter(item=>item.type==="folder" && /\.app$/i.test(item.name) && item.id!=="hello-app" && !item.hidden && !item.protected)) {
+      const entry=all.find(child=>child.parent===folder.id && /\.html\.app$/i.test(child.name));
+      if(!entry?.content) continue;
+      add(title(folder.name),"App folder",()=>{
+        const reason=window.AOS_SECURITY_API.dangerReason(entry,"app");
+        if(reason) return message("A-OS Security blocked this app. "+reason);
+        close();shell.folder(folder,entry.content);
+      },"app",[folder.name],icon(folder)||folder.icon);
+    }
+  }
+  function appEntries() {
+    if(shell?.screen!=="desktop") return [];
+    const list=[];
+    addPrograms((name,detail,action,key,aliases,src)=>{
+      const image=src||"System.png";
+      const url=/^(?:data:image\/|blob:|https?:|\.?\/)/i.test(image)?image:"./assets/icons/"+image;
+      list.push({name,detail,action,aliases:aliases.filter(Boolean),icon:url,type:"App"});
+    },()=>{},message=>window.dispatchEvent(new CustomEvent("aos-notification",{detail:{message}})));
+    return list;
+  }
   function open(command,guestFile) {
     if(dialog?.open) { dialog.querySelector("input[type=text]")?.focus();return; }
     const owner=profile();
@@ -90,28 +127,7 @@ export function installRunner({system,files,upload,launchFile,icon,profile}) {
       },"desktop",["show desktop"]);
       add("Setup","Language, icons, search and internet",()=>{box.close();shell.setup();},"setup",["settup","setup a-os"]);
       add("Refresh sys","Restore system images and apps",()=>confirming(true),"repair",["refresh system","reset images and apps","reset apps and images"]);
-      const overrides=JSON.parse(localStorage.getItem("aos-app-overrides")||"{}");
-      const all=files();
-      for(const {file:item,original,title:custom} of system.programs()) {
-        if(item.systemApp==="cmdrunner" || item.systemApp==="desktop") continue;
-        const label=custom||overrides[item.systemApp]?.name||title(item.name);
-        const shortcut=item.uploadId && all.find(row=>row.id===item.uploadId);
-        const src=icon(item)||overrides[item.systemApp]?.icon||item.icon;
-        const aliases=[original,item.name,item.systemApp,shortcut?.name];
-        if(item.systemApp==="weba") aliases.push("browser","internet");
-        if(item.systemApp==="storage") aliases.push("storages");
-        add(label,item.uploadId?"Uploaded app":item.systemApp?.startsWith("site-")?"Installed app":"A-OS app",
-          ()=>{box.close();launchFile(item);},"app",aliases,src);
-      }
-      for(const folder of all.filter(item=>item.type==="folder" && /\.app$/i.test(item.name) && item.id!=="hello-app")) {
-        const entry=all.find(child=>child.parent===folder.id && /\.html\.app$/i.test(child.name));
-        if(!entry?.content) continue;
-        add(title(folder.name),"App folder",()=>{
-          const reason=window.AOS_SECURITY_API.dangerReason(entry,"app");
-          if(reason) return message("A-OS Security blocked this app. "+reason);
-          box.close();shell.folder(folder,entry.content);
-        },"app",[],icon(folder)||folder.icon);
-      }
+      addPrograms(add,()=>box.close(),message);
     }
     function confirming(show) {
       form.hidden=list.hidden=show;
@@ -214,7 +230,25 @@ export function installRunner({system,files,upload,launchFile,icon,profile}) {
     launchFile(task);
     return true;
   }
-  window.AOS_CMD_RUNNER={open,bind,taskManager};
+  // Resolve ordinary launchers on the active desktop. Never interpret app
+  // input as a Runner command, path, URL or system-management action.
+  const launchable=new Set(["files","calculator","notes","settings","store","paint","weba",
+    "terminalapp","taskmanager","mediaview","zipviewer","minesweeper","music","video",
+    "images","filedrop","pet","clock","a-ai","syssearch","appuploader","codeviewer"]);
+  function lookupApp(name) {
+    if(shell?.screen!=="desktop" || !document.querySelector("main.desktop") || dialog?.open) return;
+    const query=normalize(name);
+    if(!query)return;
+    const matches=system.programs().filter(({file,original,title:custom})=>{
+      const id=file.systemApp;
+      if(!launchable.has(id) && !id?.startsWith("site-") && !file.uploadId) return false;
+      return [file.name,id,original,custom].some(term=>normalize(term)===query);
+    });
+    if(matches.length!==1) return;
+    const {file}=matches[0];
+    return {name:title(file.name),open:()=>launchFile(file)};
+  }
+  window.AOS_CMD_RUNNER={open,bind,taskManager,lookupApp,appEntries};
   window.dispatchEvent(new Event("aos-runner-installed"));
   window.addEventListener("load",()=>{
     if(window.AOS_RUNNER_PENDING) {

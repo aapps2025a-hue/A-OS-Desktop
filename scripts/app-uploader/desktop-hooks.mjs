@@ -125,4 +125,49 @@ hook('className:"site-preview",children:[v.devCode?', 'className:"site-preview",
 hook('src:Wx(v.url.startsWith("http")?', 'onError:e=>{e.target.hidden=true},src:Wx(v.url.startsWith("http")?');
 hook('src:v.devCode?Te+"Code.png":v.name==="WebA"?Te+"Internet.png":pr(v.domain)',
   'onError:e=>{if(e.target.src.endsWith("Internet.png"))e.target.hidden=true;else e.target.src=Te+"Internet.png"},src:v.devCode?Te+"Code.png":v.name==="WebA"?Te+"Internet.png":pr(v.domain)');
+// Use the desktop's own toast and tone player, including the current settings.
+if(!code.includes("toastTimer=x.useRef(null)")) hook('Ie=w=>{re(w),wl(),setTimeout(()=>re(""),2800)}',
+  'toastTimer=x.useRef(null),Ie=w=>{clearTimeout(toastTimer.current);re(w);wl();toastTimer.current=setTimeout(()=>re(""),2800)}');
+hook('className:"toast",children:[(0,i.jsx)("img",{src:Te+"Success.png"',
+  'className:"toast",role:"status",children:[(0,i.jsx)("img",{src:Te+"Success.png"');
+hook('window.AOS_SYSTEM_FILES?.bind(Xe);',
+  'window.AOS_SYSTEM_FILES?.bind(Xe);window.AOS_APP_ACTIONS?.bind(n==="desktop"?{notify:Ie,tones:RS,notification:us,ringtone:Es,play:name=>cr(name,pt,ds)}:null);');
+// OSInternet owns its tabs. A request from a web app opens a separate window.
+hook('const Z=String(je.url||(O==null?void 0:O.url)||n);d?me(Z):m==null||m(Z,je.title?String(je.title):Gi(Z))',
+  'const bridge=window.AOS_APP_ACTIONS,Z=bridge?.webAddress(je.url||Vn,d?O.url:n);if(Z){if(d)me(Z.href);else bridge.handle(W.current,{action:"link",url:Z.href})}');
+// The old DevStudio bridge still handles file inputs and downloads.
+hook('function Kj(n){return`<script>${Pj}',
+  'function Kj(n){return`<script>${Pj}\\n${window.AOS_APP_ACTIONS?.script||""}');
+hook('if (anchor.target === "_blank") {','if (anchor.target === "_blank" && !window.__aosLinks) {');
+hook('srcDoc:typeof I=="string"?\'<script>window.alert=', 'srcDoc:typeof I=="string"?(window.AOS_APP_ACTIONS?"<script>"+window.AOS_APP_ACTIONS.script+"<"+"/script>":"")+\'<script>window.alert=');
+// In the generated picker Vv is the File *icon*. Use the browser File
+// constructor for legacy uploads, and let A-OS resolve virtual media bytes.
+hook('return new Vv([Q],A.name,{type:G,lastModified:Date.now()})',
+  'return new File([Q],A.name,{type:G,lastModified:Date.now()})');
+hook('E=()=>{try{const D=localStorage.getItem("aos-files");if(D){const A=JSON.parse(D);if(Array.isArray(A)&&A.length>0){p(A);return}}}catch{}p([{id:"f-doc-1"',
+  'E=filter=>{try{const D=localStorage.getItem("aos-files");if(D){const A=JSON.parse(D);if(Array.isArray(A)&&A.length>0){p(filter?A.filter(filter):A);return}}}catch{}if(filter){p([]);return}p([{id:"f-doc-1"');
+hook('window.showAosFileUploader=A=>{E(),u(A),k([]),c(!0)}',
+  'window.showAosFileUploader=A=>{E(A?.mediaType),h(""),u(A),k([]),c(!0)}');
+hook('const q=m.filter(A=>y.includes(A.id));if(q.length===0)return;const D=q.map',
+  'const q=m.filter(A=>y.includes(A.id));if(q.length===0)return;if(d?.onSelect){d.onSelect(q);c(false);u(null);return}const D=q.map');
+// A modal keeps the picker usable above a maximized app or Studio preview.
+hook('return l.jsx("div",{className:"fixed inset-0 z-[100000] flex items-center justify-center bg-slate-950/70',
+  'return l.jsx(d?.mediaType?"dialog":"div",{...(d?.mediaType?{ref:node=>{if(node&&!node.open)node.showModal()},onCancel:C,style:{width:"100vw",height:"100dvh",maxWidth:"none",maxHeight:"none",margin:0,border:"none"}}:{}),className:"fixed inset-0 z-[100000] flex items-center justify-center bg-slate-950/70');
+hook('children:"Select stored files for the requesting application"',
+  'children:d?.mediaType?"Choose images, audio or video to open":"Select stored files for the requesting application"');
+hook('onClick:()=>j(q.id),className:`flex items-center justify-between p-2.5',
+  'onClick:()=>j(q.id),role:"checkbox","aria-checked":D,tabIndex:0,onKeyDown:event=>{if(event.key===" "||event.key==="Enter"){event.preventDefault();j(q.id)}},className:`flex items-center justify-between p-2.5');
+hook('children:q.size||"Unknown size"','children:d?.mediaType?d.mediaType(q).split("/")[0]:q.size||"Unknown size"');
+hook('children:q.date||"Today"','children:d?.mediaType?({root:"My files","os-root":"OS","os-images-dir":"OS / Images",documents:"Documents",downloads:"Downloads",desktop:"Desktop"}[q.parent]||"A-OS Files"):q.date||"Today"');
+// Use the same notification feed for shell toasts and sandboxed app messages.
+hook('Ie=w=>{clearTimeout(toastTimer.current);re(w);',
+  'Ie=(w,source)=>{window.AOS_CENTER?.push(source,w);clearTimeout(toastTimer.current);re(w);');
+hook('Ie(String(Y.message||"New app notification"))',
+  'Ie(String(Y.message||"New app notification"),window.AOS_CENTER?.source(F.source))');
+hook('(0,i.jsx)("h1",{children:c}),c==="Language"?',
+  '(0,i.jsx)("h1",{children:c}),window.AOS_CENTER?.settings(x,c),c==="Language"?');
+hook('l.jsxs("section",{className:"quick",children:[l.jsxs("header"',
+  'l.jsxs("section",{className:"quick",children:[window.AOS_CENTER?.panel(x),l.jsxs("header"');
+hook('className:"status",onClick:()=>H(!z),children:[(0,i.jsx)("span",{className:"wifi-icon"}),(0,i.jsx)("span",{children:me}),(0,i.jsx)("img",{src:Te+"Profile.png",alt:"Account"})]',
+  'className:"status","aria-label":"Control Center",onClick:()=>H(!z),children:[(0,i.jsx)("span",{className:"wifi-icon"}),(0,i.jsx)("span",{children:me})]');
 writeFileSync(entry,code);

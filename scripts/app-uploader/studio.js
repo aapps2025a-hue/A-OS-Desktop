@@ -13,6 +13,7 @@ import {createElement,Files,FilePlus2,FileCode2,FileJson2,Image,Braces,Hash,Play
 import {validate,unpack,permissions,textFile,validPath,maxSize,parseManifest} from "./store-policy.mjs";
 import {starter} from "./starter.js";
 import {makePage} from "./packages.js";
+import {createActions} from "./app-actions.js";
 import "./studio.css";
 
 const $=s=>document.querySelector(s);
@@ -137,14 +138,54 @@ function load(project,save=true) {
   files=project;states.clear();select(files.has("index.html")?"index.html":files.keys().next().value,true);
   sync();preview();if(save)draft();
 }
+// Preview app messages stay in Studio. Only the real desktop supplies extra
+// app privileges, and the preview never navigates away from unsaved code.
+const previews=new WeakMap();
+function showPage(title) {
+  const dialog=document.createElement("dialog"),button=document.createElement("button");
+  dialog.className="link-preview";
+  button.textContent="Close";
+  button.onclick=()=>dialog.close();
+  dialog.onclose=()=>dialog.remove();
+  const heading=document.createElement("strong");
+  heading.textContent=title;
+  const frame=document.createElement("iframe");
+  frame.title=title;
+  frame.referrerPolicy="no-referrer";
+  frame.setAttribute("sandbox","allow-scripts");
+  dialog.append(button,heading,frame);document.body.append(dialog);dialog.showModal();
+  return frame;
+}
+let hostPlay,hostMedia;
+if(embedded && !isolated) {
+  try { hostPlay=parent.AOS_APP_ACTIONS?.play;hostMedia=parent.AOS_APP_ACTIONS?.chooseMedia; } catch {}
+}
+const actions=createActions({notice,play:hostPlay,chooseMedia:hostMedia,link:url=>{showPage(url.host).src=url.href;}});
+function renderPage(frame,m,entry) {
+  previews.set(frame.contentWindow,{frame,m,entry});
+  frame.srcdoc=makePage({store:true,manifest:{...m,permissions:m.permissions.filter(p=>p==="file-control")},entry,resources:files,html:decode(files.get(entry))},[]);
+}
+window.addEventListener("message",event=>{
+  if(event.data?.type!=="astore-ready" || !event.ports[0] || event.origin!=="null") return;
+  const record=previews.get(event.source);
+  if(!record || record.bound) return;
+  record.bound=true;
+  const {frame,m,entry}=record;
+  event.ports[0].onmessage=({data})=>actions.handle(frame,data,target=>{
+    try {
+      const path=decodeURIComponent(new URL(target,"https://bundle.invalid/"+entry).pathname.slice(1));
+      if(files.has(path) && /\.html?$/i.test(path)) renderPage(showPage(path),m,path);
+    } catch {}
+  });
+});
 function preview(){
   clearTimeout(previewTimeout);
   try{
     const m=validate(files);
     const frame=document.createElement("iframe");
     frame.title="App preview";frame.setAttribute("sandbox","allow-scripts");frame.referrerPolicy="no-referrer";
-    frame.srcdoc=makePage({store:true,manifest:{...m,permissions:m.permissions.filter(p=>p==="file-control")},entry:m.entry,resources:files,html:decode(files.get(m.entry))},[]);
     $("#preview").replaceChildren(frame);
+    renderPage(frame,m,m.entry);
     $("#preview").classList.toggle("transparent",m.window.transparent===true);
     resize(); notice("Package checks passed");return m;
   }catch(e){notice(e.message,true);$("#preview").textContent="Fix the issue below to refresh the preview.";}

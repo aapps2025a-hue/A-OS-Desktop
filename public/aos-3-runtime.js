@@ -245,7 +245,7 @@
   }
 
   function familyPanel(value) {
-    return '<header><img src="./assets/icons/Company.png" alt=""><span><b>Family Device</b><small>A-OS 4.0 family accounts</small></span><button type="button" data-family-close aria-label="Close">&times;</button></header>' +
+    return '<header><img src="./assets/icons/Family Device.png" alt=""><span><b>Family Device</b><small>A-OS 4.0 family accounts</small></span><button type="button" data-family-close aria-label="Close">&times;</button></header>' +
       '<main><section class="aos-family-heading"><div><h1>' + escapeHtml(value.name) + '</h1><p>Manage the people who can use this A-OS device.</p></div><button type="button" data-family-lock>Lock admin controls</button></section>' +
       '<section class="aos-family-members"><h2>People</h2>' + memberRows(value) + '</section>' +
       '<form data-family-add><h2>Make Family account</h2><div class="aos-family-fields"><label>Name<input name="name" required maxlength="40"></label><label>Password<input name="password" type="password" required minlength="4"></label><label>Layout<select name="age"><option value="8+">Age 8 or older</option><option value="7-">Age 7 or younger</option></select></label></div><button type="submit">Create person</button><p data-family-status aria-live="polite"></p></form>' +
@@ -256,7 +256,7 @@
   function renderFamily(root) {
     var value = state();
     if (value.adminHash && !familyUnlocked) {
-      root.innerHTML = '<header><img src="./assets/icons/Company.png" alt=""><span><b>Family Device</b><small>Administrator access</small></span><button type="button" data-family-close aria-label="Close">&times;</button></header><form class="aos-family-unlock"><h1>Family administrator</h1><p>Enter the Family Device admin password.</p><input name="password" type="password" required autofocus><button type="submit">Unlock</button><small data-family-status></small></form>';
+      root.innerHTML = '<header><img src="./assets/icons/Family Device.png" alt=""><span><b>Family Device</b><small>Administrator access</small></span><button type="button" data-family-close aria-label="Close">&times;</button></header><form class="aos-family-unlock"><h1>Family administrator</h1><p>Enter the Family Device admin password.</p><input name="password" type="password" required autofocus><button type="submit">Unlock</button><small data-family-status></small></form>';
       root.querySelector("[data-family-close]").addEventListener("click", closeFamily);
       root.querySelector("form").addEventListener("submit", async function (event) {
         event.preventDefault();
@@ -268,7 +268,7 @@
       return;
     }
     if (!value.adminHash) {
-      root.innerHTML = '<header><img src="./assets/icons/Company.png" alt=""><span><b>Family Device</b><small>First-time setup</small></span><button type="button" data-family-close aria-label="Close">&times;</button></header><form class="aos-family-unlock"><h1>Make a Family Device</h1><p>Choose the admin password used to manage people and child settings.</p><input name="password" type="password" required minlength="4" autofocus><button type="submit">Continue</button><small data-family-status></small></form>';
+      root.innerHTML = '<header><img src="./assets/icons/Family Device.png" alt=""><span><b>Family Device</b><small>First-time setup</small></span><button type="button" data-family-close aria-label="Close">&times;</button></header><form class="aos-family-unlock"><h1>Make a Family Device</h1><p>Choose the admin password used to manage people and child settings.</p><input name="password" type="password" required minlength="4" autofocus><button type="submit">Continue</button><small data-family-status></small></form>';
       root.querySelector("[data-family-close]").addEventListener("click", closeFamily);
       root.querySelector("form").addEventListener("submit", async function (event) {
         event.preventDefault();
@@ -390,7 +390,7 @@
       var button = document.createElement("button");
       button.type = "button";
       button.className = anchor.className + " aos-family-settings-button";
-      button.textContent = "Family Device";
+      button.innerHTML = '<img src="./assets/icons/Family Device.png" alt="">Family Device';
       button.addEventListener("click", openFamily);
       anchor.insertAdjacentElement("afterend", button);
     });
@@ -399,17 +399,19 @@
   function addLauncherEntry() {
     document.querySelectorAll(".launcher").forEach(function (launcher) {
       if (launcher.querySelector("[data-family-app-launcher]")) return;
-      var sample = launcher.querySelector("button");
-      if (!sample) return;
+      var grid = launcher.querySelector(":scope > h3 + div");
+      if (!grid) return;
       var button = document.createElement("button");
       button.type = "button";
       button.dataset.familyAppLauncher = "true";
-      button.className = sample.className;
       button.title = "Family Device";
       button.setAttribute("aria-label", "Family Device");
-      button.innerHTML = '<img src="./assets/icons/Company.png" alt=""><span>Family Device</span>';
-      button.addEventListener("click", openFamily);
-      launcher.appendChild(button);
+      button.innerHTML = '<span><img src="./assets/icons/Family Device.png" alt=""></span>Family Device';
+      button.addEventListener("click", function () {
+        launcher.querySelector("header button")?.click();
+        openFamily();
+      });
+      grid.appendChild(button);
     });
   }
 

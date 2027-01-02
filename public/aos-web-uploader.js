@@ -18,7 +18,7 @@
   var define_AOS_BUNDLED_IMAGES_default;
   var init_define_AOS_BUNDLED_IMAGES = __esm({
     "<define:AOS_BUNDLED_IMAGES>"() {
-      define_AOS_BUNDLED_IMAGES_default = ["icons/0 battery  Charging.png", "icons/0 battery.png", "icons/38.png", "icons/Advanced Terminal.png", "icons/AI Services (Hidden App).png", "icons/aos.png", "icons/App Uploader.svg", "icons/Arrow Left.png", "icons/Arrow Right.png", "icons/Arrow Up.png", "icons/Battery.png", "icons/Browser.png", "icons/Bug.png", "icons/Bugged.png", "icons/Calculator Gloss.png", "icons/Calculator Gradient.png", "icons/Calculator.png", "icons/Camera.png", "icons/Clock.png", "icons/Cloud.png", "icons/CMD Runner.svg", "icons/Code.png", "icons/Company.png", "icons/Cross.png", "icons/cse.png", "icons/css.png", "icons/Dead A Screen (bsod but das).png", "icons/Downloads.png", "icons/Draw.png", "icons/Error.png", "icons/FileDrop.svg", "icons/Files.png", "icons/Full Battery  Charging.png", "icons/Full Battery.png", "icons/Half Battery Charging.png", "icons/Half Battery.png", "icons/html.png", "icons/Image.png", "icons/Images.png", "icons/Internet.png", "icons/ISO.png", "icons/js.png", "icons/Keyboard.svg", "icons/Less.png", "icons/lock.png", "icons/Low Battery Charging.png", "icons/Low Battery.png", "icons/Lucky.png", "icons/Media Files.png", "icons/Money.png", "icons/More.png", "icons/Mostly Full Battery (2).png", "icons/Mostly Full Battery.png", "icons/Music.png", "icons/Notes.png", "icons/OS Logo.png", "icons/PC.png", "icons/Profile.png", "icons/Reboot.png", "icons/Record.png", "icons/sad.png", "icons/Safe.png", "icons/Screenshot.svg", "icons/Search.svg", "icons/Security Shield Assistant.png", "icons/Security Shield.png", "icons/Settings.png", "icons/Shutdown.png", "icons/splash.png", "icons/STAR.png", "icons/Success.png", "icons/System.png", "icons/Terminal.png", "icons/terminalcmd.png", "icons/Text Editor.png", "icons/This PC.png", "icons/Tick.png", "icons/tma.png", "icons/Trash.png", "icons/Unnamed app.png", "icons/UnSafe.png", "icons/Video.png", "icons/Weather.png", "icons/zip.png", "backgrounds/A-OS 1.0 (A-OS Flower).gif", "backgrounds/A-OS Liquid Blue.png", "backgrounds/A-OS Liquid Green.png", "backgrounds/A-OS Liquid Logo.png", "backgrounds/A-OS Liquid Orange.png", "backgrounds/A-OS Liquid Purple.png", "backgrounds/A-OS Liquid Red.png", "backgrounds/A-OS, it is it.gif", "backgrounds/AI Remix.png", "backgrounds/AI.png", "backgrounds/Aqua A (Default).png", "backgrounds/Aqua A (No A).png", "backgrounds/Aqua A (Remix).png", "backgrounds/Blackish Blue.png", "backgrounds/Dark Blue.png", "backgrounds/Default A.gif", "backgrounds/Family Home.png", "backgrounds/Faro.jpg", "backgrounds/Flowers.png", "backgrounds/Leafs.png", "backgrounds/Light Blue.png", "backgrounds/Orange Shapes.png", "backgrounds/Porto.png", "backgrounds/Portugual.png", "backgrounds/Rain.png", "backgrounds/Rainy Day.png", "backgrounds/Scotland.png", "backgrounds/Sun.png", "backgrounds/Sunny Day.png", "os/A-OS Boot.gif", "os/A-OS-Boot.gif", "os/SERVER.gif", "os/splash-no-text.gif", "os/splash.gif", "pets/pixel-penguin/idle.jpg", "pets/pixel-penguin/run.gif", "pets/pixel-penguin/sleep.gif", "pets/pixel-penguin/thinking.gif"];
+      define_AOS_BUNDLED_IMAGES_default = ["icons/0 battery  Charging.png", "icons/0 battery.png", "icons/38.png", "icons/Advanced Terminal.png", "icons/AI Services (Hidden App).png", "icons/aos.png", "icons/App Uploader.svg", "icons/Arrow Left.png", "icons/Arrow Right.png", "icons/Arrow Up.png", "icons/Battery.png", "icons/Browser.png", "icons/Bug.png", "icons/Bugged.png", "icons/Calculator Gloss.png", "icons/Calculator Gradient.png", "icons/Calculator.png", "icons/Camera.png", "icons/Clock.png", "icons/Cloud.png", "icons/CMD Runner.svg", "icons/Code.png", "icons/Company.png", "icons/Cross.png", "icons/cse.png", "icons/css.png", "icons/Dead A Screen (bsod but das).png", "icons/Downloads.png", "icons/Draw.png", "icons/Error.png", "icons/Family Device.png", "icons/FileDrop.svg", "icons/Files.png", "icons/Full Battery  Charging.png", "icons/Full Battery.png", "icons/Half Battery Charging.png", "icons/Half Battery.png", "icons/html.png", "icons/Image.png", "icons/Images.png", "icons/Internet.png", "icons/ISO.png", "icons/js.png", "icons/Keyboard.svg", "icons/Less.png", "icons/lock.png", "icons/Low Battery Charging.png", "icons/Low Battery.png", "icons/Lucky.png", "icons/Media Files.png", "icons/Money.png", "icons/More.png", "icons/Mostly Full Battery (2).png", "icons/Mostly Full Battery.png", "icons/Music.png", "icons/Notes.png", "icons/Organization.png", "icons/OS Logo.png", "icons/PC.png", "icons/Profile.png", "icons/Reboot.png", "icons/Record.png", "icons/sad.png", "icons/Safe.png", "icons/Screenshot.svg", "icons/Search.svg", "icons/Security Shield Assistant.png", "icons/Security Shield.png", "icons/Settings.png", "icons/Shutdown.png", "icons/splash.png", "icons/STAR.png", "icons/Success.png", "icons/System.png", "icons/Terminal.png", "icons/terminalcmd.png", "icons/Text Editor.png", "icons/This PC.png", "icons/Tick.png", "icons/tma.png", "icons/Trash.png", "icons/Unnamed app.png", "icons/UnSafe.png", "icons/Video.png", "icons/Weather.png", "icons/zip.png", "backgrounds/A-OS 1.0 (A-OS Flower).gif", "backgrounds/A-OS Liquid Blue.png", "backgrounds/A-OS Liquid Green.png", "backgrounds/A-OS Liquid Logo.png", "backgrounds/A-OS Liquid Orange.png", "backgrounds/A-OS Liquid Purple.png", "backgrounds/A-OS Liquid Red.png", "backgrounds/A-OS, it is it.gif", "backgrounds/AI Remix.png", "backgrounds/AI.png", "backgrounds/Aqua A (Default).png", "backgrounds/Aqua A (No A).png", "backgrounds/Aqua A (Remix).png", "backgrounds/Blackish Blue.png", "backgrounds/Dark Blue.png", "backgrounds/Default A.gif", "backgrounds/Family Home.png", "backgrounds/Faro.jpg", "backgrounds/Flowers.png", "backgrounds/Leafs.png", "backgrounds/Light Blue.png", "backgrounds/Orange Shapes.png", "backgrounds/Porto.png", "backgrounds/Portugual.png", "backgrounds/Rain.png", "backgrounds/Rainy Day.png", "backgrounds/Scotland.png", "backgrounds/Sun.png", "backgrounds/Sunny Day.png", "os/A-OS Boot.gif", "os/A-OS-Boot.gif", "os/SERVER.gif", "os/splash-no-text.gif", "os/splash.gif", "pets/pixel-penguin/idle.jpg", "pets/pixel-penguin/run.gif", "pets/pixel-penguin/sleep.gif", "pets/pixel-penguin/thinking.gif"];
     }
   });
 
@@ -6961,10 +6961,10 @@
     const signatureLength = await writeDigitalSignatureRecord(zipWriter, directoryArray, options);
     await writeEndOfDirectoryRecord(zipWriter, comment, options, { directoryStart, directoryEnd, directoryDataLength, signatureLength, zip64Entries });
   }
-  function createDirectoryRecords(files) {
+  function createDirectoryRecords(files2) {
     let directoryDataLength = 0;
     let zip64Entries = false;
-    for (const [, fileEntry] of files) {
+    for (const [, fileEntry] of files2) {
       const {
         rawFilename,
         rawExtraFieldAES,
@@ -9353,8 +9353,8 @@
   function webOSPage(source2, file) {
     const { id, name, version: version2, permissions } = file.manifest;
     const info = { id, name, version: version2, dataDir: "/data/" + id, permissions: permissions.filter((p) => /^(?:fs\.(?:read|write):\/(?:home\/user|tmp)(?:\/.*)?|notifications|apps\.list)$/.test(p) || p === "network" && file.network) };
-    const files = [...file.resources].map(([path, bytes]) => [path, bytes.length]);
-    const args = JSON.stringify([info, files, !file.store || permissions.includes("file-control")]).replaceAll("<", "\\u003c");
+    const files2 = [...file.resources].map(([path, bytes]) => [path, bytes.length]);
+    const args = JSON.stringify([info, files2, !file.store || permissions.includes("file-control")]).replaceAll("<", "\\u003c");
     const init = '<meta charset="utf-8"><style>' + styles + "</style><script>(" + installWebOS.toString() + ")(..." + args + ");<\/script>";
     const start = /^(?:\s|<!--[\s\S]*?-->|<!doctype\s+html[^>]*>|<(?:html|head)\b[^>]*>)*/i.exec(source2)[0];
     return start + init + source2.slice(start.length);
@@ -9390,10 +9390,10 @@
       }
     }
   }
-  function folderIcons(files) {
+  function folderIcons(files2) {
     const icons2 = /* @__PURE__ */ new Map();
-    const folders = new Map(files.filter((f) => f.type === "folder" && /\.app$/i.test(f.name)).map((f) => [f.id, /* @__PURE__ */ new Map()]));
-    for (const f of files) {
+    const folders = new Map(files2.filter((f) => f.type === "folder" && /\.app$/i.test(f.name)).map((f) => [f.id, /* @__PURE__ */ new Map()]));
+    for (const f of files2) {
       if (f.type === "file" && typeof f.content === "string") folders.get(f.parent)?.set(f.name, f.content);
     }
     for (const [id, entries] of folders) {
@@ -9412,6 +9412,77 @@
     }
     return icons2;
   }
+
+  // app-actions.js
+  init_define_AOS_BUNDLED_IMAGES();
+
+  // media-picker.js
+  init_define_AOS_BUNDLED_IMAGES();
+
+  // app-actions.js
+  function installActions(send) {
+    const notify = (message) => send({ action: "notify", message: String(message ?? "").slice(0, 400) });
+    const sound = (name = "") => send({ action: "sound", name: String(name).slice(0, 100) });
+    let canOpen = false;
+    for (const type of ["pointerdown", "keydown", "click", "auxclick"]) {
+      window.addEventListener(type, (event) => {
+        if (event.isTrusted && !event.repeat) canOpen = true;
+      }, true);
+    }
+    function open(url) {
+      if (canOpen && navigator.userActivation?.isActive && url) {
+        canOpen = false;
+        send({ action: "link", url: String(url).trim() });
+      }
+      return null;
+    }
+    function pickMedia() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.userActivation?.isActive) return reject(Error("Click to choose media from A-OS Files."));
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = ({ data }) => {
+          port1.close();
+          if (data.error) reject(Error(data.error));
+          else resolve(data.files);
+        };
+        send({ action: "pickMedia", reply: port2 }, [port2]);
+      });
+    }
+    Object.assign(window, { notify, sound, open, pickMedia });
+    const follow = (event) => {
+      const link = event.target.closest?.("a[href]");
+      if (!link || event.defaultPrevented || link.hasAttribute("download")) return;
+      if (event.type === "auxclick" ? event.button !== 1 : !(link.getAttribute("target")?.toLowerCase() === "_blank" || event.ctrlKey || event.metaKey || event.shiftKey)) return;
+      event.preventDefault();
+      open(link.getAttribute("href"));
+    };
+    document.addEventListener("click", follow);
+    document.addEventListener("auxclick", follow);
+    return { notify, sound, pickMedia };
+  }
+  var shortName = (s) => s.toLowerCase().trim().replace(/\.(wav|mp3|ogg|m4a|aac|flac)$/, "");
+  var media = [
+    "CoolTone",
+    "startupsound-modern",
+    ...["Azure Bell", "Comet", "Echo Pulse", "Metro", "Moonline", "Signal", "Skylight", "Waveform", "Zenith"].map((n2) => "Ringtone - " + n2),
+    ...["Aurora", "Blue Horizon", "Crystal Rise", "Daybreak", "Digital Bloom", "Orbit Wake", "Soft Glass", "Starlight", "Welcome Home"].map((n2) => "Startup - " + n2)
+  ];
+  var files = /* @__PURE__ */ new Map();
+  for (const name of media) {
+    const src = "./assets/media/" + name + ".wav";
+    files.set(shortName(name), src);
+    files.set(shortName(name.split(" - ").at(-1)), src);
+  }
+  for (const [id, aliases] of [
+    ["notification", ["", "notification", "notify", "a-os 4 notification"]],
+    ["ringtone", ["ringtone", "ring", "a-os 4 ringtone"]],
+    ["error-screen", ["error", "error screen"]]
+  ]) {
+    const name = id === "error-screen" ? "aos-error-screen" : "aos-4-" + id;
+    for (const alias of [name, ...aliases]) files.set(alias, "./assets/sounds/" + name + ".wav");
+  }
+  files.set("startup", files.get("startupsound-modern"));
+  files.set("alarm", files.get("aurora"));
 
   // packages.js
   var limit = 25 * 1024 * 1024;
@@ -9516,14 +9587,14 @@
     if (app.resources) app.icon = await packageIcon(app.resources, app.declaredIcon, mime);
     return app;
   }
-  function bootFrame(initial, urls, entry, grants) {
+  function bootFrame(helpers, initial, urls, entry, grants, desktopLauncher) {
     const channel = new MessageChannel();
     parent.postMessage({ type: grants ? "astore-ready" : "aos-upload-ready" }, "*", [channel.port2]);
+    const api = helpers((data, ports) => channel.port1.postMessage(data, ports));
     if (grants) {
       let gesture = function() {
         if (!navigator.userActivation.isActive) throw Error("Use a button to request this action.");
       };
-      const api = {};
       if (grants.includes("file-saving")) api.saveFile = (name, blob) => {
         gesture();
         if (!(blob instanceof Blob)) blob = new Blob([String(blob)], { type: "text/plain" });
@@ -9546,6 +9617,20 @@
           channel.port1.postMessage({ action, id: String(id) });
         };
       }
+      if (desktopLauncher && grants.includes("app-control")) api.openByName = (name) => {
+        gesture();
+        return new Promise((resolve) => {
+          const reply = new MessageChannel();
+          const finish = (status) => {
+            clearTimeout(timer);
+            reply.port1.close();
+            resolve(status);
+          };
+          const timer = setTimeout(() => finish("unavailable"), 3e4);
+          reply.port1.onmessage = (e2) => finish(e2.data);
+          channel.port1.postMessage({ action: "openByName", name: String(name) }, [reply.port2]);
+        });
+      };
       Object.defineProperty(window, "AOS", { value: Object.freeze(api) });
     }
     window.addEventListener("keydown", (event) => {
@@ -9606,6 +9691,11 @@
       return null;
     }
   }
+  function openPackagePage(resources, entry, target, attach) {
+    const path = resolvePath(target, entry);
+    if (!resources?.has(path) || !/\.html?$/i.test(path)) return;
+    window.AOS_STORE_PLATFORM?.openPage(path, (frame) => attach(frame, path));
+  }
   function linkedPage(app, urls) {
     const template = document.createElement("template");
     template.innerHTML = app.html;
@@ -9641,10 +9731,16 @@
       }
       urls.set(name, "data:" + mime(name) + ";base64," + b64);
     }
-    const init = JSON.stringify([initial, [...urls], app.entry || "index.html", app.store ? app.manifest.permissions : null]).replaceAll("<", "\\u003c");
+    const init = JSON.stringify([
+      initial,
+      [...urls],
+      app.entry || "index.html",
+      app.store ? app.manifest.permissions : null,
+      !!window.AOS_CMD_RUNNER?.lookupApp
+    ]).replaceAll("<", "\\u003c");
     const net = app.resources ? "" : " https:";
     const policy = "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'unsafe-inline' data:" + net + "; style-src 'unsafe-inline' data:" + net + "; img-src blob: data:; media-src blob: data:" + net + "; font-src data:" + net + "; connect-src blob: data:" + net;
-    return '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + policy + '"><script>(' + bootFrame.toString() + ")(..." + init + ");<\/script>" + (app.resources ? linkedPage(app, urls) : app.html);
+    return '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + policy + '"><script>(' + bootFrame.toString() + ")(" + installActions.toString() + ",..." + init + ");<\/script>" + (app.resources ? linkedPage(app, urls) : app.html);
   }
 
   // uploader.css
@@ -9715,9 +9811,9 @@
       const resolved = resolve(img, original);
       if (resolved !== src) set.call(img, "src", resolved);
     }
-    function update(files) {
+    function update(files2) {
       const next = /* @__PURE__ */ new Map(), paths = /* @__PURE__ */ new Map();
-      for (const file of files) {
+      for (const file of files2) {
         if (file.type !== "file" || !/^image\//.test(file.mime)) continue;
         const path = assetPath(file.content);
         const data = /^data:image\//i.test(file.content) ? file.content : null;
@@ -9746,9 +9842,9 @@
 
   // system-reset.js
   init_define_AOS_BUNDLED_IMAGES();
-  function refreshedFiles(files, defaults, programs, uploadFile) {
+  function refreshedFiles(files2, defaults, programs, uploadFile) {
     const byPath2 = (f) => f.parent + "\0" + f.name.toLowerCase();
-    const existing = new Map(files.map((f) => [f.id, f]));
+    const existing = new Map(files2.map((f) => [f.id, f]));
     const factory = /* @__PURE__ */ new Map();
     const paths = /* @__PURE__ */ new Set();
     for (const item of [...defaults, ...programs]) {
@@ -9765,8 +9861,8 @@
       paths.add(path);
     }
     const result = [...factory.values()];
-    const occupied = /* @__PURE__ */ new Set([...paths, ...files.map(byPath2)]);
-    for (const file of files) {
+    const occupied = /* @__PURE__ */ new Set([...paths, ...files2.map(byPath2)]);
+    for (const file of files2) {
       if (factory.has(file.id)) continue;
       let keep = file;
       if (paths.has(byPath2(file))) {
@@ -9781,7 +9877,7 @@
       }
       result.push(keep);
     }
-    for (const shortcut of files) {
+    for (const shortcut of files2) {
       if (shortcut.uploadId && shortcut.id === shortcut.uploadId && !existing.has("os-upload-" + shortcut.uploadId))
         result.push(uploadFile(shortcut, result));
     }
@@ -9942,10 +10038,10 @@
       content: source(name, id, file)
     };
   }
-  function descendants(files, id) {
+  function descendants(files2, id) {
     const found = /* @__PURE__ */ new Set([id]);
     const children = /* @__PURE__ */ new Map();
-    for (const f of files) {
+    for (const f of files2) {
       if (!children.has(f.parent)) children.set(f.parent, []);
       children.get(f.parent).push(f.id);
     }
@@ -9980,7 +10076,7 @@
     }
     return registry;
   }
-  function systemFiles({ files, refresh, notify, openPage, uploads }) {
+  function systemFiles({ files: files2, refresh, notify, openPage, uploads }) {
     let catalog = [], openSite, openAI, samples = [], builtins = [];
     function configure2(available, web, ai, toast) {
       catalog = available;
@@ -10026,7 +10122,7 @@
       for (let n2 = 2; names.has(lower(name)); n2++) name = item.name.slice(0, -4) + " (" + n2 + ").app";
       return { ...item, name, parent: apps, id: "os-upload-" + item.uploadId, x: void 0, y: void 0 };
     }
-    function init(existing, base, media, native) {
+    function init(existing, base, media2, native) {
       const first = !localStorage.getItem(version);
       const deleted = localStorage.getItem("aos-os-deleted") === "true";
       const list = deleted && !localStorage.getItem("aos-files") ? existing.filter((f) => !f.id.startsWith("os-")) : [...existing];
@@ -10042,7 +10138,7 @@
       samples = base.filter((f) => f.id === "hello-app" || f.id === "hello-app-html");
       registry.set("hello", { ...launcher({ id: "hello", name: "Hello", file: "Unnamed app.png" }), content: hello.content });
       builtins.push(registry.get("hello"));
-      defaults = [...base.filter((f) => f.id.startsWith("os-")), ...media, ...imageFiles(media), ...registry.values()];
+      defaults = [...base.filter((f) => f.id.startsWith("os-")), ...media2, ...imageFiles(media2), ...registry.values()];
       const merge = (f) => {
         if (!list.some((g2) => same(f, g2))) list.push({ ...f });
       };
@@ -10072,7 +10168,7 @@
       return list;
     }
     function syncSites() {
-      const next = installed(catalog), list = files();
+      const next = installed(catalog), list = files2();
       let modified = false;
       for (const [id, site] of next) {
         if (sites.has(id)) continue;
@@ -10118,10 +10214,10 @@
       }
       if (ready && (key === "aos-dev-apps" || key === "aos-url-apps" || key === "aos-apps")) queueMicrotask(syncSites);
     }
-    if (localStorage.getItem(version)) index(files());
+    if (localStorage.getItem(version)) index(files2());
     window.addEventListener("storage", (e2) => changed(e2.key, e2.newValue));
     function restore() {
-      const list = files();
+      const list = files2();
       const missing2 = [...defaults.filter((f) => !f.systemApp), ...registry.values()].filter((f) => !list.some((item) => same(item, f)));
       if (!missing2.length) return notify("All system files are present. Use Edit .app to reset a changed launcher.");
       if (!confirm("Restore " + missing2.length + " missing A-OS files? Your existing files and changes will stay in place.")) return;
@@ -10137,7 +10233,7 @@
       if (!ready) throw Error("Wait for A-OS to finish starting.");
       const templates = defaults.filter((f) => !f.systemApp);
       const programs2 = [...registry.values()];
-      const next = refreshedFiles(files(), [...templates, ...samples], programs2, uploadFile);
+      const next = refreshedFiles(files2(), [...templates, ...samples], programs2, uploadFile);
       const overrides = JSON.parse(localStorage.getItem("aos-app-overrides") || "{}");
       for (const id of registry.keys()) delete overrides[id];
       const disabled = JSON.parse(localStorage.getItem("aos-disabled-apps") || "[]").filter((id) => !registry.has(id));
@@ -10207,7 +10303,7 @@
       const current = program("calculator");
       if (!current || !/^[012]$/.test(index2)) return;
       const icon = calculatorIcons[Number(index2)];
-      if (icon !== current.icon) save(files().map((file) => file.id === current.id ? { ...file, icon } : file));
+      if (icon !== current.icon) save(files2().map((file) => file.id === current.id ? { ...file, icon } : file));
     }
     function navigate(file) {
       if (file.id !== "os-root") return false;
@@ -10240,7 +10336,7 @@
       valid: (id) => registry.has(id),
       uploads,
       notify,
-      write: (updated) => save(files().map((f) => f.id === updated.id ? updated : f))
+      write: (updated) => save(files2().map((f) => f.id === updated.id ? updated : f))
     });
     return {
       init,
@@ -10416,6 +10512,7 @@
       "setup",
       "browser-compat",
       "security-service",
+      "desktop-extras",
       "web-uploader",
       "filedrop",
       "sys-search",
@@ -10446,7 +10543,7 @@
       const script = document.querySelector('script[src^="./' + file + '.js"]');
       return script ? ['<script defer src="' + script.src + '"><\/script>'] : [];
     }).join("");
-    return '<!doctype html><html lang="en" data-aos-surface="desktop"><head><meta charset="utf-8"><title>A-OS Guest</title><script>(' + guestBootstrap.toString() + ")()<\/script>" + styles2 + scripts + '<script defer src="./assets/index-D5wdOlTt-managed9.js?v=studio2"><\/script></head><body><div id="root"></div></body></html>';
+    return '<!doctype html><html lang="en" data-aos-surface="desktop"><head><meta charset="utf-8"><title>A-OS Guest</title><script>(' + guestBootstrap.toString() + ")()<\/script>" + styles2 + scripts + '<script defer src="./assets/index-D5wdOlTt-managed9.js?v=updates1"><\/script></head><body><div id="root"></div></body></html>';
   }
   function startGuest(command, file) {
     const box = document.createElement("dialog");
@@ -10494,7 +10591,7 @@
     repair: '<path d="M3 10a9 9 0 1 1 1 7m-1-7V4m0 6h6"/>'
   };
   var svg = (path) => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + path + "</svg>";
-  function installRunner({ system, files, upload, launchFile, icon, profile }) {
+  function installRunner({ system, files: files2, upload, launchFile, icon, profile, looseApps }) {
     const style = document.createElement("style");
     style.textContent = cmd_runner_default;
     document.head.append(style);
@@ -10512,6 +10609,57 @@
       document.querySelectorAll(".aos-filedrop-window [data-fd-minimize], .aos-screenshot-window [data-screenshot-minimize], .astore-app-instance [data-window-minimize]").forEach((button) => button.click());
     }
     installDesktop(system, open, showDesktop);
+    function addPrograms(add, close, message) {
+      const overrides = JSON.parse(localStorage.getItem("aos-app-overrides") || "{}");
+      const all = files2();
+      for (const { file: item, original, title: custom } of system.programs()) {
+        if (item.systemApp === "cmdrunner" || item.systemApp === "desktop") continue;
+        const label = custom || overrides[item.systemApp]?.name || title(item.name);
+        const shortcut = item.uploadId && all.find((row) => row.id === item.uploadId);
+        const src = icon(item) || overrides[item.systemApp]?.icon || item.icon;
+        const aliases = [original, item.name, item.systemApp, shortcut?.name];
+        if (item.systemApp === "weba") aliases.push("browser", "internet");
+        if (item.systemApp === "storage") aliases.push("storages");
+        add(
+          label,
+          item.uploadId ? "Uploaded app" : item.systemApp?.startsWith("site-") ? "Installed app" : "A-OS app",
+          () => {
+            close();
+            launchFile(item);
+          },
+          "app",
+          aliases,
+          src
+        );
+      }
+      for (const file of looseApps(all)) {
+        add(title(file.name), "A-OS Files", () => {
+          close();
+          launchFile(file);
+        }, "app", [file.name], file.icon || "Unnamed app.png");
+      }
+      for (const folder of all.filter((item) => item.type === "folder" && /\.app$/i.test(item.name) && item.id !== "hello-app" && !item.hidden && !item.protected)) {
+        const entry = all.find((child) => child.parent === folder.id && /\.html\.app$/i.test(child.name));
+        if (!entry?.content) continue;
+        add(title(folder.name), "App folder", () => {
+          const reason = window.AOS_SECURITY_API.dangerReason(entry, "app");
+          if (reason) return message("A-OS Security blocked this app. " + reason);
+          close();
+          shell.folder(folder, entry.content);
+        }, "app", [folder.name], icon(folder) || folder.icon);
+      }
+    }
+    function appEntries() {
+      if (shell?.screen !== "desktop") return [];
+      const list = [];
+      addPrograms((name, detail, action, key, aliases, src) => {
+        const image = src || "System.png";
+        const url = /^(?:data:image\/|blob:|https?:|\.?\/)/i.test(image) ? image : "./assets/icons/" + image;
+        list.push({ name, detail, action, aliases: aliases.filter(Boolean), icon: url, type: "App" });
+      }, () => {
+      }, (message) => window.dispatchEvent(new CustomEvent("aos-notification", { detail: { message } })));
+      return list;
+    }
     function open(command, guestFile) {
       if (dialog?.open) {
         dialog.querySelector("input[type=text]")?.focus();
@@ -10575,38 +10723,7 @@
           shell.setup();
         }, "setup", ["settup", "setup a-os"]);
         add("Refresh sys", "Restore system images and apps", () => confirming(true), "repair", ["refresh system", "reset images and apps", "reset apps and images"]);
-        const overrides = JSON.parse(localStorage.getItem("aos-app-overrides") || "{}");
-        const all = files();
-        for (const { file: item, original, title: custom } of system.programs()) {
-          if (item.systemApp === "cmdrunner" || item.systemApp === "desktop") continue;
-          const label = custom || overrides[item.systemApp]?.name || title(item.name);
-          const shortcut = item.uploadId && all.find((row) => row.id === item.uploadId);
-          const src = icon(item) || overrides[item.systemApp]?.icon || item.icon;
-          const aliases = [original, item.name, item.systemApp, shortcut?.name];
-          if (item.systemApp === "weba") aliases.push("browser", "internet");
-          if (item.systemApp === "storage") aliases.push("storages");
-          add(
-            label,
-            item.uploadId ? "Uploaded app" : item.systemApp?.startsWith("site-") ? "Installed app" : "A-OS app",
-            () => {
-              box.close();
-              launchFile(item);
-            },
-            "app",
-            aliases,
-            src
-          );
-        }
-        for (const folder of all.filter((item) => item.type === "folder" && /\.app$/i.test(item.name) && item.id !== "hello-app")) {
-          const entry = all.find((child) => child.parent === folder.id && /\.html\.app$/i.test(child.name));
-          if (!entry?.content) continue;
-          add(title(folder.name), "App folder", () => {
-            const reason = window.AOS_SECURITY_API.dangerReason(entry, "app");
-            if (reason) return message("A-OS Security blocked this app. " + reason);
-            box.close();
-            shell.folder(folder, entry.content);
-          }, "app", [], icon(folder) || folder.icon);
-        }
+        addPrograms(add, () => box.close(), message);
       }
       function confirming(show) {
         form.hidden = list.hidden = show;
@@ -10728,7 +10845,44 @@
       launchFile(task2);
       return true;
     }
-    window.AOS_CMD_RUNNER = { open, bind, taskManager };
+    const launchable = /* @__PURE__ */ new Set([
+      "files",
+      "calculator",
+      "notes",
+      "settings",
+      "store",
+      "paint",
+      "weba",
+      "terminalapp",
+      "taskmanager",
+      "mediaview",
+      "zipviewer",
+      "minesweeper",
+      "music",
+      "video",
+      "images",
+      "filedrop",
+      "pet",
+      "clock",
+      "a-ai",
+      "syssearch",
+      "appuploader",
+      "codeviewer"
+    ]);
+    function lookupApp(name) {
+      if (shell?.screen !== "desktop" || !document.querySelector("main.desktop") || dialog?.open) return;
+      const query = normalize(name);
+      if (!query) return;
+      const matches = system.programs().filter(({ file: file2, original, title: custom }) => {
+        const id = file2.systemApp;
+        if (!launchable.has(id) && !id?.startsWith("site-") && !file2.uploadId) return false;
+        return [file2.name, id, original, custom].some((term) => normalize(term) === query);
+      });
+      if (matches.length !== 1) return;
+      const { file } = matches[0];
+      return { name: title(file.name), open: () => launchFile(file) };
+    }
+    window.AOS_CMD_RUNNER = { open, bind, taskManager, lookupApp, appEntries };
     window.dispatchEvent(new Event("aos-runner-installed"));
     window.addEventListener("load", () => {
       if (window.AOS_RUNNER_PENDING) {
@@ -10746,9 +10900,26 @@
     document.head.append(style);
     const notify = (message) => window.dispatchEvent(new CustomEvent("aos-notification", { detail: { message } }));
     const profile = () => localStorage.getItem("aos-profile") || "Person";
-    const files = () => JSON.parse(localStorage.getItem("aos-files") || "[]");
+    const files2 = () => JSON.parse(localStorage.getItem("aos-files") || "[]");
     const isUpload = (item) => item?.type === "file" && /^web-upload-[a-f0-9-]{36}$/.test(item.uploadId);
     const lookup = (id) => system.get("os-upload-" + id);
+    function looseApps(list) {
+      const parents = new Map(list.map((item) => [item.id, item]));
+      return list.filter((item) => {
+        if (item.type !== "file" || item.systemApp || item.uploadId || item.protected || item.hidden || !/\.app$/i.test(item.name) || !/^\s*</.test(item.content) || item.parent === "os-apps-dir" || /^(?:os-|sysuser|hello-app)/i.test(item.id)) return false;
+        let parent2 = item.parent;
+        const seen = /* @__PURE__ */ new Set();
+        while (parent2 && parent2 !== "root") {
+          if (seen.has(parent2) || /^(?:trash|sysuser|os-root)$/i.test(parent2)) return false;
+          seen.add(parent2);
+          const folder = parents.get(parent2);
+          if (!folder) break;
+          if (folder.hidden || folder.protected || /^(?:SYSUSER|Trash)$|\.app$/i.test(folder.name)) return false;
+          parent2 = folder.parent;
+        }
+        return true;
+      });
+    }
     const key = (id, user = profile()) => JSON.stringify([user, id]);
     let desktop, database;
     const archiveIcons = /* @__PURE__ */ new Map();
@@ -10772,7 +10943,7 @@
       return archiveIcons.get(id) || (item.icon?.startsWith("data:image/") ? item.icon : void 0);
     }
     const system = window.AOS_SYSTEM_FILES = systemFiles({
-      files,
+      files: files2,
       notify,
       refresh: () => desktop.refresh(),
       openPage: (file) => desktop.launch({ name: file.name.slice(0, -4), domain: "local.app", aosUploader: file.id }),
@@ -10829,7 +11000,7 @@
         else reader.readAsDataURL(file);
       });
       if (profile() !== owner || !document.querySelector(".desktop")) throw Error("Sign in again to upload files.");
-      const list = files();
+      const list = files2();
       const taken = new Set(list.filter((f) => f.parent === "root").map((f) => f.name.toLowerCase()));
       const original = file.name.replace(/[\\/\x00-\x1f]/g, "-");
       const dot = original.lastIndexOf(".");
@@ -10854,7 +11025,7 @@
       let name = file.name;
       try {
         if (profile() !== user || !document.querySelector(".desktop")) throw Error("Sign in again to add this app.");
-        const list = files();
+        const list = files2();
         if (!system.active) throw Error("Restore /OS/Apps with Shift + Alt + A before uploading.");
         const used = new Set(list.filter((f) => f.parent === "root").map((f) => f.name.toLowerCase()));
         for (let i2 = 2; used.has(name.toLowerCase()); i2++) name = file.name.slice(0, -4) + " (" + i2 + ").app";
@@ -10888,6 +11059,10 @@
     }
     function launchFile(file) {
       if (system.handle(file)) return true;
+      if (!isUpload(file) && file?.type === "file" && /\.app$/i.test(file.name) && looseApps(files2()).some((f) => f.id === file.id)) {
+        desktop.launch({ name: file.name.slice(0, -4), domain: "local.app", aosUploader: "loose:" + file.id });
+        return true;
+      }
       if (!isUpload(file)) return false;
       if (!lookup(file.uploadId)) return system.unavailable(file.name);
       const name = file.name.replace(/\.app$/i, "");
@@ -10900,7 +11075,7 @@
       const input = get("input"), pick = get(".pick-app"), pad = get(".upload-drop"), status = get(".upload-status");
       function showList() {
         const list = get(".upload-list");
-        const all = files();
+        const all = files2();
         const items = all.filter((item) => isUpload(item) && item.parent === "os-apps-dir" && lookup(item.uploadId));
         list.replaceChildren();
         if (!items.length) list.textContent = "No apps uploaded yet.";
@@ -10980,6 +11155,16 @@
           port.close();
           return;
         }
+        if (window.AOS_APP_ACTIONS?.handle(record.frame, msg, (target) => {
+          const { app, user, id } = record;
+          openPackagePage(app.resources, app.entry, target, async (frame, entry) => {
+            const initial = await data("state", "get", id) || [];
+            if (!frame.isConnected || profile() !== user) return;
+            const page = { ...app, entry, html: new TextDecoder().decode(app.resources.get(entry)) };
+            frames.set(frame.contentWindow, { host: frame, frame, user, id, app: page });
+            frame.srcdoc = makePage(page, initial);
+          });
+        })) return;
         if (msg?.runner === true && record.host.contains(document.activeElement)) {
           window.AOS_CMD_RUNNER.open();
           return;
@@ -11004,7 +11189,8 @@
       const user = profile(), id = key(uploadId, user);
       host.textContent = "Checking app\u2026";
       const uploaded = uploadId.startsWith("web-upload-");
-      const item = uploaded ? lookup(uploadId) : system.get(uploadId);
+      const loose = uploadId.startsWith("loose:");
+      const item = loose ? looseApps(files2()).find((f) => f.id === uploadId.slice(6)) : uploaded ? lookup(uploadId) : system.get(uploadId);
       if (!item) throw Error("The app is missing from /OS/Apps.");
       const file = uploaded ? await data("files", "get", id) : new File([item.content], item.name);
       if (!file) throw Error("This app is unavailable in this profile. Upload the original file again.");
@@ -11020,14 +11206,14 @@
       const initial = await data("state", "get", id) || [];
       const calculator = uploadId === "os-program-calculator";
       if (calculator) initial.push(["calculator-icon", String(system.calculatorIndex())]);
-      if (!host.isConnected || profile() !== user || !system.get(item.id)) return;
+      if (!host.isConnected || profile() !== user || !(loose ? looseApps(files2()).some((f) => f.id === item.id) : system.get(item.id))) return;
       const frame = document.createElement("iframe");
       frame.setAttribute("sandbox", "allow-scripts");
       frame.referrerPolicy = "no-referrer";
       frame.title = file.name;
       frame.srcdoc = makePage(app, initial);
       host.replaceChildren(frame);
-      frames.set(frame.contentWindow, { host, user, id, calculator });
+      frames.set(frame.contentWindow, { host, user, id, calculator, frame, app });
       if (calculator) {
         frame.addEventListener("load", () => {
           if (host.isConnected) frame.focus();
@@ -11056,7 +11242,7 @@
         app.html = app.html.replaceAll(path, () => url);
       }
     }
-    installRunner({ system, files, upload, launchFile, profile, icon });
+    installRunner({ system, files: files2, upload, launchFile, profile, icon, looseApps });
     window.AOS_APP_UPLOADER = {
       icon,
       windowIcon: (site) => site?.aosUploader ? icon(lookup(site.aosUploader)) : system.folderIcon(site?.folderId),

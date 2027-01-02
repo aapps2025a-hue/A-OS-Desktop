@@ -73,6 +73,17 @@
   function appEntries() {
     var entries = [];
     var seen = new Set();
+    function add(entry) {
+      var key = normalize(entry.name);
+      if (seen.has(key)) return;
+      seen.add(key);
+      entries.push(entry);
+    }
+    (window.AOS_CMD_RUNNER?.appEntries?.() || []).forEach(add);
+    (window.AOS_MARKET?.installed() || []).forEach(function (app) {
+      add({name:app.name, detail:"A-Store", type:"App", icon:app.logo, aliases:[app.slug + ".app"],
+        action:function () { window.AOS_STORE_PLATFORM.openApp(app); }});
+    });
     var selector = ".shelf .shelf-icon[aria-label], .desk-shortcut, .launcher button";
     document.querySelectorAll(selector).forEach(function (button) {
       var name = String(button.getAttribute("aria-label") || button.textContent || "").trim();
@@ -162,7 +173,9 @@
   function renderLocalResults(query) {
     if (!resultsRoot) return;
     var needle = normalize(query);
-    var apps = appEntries().filter(function (entry) { return !needle || normalize(entry.name).includes(needle); });
+    var apps = appEntries().filter(function (entry) {
+      return !needle || normalize(entry.name + ".app " + (entry.aliases || []).join(" ")).includes(needle);
+    });
     var files = fileEntries().filter(function (entry) { return !needle || normalize(entry.name).includes(needle); });
     resultsRoot.replaceChildren();
 

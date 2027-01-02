@@ -145,8 +145,47 @@
   }
 
   function appButtons(launcher) {
-    var grid = launcher.querySelector(":scope > h3 + div");
-    return grid ? Array.from(grid.children).filter(function (child) { return child.matches("button"); }) : [];
+    return Array.from(launcher.querySelectorAll(":scope > h3 + div > button"));
+  }
+
+  var packageRevision = 0;
+  function refreshPackages() {
+    packageRevision++;
+    requestAnimationFrame(enhanceAppCenters);
+  }
+  ["aos-files-change","aos-runner-installed","astore-installed-change"].forEach(function (name) {
+    window.addEventListener(name, refreshPackages);
+  });
+  function syncPackages(launcher, grid) {
+    if (!window.AOS_CMD_RUNNER?.appEntries || grid.packageRevision === packageRevision) return;
+    grid.packageRevision = packageRevision;
+    grid.querySelectorAll("[data-aos-package]").forEach(function (el) { el.remove(); });
+    var byName = new Map(appButtons(launcher).map(function (btn) {
+      return [btn.textContent.trim().toLowerCase(), btn];
+    }));
+    window.AOS_CMD_RUNNER.appEntries().forEach(function (entry) {
+      var key = entry.name.trim().toLowerCase();
+      if (entry.detail === "A-OS app" && (entry.aliases.includes("pet") || entry.aliases.includes("family"))) return;
+      var button = byName.get(key);
+      if (!button || ["Uploaded app", "App folder", "A-OS Files"].includes(entry.detail)) {
+        button = document.createElement("button");
+        button.type = "button";
+        button.dataset.aosPackage = "true";
+        var image = document.createElement("img");
+        image.alt = "";
+        image.src = entry.icon;
+        var wrap = document.createElement("span");
+        wrap.appendChild(image);
+        button.append(wrap, entry.name);
+        button.onclick = function () {
+          launcher.querySelector("header button")?.click();
+          entry.action();
+        };
+        grid.appendChild(button);
+        byName.set(key, button);
+      }
+      button.dataset.searchAliases = [entry.name + ".app"].concat(entry.aliases).join(" ");
+    });
   }
 
   function filterApps(launcher) {
@@ -155,18 +194,20 @@
     var query = input.value.trim().toLocaleLowerCase();
     var matches = 0;
     appButtons(launcher).forEach(function (button) {
-      var haystack = (button.textContent + " " + (button.dataset.searchAliases || "")).toLocaleLowerCase();
+      var haystack = (button.textContent.trim() + ".app " + (button.dataset.searchAliases || "")).toLocaleLowerCase();
       var show = !query || haystack.indexOf(query) !== -1;
-      button.hidden = !show;
+      if (button.hidden === show) button.hidden = !show;
       if (show) matches += 1;
     });
     var empty = launcher.querySelector(".aos-app-center-empty");
     if (empty) {
-      empty.hidden = matches !== 0;
-      empty.textContent = query ? 'No apps match "' + input.value.trim() + '".' : "No apps are available.";
+      if (empty.hidden !== (matches !== 0)) empty.hidden = matches !== 0;
+      var message = query ? 'No apps match "' + input.value.trim() + '".' : "No apps are available.";
+      if (empty.textContent !== message) empty.textContent = message;
     }
     var count = launcher.querySelector("[data-app-center-count]");
-    if (count) count.textContent = matches + (matches === 1 ? " app" : " apps");
+    var label = matches + (matches === 1 ? " app" : " apps");
+    if (count && count.textContent !== label) count.textContent = label;
   }
 
   function enhanceAppCenter(launcher) {
@@ -216,6 +257,7 @@
         }
       });
     }
+    syncPackages(launcher, grid);
     filterApps(launcher);
   }
 

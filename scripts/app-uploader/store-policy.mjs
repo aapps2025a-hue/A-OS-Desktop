@@ -41,12 +41,36 @@ export function parseManifest(source) {
 const rules = [
   [/\b(?:eval|Function|atob|importScripts|WebAssembly\.instantiate|setImmediate)\s*\(|\b(?:setTimeout|setInterval)\s*\(\s*['"\x60]/i,"Dynamic code loading"],
   [/\b(?:document\s*\.\s*cookie|navigator\s*\.\s*(?:credentials|sendBeacon|usb|serial|hid|mediaDevices)|indexedDB\s*\.\s*deleteDatabase|localStorage\s*\.\s*clear|serviceWorker\s*\.\s*register)\b/i,"Sensitive device or storage access"],
-  [/\b(?:parent|opener|top)\s*[.[]|(?:window|globalThis)\s*\.\s*(?:open|close|postMessage)\s*\(|\blocation\s*(?:=|\.(?:href|assign|replace)\b)/i,"Cross-window operations or navigation"],
-  [/\b(?:fetch|WebSocket|XMLHttpRequest|EventSource|Worker|SharedWorker|import)\s*\(|\b(?:https?:|wss?:)?\/\/[a-z0-9-]+\.[a-z]{2,}\b/i,"External network or executable content"],
   [/<\s*(?:iframe|frame|object|embed|base|applet)\b|<meta\b[^>]*http-equiv\s*=\s*["']?refresh|javascript\s*:|data\s*:\s*(?:text|application)\//i,"Embedded active content"],
   [/\b(?:WScript|ActiveXObject|child_process|powershell|cmd\.exe|rundll32|mshta|cryptolocker|wannacry|lockbit|AOS_SECURITY_API)\b|(?:while\s*\(\s*(?:true|1)\s*\)|for\s*\(\s*;\s*;\s*\))/i,"Unsafe commands or unbounded activity"],
   [/(?:\\x[\da-f]{2}|\\u[\da-f]{4}){12,}|[a-z0-9+/]{1200}/i,"Encoded or obfuscated content"]
 ];
+const navigationRules=[
+  [/\b(?:parent|opener|top)\s*[.[]|(?:window|globalThis)\s*\.\s*(?:open|close|postMessage)\s*\(|\blocation\s*(?:=|\.(?:href|assign|replace)\b)/i,"Cross-window operations or navigation"],
+  [/\b(?:fetch|WebSocket|XMLHttpRequest|EventSource|Worker|SharedWorker|import)\s*\(|\b(?:https?:|wss?:)?\/\/[a-z0-9-]+\.[a-z]{2,}\b/i,"External network or executable content"]
+];
+// Only literal destinations for the sandbox's click-to-open bridge are
+// exempt from the network rule. Keep scanning the original source for
+// active content, storage, executable code and other unsafe operations.
+function checkedLinks(src,path) {
+  if(!/\.(?:html?|m?js)$/i.test(path)) return src;
+  const safe=value=>{
+    if(!value || value.length>2048 || /[\x00-\x20\\<>]/.test(value)) return false;
+    if(!/^[a-z][a-z0-9+.-]*:|^\/\//i.test(value)) return /\.html?(?:[?#].*)?$/i.test(value);
+    try {
+      const u=new URL(value);
+      return /^https?:$/.test(u.protocol) && !u.username && !u.password;
+    } catch { return false; }
+  };
+  const js=src.replace(/\bwindow\s*\.\s*open\s*\(\s*(["'])([^"']{1,2048})\1\s*(?:,\s*(["'])_blank\3\s*(?:,\s*["'](?:noopener|noreferrer|,| ){1,50}["']\s*)?)?\)/g,
+    (call,q,value)=>safe(value)?"openCheckedLink()":call);
+  if(!/\.html?$/i.test(path)) return js;
+  return js.replace(/<a\s[^<>]{1,4096}>/gi,tag=>{
+    if(!/\starget\s*=\s*(?:"_blank"|'_blank'|_blank)(?=\s|>)/i.test(tag)) return tag;
+    return tag.replace(/(\shref\s*=\s*)(["'])([^"']+)\2/i,
+      (attr,prefix,q,value)=>safe(value)?prefix+q+"#"+q:attr);
+  });
+}
 function checkImage(path,b) {
   const start = String.fromCharCode(...b.slice(0,12));
   const type = start.startsWith("\x89PNG\r\n\x1a\n") ? "png" : start.startsWith("\xff\xd8\xff") ? "jpg" :
@@ -73,6 +97,8 @@ export function validate(files) {
     if (path===m.entry && !/<(?:!doctype|html|head|body|main|script|div|canvas|section|p|h1)\b/i.test(src)) fail("Include an HTML page in "+m.entry+".");
     if (path==="manifest.json") continue;
     for (const [pattern,reason] of rules) if (pattern.test(src)) fail(reason+" in "+path+".");
+    const links=checkedLinks(src,path);
+    for (const [pattern,reason] of navigationRules) if (pattern.test(links)) fail(reason+" in "+path+".");
     for(const [method,grant] of [["saveFile","file-saving"],["fullscreen","pc-control"],["openApp","app-control"],["closeApp","app-control"],["files","file-control"]]) {
       if(new RegExp("\\bAOS\\s*\\.\\s*"+method+"\\b").test(src) && !m.permissions.includes(grant)) fail("Declare "+grant+" for AOS."+method+".");
     }

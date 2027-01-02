@@ -58,6 +58,11 @@ async function run(){
       return;
     }
     await desktop();
+    if(process.env.AOS_TEST_UPDATES==="1") {
+      await require("./test-updates.cjs")({page,desktop,root});
+      assert.deepEqual(errors,[]);
+      return;
+    }
     if(process.env.AOS_TEST_RUNNER==="1") {
       await require("./test-runner.cjs")({page,desktop,snap});
       assert.deepEqual(errors,[]);
@@ -116,9 +121,25 @@ async function run(){
       return page.frameLocator(".aos-uploader-host iframe").last();
     };
     await close();
-    const greeting=await launch("Greeting.app");
+    await page.locator(".launcher-button").first().click();
+    const search=page.getByPlaceholder("Search apps",{exact:true});
+    await search.fill("Greeting.app");
+    await page.locator(".launcher [data-aos-package]:visible").filter({hasText:"Greeting"}).first().waitFor();
+    assert.equal(await page.locator(".launcher [data-family-app-launcher]:visible").count(),0);
+    await search.press("Enter");
+    const greeting=page.frameLocator(".aos-uploader-host iframe").last();
     await greeting.getByText("Hello from A-OS").waitFor();
     assert.equal(await greeting.locator("main").evaluate(()=>{try {return !!parent.document;}catch{return false;}}),false);
+    await greeting.locator("main").evaluate(()=>notify("Hello from a plain .app"));
+    await page.locator(".toast").getByText("Hello from a plain .app",{exact:true}).waitFor();
+    await page.locator(".shelf .status").first().click();
+    const alert=page.locator(".aos-alert-item").filter({hasText:"Hello from a plain .app"});
+    await alert.waitFor();
+    assert.match(await alert.innerText(),/Greeting/);
+    await alert.getByRole("button").click();
+    await alert.waitFor({state:"detached"});
+    await page.locator(".shelf .status").first().click();
+    console.log("PASS uploaded app search, launch by Enter and dismissible app notification");
     await close();
     const note=await launch("Notes.app");
     await note.locator(".ready").waitFor();

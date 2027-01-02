@@ -71,6 +71,10 @@ footer svg{color:#76dcb9;width:15px}
 footer span+span{margin-left:12px;white-space:nowrap}
 dialog{border:1px solid #3b414f;background:#1d222c;color:#f8f9ff;width:min(430px,94%);border-radius:16px;box-shadow:0 25px 120px #0008;padding:26px}
 dialog::backdrop{background:#05070eaa;backdrop-filter:blur(5px)}
+dialog.link-preview{width:min(900px,90vw);padding:16px}
+.link-preview button{float:right}
+.link-preview strong{display:block;margin:6px 80px 16px 0}
+.link-preview iframe{width:100%;height:68vh;border:0;background:white;border-radius:7px}
 dialog h2{margin:0 0 12px;font-size:22px;letter-spacing:-.5px}
 dialog p,dialog li{line-height:1.6;color:#c3cde0}
 dialog strong{color:#fff;overflow-wrap:anywhere}

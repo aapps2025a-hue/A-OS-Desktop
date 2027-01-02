@@ -1,6 +1,7 @@
 import {ZipReader,BlobReader} from "@zip.js/zip.js/index-native.js";
 import {webOSPage} from "../../windows_app_opener/webos.mjs";
 import {packageIcon} from "./app-icons.js";
+import {installActions} from "./app-actions.js";
 
 const limit = 25*1024*1024;
 const utf8 = bytes => new TextDecoder("utf-8",{fatal:true}).decode(bytes);
@@ -90,13 +91,12 @@ export async function inspect(file) {
   return app;
 }
 
-// Runs in an opaque sandbox origin. The host accepts only bounded, per-file
-// storage snapshots over the port it hands to this specific frame.
-function bootFrame(initial, urls, entry, grants) {
+// Opaque sandbox. Each app gets a private port to its host.
+function bootFrame(helpers, initial, urls, entry, grants, desktopLauncher) {
   const channel = new MessageChannel();
   parent.postMessage({type:grants?"astore-ready":"aos-upload-ready"},"*",[channel.port2]);
+  const api=helpers((data,ports)=>channel.port1.postMessage(data,ports));
   if(grants){
-    const api={};
     function gesture(){
       if(!navigator.userActivation.isActive) throw Error("Use a button to request this action.");
     }
@@ -116,6 +116,16 @@ function bootFrame(initial, urls, entry, grants) {
     if(grants.includes("app-control")) for(const action of ["openApp","closeApp"]) {
       api[action]=id=>{gesture();channel.port1.postMessage({action,id:String(id)});};
     }
+    if(desktopLauncher && grants.includes("app-control")) api.openByName=name=>{
+      gesture();
+      return new Promise(resolve=>{
+        const reply=new MessageChannel();
+        const finish=status=>{clearTimeout(timer);reply.port1.close();resolve(status);};
+        const timer=setTimeout(()=>finish("unavailable"),30000);
+        reply.port1.onmessage=e=>finish(e.data);
+        channel.port1.postMessage({action:"openByName",name:String(name)},[reply.port2]);
+      });
+    };
     Object.defineProperty(window,"AOS",{value:Object.freeze(api)});
   }
   window.addEventListener("keydown",event=>{
@@ -160,6 +170,12 @@ function resolvePath(path,base) {
   try { return decodeURIComponent(new URL(path,"https://bundle.invalid/"+base).pathname.slice(1)); }
   catch { return null; }
 }
+// A relative link can only open another HTML file from this same package.
+export function openPackagePage(resources,entry,target,attach) {
+  const path=resolvePath(target,entry);
+  if(!resources?.has(path) || !/\.html?$/i.test(path)) return;
+  window.AOS_STORE_PLATFORM?.openPage(path,frame=>attach(frame,path));
+}
 function linkedPage(app,urls) {
   // Parse in a detached template so no package script runs in the desktop.
   const template=document.createElement("template");
@@ -198,10 +214,11 @@ export function makePage(app,initial) {
     }
     urls.set(name,"data:"+mime(name)+";base64,"+b64);
   }
-  const init=JSON.stringify([initial,[...urls],app.entry||"index.html",app.store?app.manifest.permissions:null]).replaceAll("<","\\u003c");
+  const init=JSON.stringify([initial,[...urls],app.entry||"index.html",app.store?app.manifest.permissions:null,
+    !!window.AOS_CMD_RUNNER?.lookupApp]).replaceAll("<","\\u003c");
   const net=app.resources?"":" https:";
   const policy="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'unsafe-inline' data:"+net+
     "; style-src 'unsafe-inline' data:"+net+"; img-src blob: data:; media-src blob: data:"+net+"; font-src data:"+net+"; connect-src blob: data:"+net;
   return '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+policy+'"><script>('+
-    bootFrame.toString()+')(...'+init+');</script>'+(app.resources?linkedPage(app,urls):app.html);
+    bootFrame.toString()+')('+installActions.toString()+',...'+init+');</script>'+(app.resources?linkedPage(app,urls):app.html);
 }

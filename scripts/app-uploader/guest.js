@@ -43,7 +43,7 @@ function guestBootstrap() {
 function guestDocument() {
   const assets=[
     "user-profiles","default-sounds","classic-artwork","device-style","setup",
-    "browser-compat","security-service","web-uploader","filedrop","sys-search",
+    "browser-compat","security-service","desktop-extras","web-uploader","filedrop","sys-search",
     "taskbar-studio","window-experience","widget-studio","motion","desktop-hub",
     "astore-runtime","store-platform","pet","screenshot-studio","3-runtime","tv-screen","responsiveness-guard"
   ];
@@ -63,7 +63,7 @@ function guestDocument() {
   }).join("");
   return '<!doctype html><html lang="en" data-aos-surface="desktop"><head><meta charset="utf-8">'+
     '<title>A-OS Guest</title><script>('+guestBootstrap.toString()+')()</script>'+styles+scripts+
-    '<script defer src="./assets/index-D5wdOlTt-managed9.js?v=studio2"></script>'+
+    '<script defer src="./assets/index-D5wdOlTt-managed9.js?v=updates1"></script>'+
     '</head><body><div id="root"></div></body></html>';
 }
 

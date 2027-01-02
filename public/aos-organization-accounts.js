@@ -363,7 +363,7 @@
     var rows = accounts.map(function (account) {
       return '<div class="aos-organization-account-row"><img src="/assets/icons/Profile.png" alt="" width="34" height="34"><span><b>' + escapeHtml(account.username || account.email) + '</b><small>' + escapeHtml(account.email) + ' · Last used ' + new Date(account.lastLogin || 0).toLocaleString() + '</small></span>' + (active && active.uid === account.uid ? '<i class="aos-organization-pill">SIGNED IN</i>' : '') + '</div>';
     }).join("") || '<p>No A-Applications accounts have used this computer yet.</p>';
-    return '<section class="aos-organization-settings"><header class="aos-organization-settings-head"><img src="/assets/icons/This PC.png" alt=""><div><h1>Organization computer</h1><p>Configure a shared A-OS Desktop for work, education, or company accounts.</p></div><button class="aos-organization-settings-close" type="button">Close</button></header>' +
+    return '<section class="aos-organization-settings"><header class="aos-organization-settings-head"><img src="./assets/icons/Organization.png" alt=""><div><h1>Organization computer</h1><p>Configure a shared A-OS Desktop for work, education, or company accounts.</p></div><button class="aos-organization-settings-close" type="button">Close</button></header>' +
       '<main class="aos-organization-settings-main"><article class="aos-organization-card"><h2>Device type</h2><p>Organization modes add A-Applications sign-in to the lock screen and isolate every account workspace.</p><div class="aos-organization-modes">' +
       [["personal", "Personal", "Local profiles only"], ["business", "Business", "Work accounts"], ["education", "Education", "School accounts"], ["company", "Company", "Shared company device"]].map(function (item) {
         return '<button type="button" data-organization-mode="' + item[0] + '" class="' + (mode === item[0] ? "active" : "") + '">' + item[1] + '<small>' + item[2] + '</small></button>';
@@ -402,7 +402,7 @@
       var button = document.createElement("button");
       button.type = "button";
       button.className = usersButton.className + " aos-organization-settings-button";
-      button.textContent = "Organization";
+      button.innerHTML = '<img src="./assets/icons/Organization.png" alt="">Organization';
       button.addEventListener("click", function () { openSettingsPanel(windowElement); });
       usersButton.insertAdjacentElement("afterend", button);
     });

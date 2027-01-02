@@ -412,7 +412,6 @@
     } catch (_) {}
     return "<script>(function(){var routes=" + JSON.stringify(routes) + ";" +
       "window.AStoreBackend={request:function(path,options){var method=((options&&options.method)||'GET').toUpperCase();var route=routes[method+' '+path]||routes[path];return Promise.resolve({ok:route!==undefined,status:route!==undefined?200:404,json:function(){return Promise.resolve(route===undefined?{error:'Route not found'}:route)},text:function(){return Promise.resolve(typeof route==='string'?route:JSON.stringify(route===undefined?{error:'Route not found'}:route))}})},get:function(path){return this.request(path)},post:function(path,body){return this.request(path,{method:'POST',body:body})}};" +
-      "var originalOpen=window.open;window.open=function(url){parent.postMessage({type:'astore-open',url:String(url||'')},'*');return null};" +
       "window.alert=function(message){parent.postMessage({type:'astore-alert',app:" + JSON.stringify(app.name) + ",message:String(message)},'*')};" +
       "})();<\/script>";
   }
@@ -518,6 +517,15 @@
     if (video) video.play().catch(function () {});
   }
 
+  // Give each link its own window and shelf entry, even for the same address.
+  function openLink(url) {
+    openApp({slug:"link-"+crypto.randomUUID(),name:url.host,url:url.href,logo:asset("Internet.png")},{popup:true});
+  }
+
+  function openPage(path,attach) {
+    openApp({slug:"page-"+crypto.randomUUID(),name:path,logo:asset("Code.png")},{popup:true,attach:attach});
+  }
+
   function openApp(app, options) {
     app = normalizeApp(app);
     if (window.AOS_SYSTEM_FILES?.intercept("site-" + app.slug)) return;
@@ -541,15 +549,16 @@
     var packagedDocument = typeof app.devCode === "string" ? app.devCode : "";
     var remote = Boolean(/^https?:\/\//i.test(app.url || "") && !files["index.html"] && !packagedDocument);
     var santa = app.slug === santaGames.slug;
-    if (remote && !santa && document.documentElement.dataset.aosStoreStandalone === "true") {
+    if (remote && !options.popup && !santa && document.documentElement.dataset.aosStoreStandalone === "true") {
       location.href = app.url;
       return;
     }
-    if (!app.community && !santa && !remote && !files["index.html"] && !packagedDocument) return notify("This app does not include index.html.");
+    if (!app.community && !options.attach && !santa && !remote && !files["index.html"] && !packagedDocument) return notify("This app does not include index.html.");
     var layer = document.createElement("div");
     layer.className = "astore-window-layer astore-shell astore-app-instance astore-window-mode-" + app.windowMode + (options.locked ? " astore-lockscreen-app" : "");
     layer.dataset.aStoreSlug = app.slug;
     layer.dataset.aStoreName = app.name;
+    if(options.popup) layer.dataset.linkWindow="true";
     layer.dataset.aStoreLogo = app.logo;
     var windowControls = app.windowMode === "close-only"
       ? '<div class="astore-window-controls"><button class="astore-close" aria-label="Close"><img src="' + asset("Cross.png") + '" alt=""></button></div>'
@@ -565,22 +574,32 @@
     var maximize = layer.querySelector("[data-window-maximize]");
     if (maximize) maximize.addEventListener("click", function () { toggleMaximize(layer); });
     var frame = layer.querySelector("iframe");
-    if (app.community) {
+    if (options.popup) {
+      var subtitle=layer.querySelector("header small");
+      subtitle.textContent=remote?new URL(app.url).origin:"App page";
+      subtitle.title=app.url||app.name;
+    }
+    if (app.community || options.attach) {
       frame.setAttribute("sandbox", "allow-scripts");
     } else if (santa) {
       // Only this bundled game uses the local origin for score and city preferences.
       frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-modals allow-popups");
       frame.src = santaGames.url;
     } else if (remote) {
-      frame.setAttribute("sandbox", "allow-scripts allow-forms allow-same-origin allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads allow-presentation");
+      frame.dataset.webApp=app.url;
+      frame.setAttribute("sandbox", "allow-scripts allow-forms allow-same-origin allow-modals allow-presentation");
       frame.setAttribute("allow", "clipboard-read; clipboard-write; fullscreen; autoplay; encrypted-media; picture-in-picture; web-share");
       frame.src = STORE_WEB_RUNTIME + "?goto=" + encodeURIComponent(app.url);
     } else {
       frame.dataset.legacy = "true";
-      frame.srcdoc = packagedDocument || compileAppDocument(app);
+      frame.setAttribute("sandbox","allow-scripts allow-forms allow-modals allow-downloads");
+      var helpers="<script>"+(window.AOS_APP_ACTIONS?.script||"")+"<\/script>";
+      var page=packagedDocument || compileAppDocument(app);
+      frame.srcdoc=page.replace(/^(\s*<!doctype[^>]*>)?/i,match=>match+helpers);
     }
     document.body.appendChild(layer);
     activateAppWindow(layer);
+    if (options.attach) Promise.resolve(options.attach(frame)).catch(function (e) { closeAppWindow(layer); notify(e.message); });
     if (app.community) market.open(frame,app).catch(function (e) { closeAppWindow(layer); notify(e.message); });
     ensureShelfButton();
   }
@@ -600,6 +619,10 @@
   }
 
   function closeAppWindow(layer) {
+    if (layer) market.closed?.(layer.dataset.aStoreSlug);
+    if(layer?.dataset.linkWindow) {
+      try { localStorage.removeItem("aos-store-window:" + layer.dataset.aStoreSlug); } catch (_) {}
+    }
     if (layer) layer.remove();
     ensureShelfButton();
   }
@@ -685,15 +708,14 @@
   window.addEventListener("message", function (event) {
     var data = event.data;
     if (!data || typeof data !== "object") return;
-    if (!Array.from(document.querySelectorAll(".astore-app-instance iframe[data-legacy]")).some(function (frame) { return frame.contentWindow === event.source; })) return;
-    if (data.type === "astore-alert") showAosAlert(data.app, data.message);
-    if (data.type === "astore-open" && /^https?:\/\//i.test(data.url || "")) {
-      if (document.documentElement.dataset.aosStoreStandalone === "true") location.href = data.url;
-      else {
-        safeSet("aos-browser-pending-tab", JSON.stringify({url: data.url, title: "A-Store link"}));
-        window.dispatchEvent(new CustomEvent("aos-open-weba", {detail: {url: data.url, title: "A-Store link"}}));
-      }
+    var source=Array.from(document.querySelectorAll(".astore-app-instance iframe[data-legacy],.astore-app-instance iframe[data-web-app]")).find(function (frame) { return frame.contentWindow === event.source; });
+    if (!source) return;
+    if (["astore-open","aos-new-tab","aos:new-tab","open-new-tab"].includes(data.type)) {
+      var url=window.AOS_APP_ACTIONS?.webAddress(data.url,source.dataset.webApp);
+      if (url) window.AOS_APP_ACTIONS.handle(source,{action:"link",url:url.href});
     }
+    if (!source.dataset.legacy) return;
+    if (data.type === "astore-alert") showAosAlert(data.app, data.message);
   });
 
   function renderCards(container, apps) {
@@ -837,6 +859,7 @@
         var btn = document.createElement("button");
         btn.type = "button";
         btn.dataset.astoreInstalled = app.sha256;
+        btn.dataset.searchAliases = app.slug + ".app " + app.name + ".app";
         btn.innerHTML = '<span><img src="'+escapeHtml(app.logo)+'" alt=""></span>'+escapeHtml(app.name);
         btn.onclick = function () { document.querySelector(".launcher header button")?.click(); openApp(app); };
         grid.append(btn);
@@ -873,7 +896,15 @@
         var existing = Array.from(shelf.querySelectorAll("[data-astore-shelf]")).find(function (button) {
           return button.dataset.astoreShelf === app.slug;
         });
-        if (existing) return;
+        if (existing) {
+          if (existing.title !== app.name) {
+            existing.title = app.name;
+            existing.setAttribute("aria-label", app.name);
+          }
+          var img = existing.querySelector("img");
+          if (img && img.getAttribute("src") !== app.logo) img.src = app.logo;
+          return;
+        }
         var button = document.createElement("button");
         button.className = "astore-shelf-button state-open";
         button.dataset.astoreShelf = app.slug;
@@ -895,7 +926,7 @@
     if (document.querySelector("#astore-studio")) return;
     var dialog = document.createElement("dialog");
     dialog.id = "astore-studio";
-    dialog.innerHTML = '<iframe title="A-Store Studio" src="./store-dev.html?v=studio2"></iframe>';
+    dialog.innerHTML = '<iframe title="A-Store Studio" src="./store-dev.html?v=media1"></iframe>';
     var frame = dialog.firstElementChild;
     function receive(event) {
       if (event.source === frame.contentWindow && event.origin === self.origin && event.data?.type === "astore-studio-close") dialog.close();
@@ -907,6 +938,10 @@
   }
 
   function init() {
+    window.addEventListener("astore-installed-change", function () {
+      ensureShelfButton();
+      emit();
+    });
     window.addEventListener("beforeinstallprompt", function (event) { event.preventDefault(); state.installPrompt = event; emit(); });
     state.apps = mergeCatalog([]);
     var standaloneRoot = document.querySelector("[data-astore-root]");
@@ -915,7 +950,11 @@
     observer.observe(document.documentElement, {childList: true, subtree: true});
     loadCatalog();
     loadApkIndex();
-    setInterval(function () { if (!document.hidden && document.querySelector("[data-astore-desktop],[data-astore-root]")) loadCatalog(true); }, 300000);
+    function refreshActive() {
+      if (!document.hidden && document.querySelector("[data-astore-desktop],[data-astore-root],.astore-app-instance")) loadCatalog();
+    }
+    window.addEventListener("focus", refreshActive);
+    setInterval(refreshActive, 300000);
     setInterval(function () { loadApkIndex(false); }, 120000);
 
     window.addEventListener("aos-restore-app", function (event) {
@@ -936,6 +975,9 @@
     openDeveloper: openDeveloper,
     openDetails: openDetails,
     openApp: openApp,
+    openLink: openLink,
+    openPage: openPage,
+    notify: notify,
     installApp: installApp,
     uninstallApp: uninstallApp,
     loadApkIndex: loadApkIndex,

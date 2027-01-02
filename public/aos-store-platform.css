@@ -13,6 +13,15 @@
   --astore-shadow: 0 20px 60px rgba(9, 34, 52, 0.24);
 }
 
+/* Keep system notifications readable above installed app windows, even maximized. */
+.desktop .toast {
+  z-index: 10010;
+  min-width: min(270px, calc(100vw - 40px));
+  max-width: min(420px, calc(100vw - 40px));
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --astore-bg: #09131d;
@@ -656,12 +665,37 @@
 }
 
 .astore-app-window {
+  position: relative;
   width: min(1180px, 98vw);
   height: min(820px, 96vh);
   display: grid;
   grid-template-rows: 54px minmax(0, 1fr);
 }
 
+.astore-app-window .astore-update {
+  position: absolute;
+  z-index: 5;
+  inset: 62px 10px auto;
+  margin: auto;
+  width: min(330px, calc(100% - 20px));
+  box-sizing: border-box;
+  max-height: calc(100% - 70px);
+  overflow: auto;
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  background: #f7fbff;
+  border: 1px solid #bbd5f1;
+  color: #112849;
+  border-radius: 16px;
+  box-shadow: 0 8px 32px #10255033;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.astore-update span { color: #485d80; font-size: 13px; font-variant-numeric: tabular-nums }
+.astore-update > div { display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px }
+.astore-update button { padding: 7px 12px; border: 0; border-radius: 9px; cursor: pointer; background: #e6effa; color: #15376a }
+.astore-update button:last-child { background: #175acc; color: white }
 .astore-app-window iframe {
   width: 100%;
   height: 100%;
