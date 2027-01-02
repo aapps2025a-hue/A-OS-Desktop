@@ -17,6 +17,44 @@ html.aos-compact-status .desktop .shelf .status {min-width:0!important;width:aut
 }
 .quick .aos-alert-item button,.aos-restore-head button {width:28px;height:28px;padding:0;font:20px/1 system-ui}
 .quick .aos-alerts button:hover,.aos-restore button:hover {background:#d4e8ff}
+.chrome-app .aos-hidden-apps {
+  border:1px solid #b4cadd66;border-radius:16px;background:#ffffff9e;color:#1a2d49;
+  margin:0 0 12px;width:min(720px,100%);box-sizing:border-box
+}
+.chrome-app .aos-hidden-apps summary {cursor:pointer;padding:14px 16px;font-weight:650}
+.chrome-app .aos-hidden-apps summary::marker {color:#1268b0}
+.chrome-app .aos-hidden-apps .hidden-services {display:grid;gap:8px;padding:10px}
+.chrome-app .aos-hidden-apps .app-manager-row>button {color:white;background:#1268b0;cursor:pointer;min-width:84px}
+.chrome-app .aos-hidden-apps .app-manager-row>button:hover {background:#0a5096}
+.dark-mode .chrome-app .aos-hidden-apps {background:#1b3044;color:white}
+.dark-mode .chrome-app .aos-hidden-apps summary::marker {color:#7bcafa}
+.system-window .aos-simulator-host {
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:calc(100% - 43px);
+  color:#deedf9;background:#101e2d;overflow:hidden;font-size:14px;container-type:inline-size
+}
+.aos-simulator-host .sim-tools {
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;
+  background:#1b3148;border-bottom:1px solid #9fd7ff22
+}
+.aos-simulator-host .sim-tools :is(select,button) {
+  color:#f4fbff;background:#2a4661;border:1px solid #98bad842;font:inherit;font-size:13px;
+  border-radius:9px;cursor:pointer;padding:6px 10px;min-height:34px
+}
+.aos-simulator-host .sim-tools button {display:flex;align-items:center;gap:7px}
+.aos-simulator-host .sim-tools :is(select,button):hover {background:#375a7a}
+.aos-simulator-host .sim-tools svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+.aos-simulator-host .sim-size {color:#b5cde4;font-size:13px;font-variant-numeric:tabular-nums;margin-right:auto}
+.aos-simulator-host .sim-stage {display:grid;place-items:center;position:relative;overflow:hidden;min-height:0;min-width:0;text-align:center}
+.aos-simulator-host .sim-stage iframe {
+  position:absolute;left:50%;top:50%;max-width:none;max-height:none;border:0;outline:6px solid #050e19;
+  border-radius:12px;box-shadow:0 4px 18px #0006;background:#101e2d;transform-origin:center
+}
+.aos-simulator-host .sim-caption {text-align:center;color:#b5cde4;padding:0 6px 8px;font-size:12px}
+@container (max-width:450px) {
+  .aos-simulator-host .sim-size,.aos-simulator-host .sim-tools svg {display:none}
+  .aos-simulator-host .sim-tools {justify-content:center;gap:5px;padding-inline:4px}
+  .aos-simulator-host .sim-tools :is(select,button) {padding-inline:7px}
+}
 .chrome-app main .aos-option-row {
   box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:15px;width:min(720px,100%);
   border-radius:16px;border:1px solid #ffffffb8;padding:13px 16px;margin:0 0 12px;background:#ffffffa8;

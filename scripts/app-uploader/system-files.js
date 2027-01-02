@@ -7,16 +7,16 @@ const calculatorIcons=["Calculator.png","Calculator Gloss.png","Calculator Gradi
 
 const version="aos-system-inventory-v1";
 const apps="os-apps-dir";
+// Internal services and artwork used to get placeholder .app launchers.
+// Match their factory IDs, never user filenames or A-Store display names.
+const retired=new Set(["company","lucky","money","star","safe","unsafe","bugged","dead",
+  "video","music","images","aiservices","aosdevice","system","systemservices","languages",
+  "languagecontrol","fileviewsource"]);
+const settingsOnly=new Set(["deviceoverpowered","simulator"]);
+const factoryFile=f=>!f.uploadId && f.id==="os-program-"+f.systemApp;
+const hiddenLauncher=f=>factoryFile(f) && (settingsOnly.has(f.systemApp) || retired.has(f.systemApp));
 const extras=[
   ["desktop","Desktop","This PC.png"],
-  ["company","Company","Company.png"],["lucky","Lucky","Lucky.png"],["money","Money","Money.png"],
-  ["star","STAR","STAR.png"],["safe","Safe","Safe.png"],["unsafe","Unsafe Lab","UnSafe.png"],
-  ["bugged","Bug Inspector","Bugged.png"],["dead","Dead A Screen","Dead A Screen (bsod but das).png"],
-  ["video","Video","Video.png"],["music","Music","Music.png"],["images","Images","Images.png"],
-  ["aiservices","AI Services","AI Services (Hidden App).png"],["aosdevice","A-OS Device","This PC.png"],
-  ["system","System","OS Logo.png"],["systemservices","System Services","Settings.png"],
-  ["languages","Languages","Text Editor.png"],["languagecontrol","LanguageControl","Text Editor.png"],
-  ["fileviewsource","FileViewSource","Code.png"],
   ["notes","Notes","Notes.png"],["security","Security","Security Shield.png"],
   ["paint","Paint","Draw.png"],["minesweeper","Minesweeper","Bug.png"],
   ["zipviewer","ZIP Viewer","zip.png"],["simulator","A-OS Simulator","OS Logo.png"],
@@ -120,7 +120,13 @@ export function systemFiles({files,refresh,notify,openPage,uploads}) {
     const deleted=localStorage.getItem("aos-os-deleted")==="true";
     // The old shell supplies its factory template when no file list exists.
     // Ignore template OS entries after legacy removal, never erase saved files.
-    const list=deleted && !localStorage.getItem("aos-files")?existing.filter(f=>!f.id.startsWith("os-")):[...existing];
+    const legacyRemoval=deleted && !localStorage.getItem("aos-files");
+    const list=existing.filter(f=>{
+      if(legacyRemoval && f.id.startsWith("os-")) return false;
+      if(!factoryFile(f) || !retired.has(f.systemApp)) return true;
+      // Keep edited files, including custom HTML, in Files.
+      return f.content!==source(f.name.slice(0,-4),f.systemApp,f.icon);
+    });
     registry=new Map([...native,...extras].map(item=>[item.id,launcher(item)]));
     builtins=[...registry.values()];
     const calculatorFile=registry.get("calculator");
@@ -225,7 +231,7 @@ export function systemFiles({files,refresh,notify,openPage,uploads}) {
     update(overrides,disabled);
   }
   function programs() {
-    return [...live.values()].map(file=>{
+    return [...live.values()].filter(file=>!hiddenLauncher(file)).map(file=>{
       const original=registry.get(file.systemApp);
       return {file,original:original?.name,title:meta(file.systemApp)?.title};
     });
@@ -308,7 +314,7 @@ export function systemFiles({files,refresh,notify,openPage,uploads}) {
     get:id=>live.get(id),valid:id=>registry.has(id),uploads,notify,
     write:updated=>save(files().map(f=>f.id===updated.id?updated:f))});
   return {init,configure,bind(fn){launch=fn;},changed,without,restore,resetSystem,programs,save,handle,intercept,meta,edit,editable,navigate,
-    builtins:()=>builtins,
+    hiddenLauncher,retiredApp:id=>retired.has(id),builtins:()=>builtins.filter(file=>!hiddenLauncher(file)),
     desktopReady:()=>parse(program("desktop"))?.app==="desktop",
     folderIcon:id=>automaticIcons.get(id),
     calculatorIcon,calculatorIndex:()=>Math.max(0,calculatorIcons.indexOf(program("calculator")?.icon)),

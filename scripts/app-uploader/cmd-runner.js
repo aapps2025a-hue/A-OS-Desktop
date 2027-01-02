@@ -233,8 +233,8 @@ export function installRunner({system,files,upload,launchFile,icon,profile,loose
   // Resolve ordinary launchers on the active desktop. Never interpret app
   // input as a Runner command, path, URL or system-management action.
   const launchable=new Set(["files","calculator","notes","settings","store","paint","weba",
-    "terminalapp","taskmanager","mediaview","zipviewer","minesweeper","music","video",
-    "images","filedrop","pet","clock","a-ai","syssearch","appuploader","codeviewer"]);
+    "terminalapp","taskmanager","mediaview","zipviewer","minesweeper",
+    "filedrop","pet","clock","a-ai","syssearch","appuploader","codeviewer"]);
   function lookupApp(name) {
     if(shell?.screen!=="desktop" || !document.querySelector("main.desktop") || dialog?.open) return;
     const query=normalize(name);

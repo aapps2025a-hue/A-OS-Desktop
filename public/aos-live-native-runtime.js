@@ -439,7 +439,7 @@
   function wireEmbed(frame) {
     if (!frame || frame.dataset.aosNativeEmbed === "ready") return;
     // App and browser frames own their sandbox and handle links in A-OS.
-    if (frame.closest(".aos-uploader-host,.astore-app-instance,.dev-published-app,.aos-browser,.web-runtime") || frame.title === "DevStudio app preview") return;
+    if (frame.closest(".aos-uploader-host,.aos-simulator-host,.astore-app-instance,.dev-published-app,.aos-browser,.web-runtime") || frame.title === "DevStudio app preview") return;
     frame.dataset.aosNativeEmbed = "ready";
     var permissions = (frame.getAttribute("allow") || "").split(";").map(function (item) { return item.trim(); }).filter(Boolean);
     ["clipboard-read", "clipboard-write", "fullscreen", "autoplay", "encrypted-media", "picture-in-picture", "web-share", "camera", "microphone", "geolocation"].forEach(function (permission) {

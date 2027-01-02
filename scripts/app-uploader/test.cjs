@@ -58,6 +58,11 @@ async function run(){
       return;
     }
     await desktop();
+    if(process.env.AOS_TEST_SIMULATOR==="1") {
+      await require("./test-simulator.cjs")({page,desktop});
+      assert.deepEqual(errors,[]);
+      return;
+    }
     if(process.env.AOS_TEST_UPDATES==="1") {
       await require("./test-updates.cjs")({page,desktop,root});
       assert.deepEqual(errors,[]);

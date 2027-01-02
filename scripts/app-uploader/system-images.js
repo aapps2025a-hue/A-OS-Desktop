@@ -7,7 +7,10 @@ function assetPath(src) {
   if(typeof src!=="string" || !src.includes("assets/") || /^(?:data|blob):/i.test(src)) return;
   try {
     const url=new URL(src,document.baseURI);
-    if(url.origin!==location.origin && url.hostname!=="a-os-desktop.jsabugueiro.chatgpt.site") return;
+    // srcdoc guests use the parent document's public asset base, with an
+    // opaque storage origin. Keep the bundled image allowlist in both cases.
+    const origin=window.AOS_GUEST?new URL(document.baseURI).origin:location.origin;
+    if(url.origin!==origin && url.hostname!=="a-os-desktop.jsabugueiro.chatgpt.site") return;
     const part=decodeURIComponent(url.pathname).split(/\/assets\//)[1];
     if(!part) return;
     return byPath.get(part.toLowerCase()) || (/^icons\/[^/]+\.(png|jpe?g|svg|webp|gif|ico)$/i.test(part)?part:undefined);

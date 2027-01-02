@@ -319,7 +319,16 @@ function install() {
     for(const path of paths) {
       const src=system.fromOS(path.slice(11));
       if(!src) continue;
-      const response=await fetch(src);
+      // A local preview server may disallow cross-origin image reads from
+      // an opaque guest. An unavailable icon must not prevent app startup.
+      const response=await fetch(src).catch(error=>{
+        if(!window.AOS_GUEST) throw error;
+        return null;
+      });
+      if(!response) {
+        app.html=app.html.replaceAll(path,"data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=");
+        continue;
+      }
       if(!response.ok) continue;
       const blob=await response.blob();
       if(!blob.type.startsWith("image/")) continue;

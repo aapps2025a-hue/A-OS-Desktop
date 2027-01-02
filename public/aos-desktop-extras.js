@@ -119,6 +119,17 @@
     source: win => Array.from(document.querySelectorAll("iframe")).find(f=>f.contentWindow===win)?.title,
     push,
     panel: React => React.createElement(Notifications, {React}),
+    hiddenApps(React, apps, settings, Row) {
+      const h = React.createElement;
+      const tools = ["deviceoverpowered", "simulator"];
+      return h("details", {className:"aos-hidden-apps"},
+        h("summary", null, "Hidden apps"),
+        h("div", {className:"app-management hidden-services"},
+          apps.map(item => h(Row, {
+            key:item.id, item, override:settings.appOverrides?.[item.id], manage:settings.manageApp,
+            open:tools.includes(item.id) ? () => settings.open(item.id) : null
+          }))));
+    },
     settings(React, tab) {
       const h = React.createElement;
       if (tab === "Device") return window.AOS_HISTORY?.button(React);

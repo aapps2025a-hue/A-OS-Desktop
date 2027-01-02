@@ -47,7 +47,7 @@ export function installDesktop(system,open,show) {
       if(next!=="desktop") return render(false);
       if(!system.desktopReady()) return render(false,"missing");
       const guard=window.AOS_RESPONSIVENESS_GUARD?.getState();
-      render(!unlock || !skipDesktop(guard,windows));
+      render(!unlock || window.AOS_GUEST?.simulator || !skipDesktop(guard,windows));
     },
     subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},
     current:()=>active?task:null,

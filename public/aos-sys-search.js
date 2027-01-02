@@ -107,7 +107,9 @@
     try {
       files = JSON.parse(localStorage.getItem("aos-files") || "[]");
     } catch (_) {}
-    return Array.isArray(files) ? files.filter(function (file) { return file && !file.protected; }).map(function (file) {
+    return Array.isArray(files) ? files.filter(function (file) {
+      return file && !file.protected && !window.AOS_SYSTEM_FILES?.hiddenLauncher?.(file);
+    }).map(function (file) {
       return {
         type: file.type === "folder" ? "Folder" : "File",
         name: file.name || "Untitled",

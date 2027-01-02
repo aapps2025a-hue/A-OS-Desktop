@@ -9758,7 +9758,8 @@
     if (typeof src !== "string" || !src.includes("assets/") || /^(?:data|blob):/i.test(src)) return;
     try {
       const url = new URL(src, document.baseURI);
-      if (url.origin !== location.origin && url.hostname !== "a-os-desktop.jsabugueiro.chatgpt.site") return;
+      const origin = window.AOS_GUEST ? new URL(document.baseURI).origin : location.origin;
+      if (url.origin !== origin && url.hostname !== "a-os-desktop.jsabugueiro.chatgpt.site") return;
       const part = decodeURIComponent(url.pathname).split(/\/assets\//)[1];
       if (!part) return;
       return byPath.get(part.toLowerCase()) || (/^icons\/[^/]+\.(png|jpe?g|svg|webp|gif|ico)$/i.test(part) ? part : void 0);
@@ -9983,26 +9984,31 @@
   var calculatorIcons = ["Calculator.png", "Calculator Gloss.png", "Calculator Gradient.png"];
   var version = "aos-system-inventory-v1";
   var apps = "os-apps-dir";
+  var retired = /* @__PURE__ */ new Set([
+    "company",
+    "lucky",
+    "money",
+    "star",
+    "safe",
+    "unsafe",
+    "bugged",
+    "dead",
+    "video",
+    "music",
+    "images",
+    "aiservices",
+    "aosdevice",
+    "system",
+    "systemservices",
+    "languages",
+    "languagecontrol",
+    "fileviewsource"
+  ]);
+  var settingsOnly = /* @__PURE__ */ new Set(["deviceoverpowered", "simulator"]);
+  var factoryFile = (f) => !f.uploadId && f.id === "os-program-" + f.systemApp;
+  var hiddenLauncher = (f) => factoryFile(f) && (settingsOnly.has(f.systemApp) || retired.has(f.systemApp));
   var extras = [
     ["desktop", "Desktop", "This PC.png"],
-    ["company", "Company", "Company.png"],
-    ["lucky", "Lucky", "Lucky.png"],
-    ["money", "Money", "Money.png"],
-    ["star", "STAR", "STAR.png"],
-    ["safe", "Safe", "Safe.png"],
-    ["unsafe", "Unsafe Lab", "UnSafe.png"],
-    ["bugged", "Bug Inspector", "Bugged.png"],
-    ["dead", "Dead A Screen", "Dead A Screen (bsod but das).png"],
-    ["video", "Video", "Video.png"],
-    ["music", "Music", "Music.png"],
-    ["images", "Images", "Images.png"],
-    ["aiservices", "AI Services", "AI Services (Hidden App).png"],
-    ["aosdevice", "A-OS Device", "This PC.png"],
-    ["system", "System", "OS Logo.png"],
-    ["systemservices", "System Services", "Settings.png"],
-    ["languages", "Languages", "Text Editor.png"],
-    ["languagecontrol", "LanguageControl", "Text Editor.png"],
-    ["fileviewsource", "FileViewSource", "Code.png"],
     ["notes", "Notes", "Notes.png"],
     ["security", "Security", "Security Shield.png"],
     ["paint", "Paint", "Draw.png"],
@@ -10125,7 +10131,12 @@
     function init(existing, base, media2, native) {
       const first = !localStorage.getItem(version);
       const deleted = localStorage.getItem("aos-os-deleted") === "true";
-      const list = deleted && !localStorage.getItem("aos-files") ? existing.filter((f) => !f.id.startsWith("os-")) : [...existing];
+      const legacyRemoval = deleted && !localStorage.getItem("aos-files");
+      const list = existing.filter((f) => {
+        if (legacyRemoval && f.id.startsWith("os-")) return false;
+        if (!factoryFile(f) || !retired.has(f.systemApp)) return true;
+        return f.content !== source(f.name.slice(0, -4), f.systemApp, f.icon);
+      });
       registry = new Map([...native, ...extras].map((item) => [item.id, launcher(item)]));
       builtins = [...registry.values()];
       const calculatorFile = registry.get("calculator");
@@ -10243,7 +10254,7 @@
       update(overrides, disabled);
     }
     function programs() {
-      return [...live.values()].map((file) => {
+      return [...live.values()].filter((file) => !hiddenLauncher(file)).map((file) => {
         const original = registry.get(file.systemApp);
         return { file, original: original?.name, title: meta(file.systemApp)?.title };
       });
@@ -10356,7 +10367,9 @@
       edit,
       editable,
       navigate,
-      builtins: () => builtins,
+      hiddenLauncher,
+      retiredApp: (id) => retired.has(id),
+      builtins: () => builtins.filter((file) => !hiddenLauncher(file)),
       desktopReady: () => parse(program("desktop"))?.app === "desktop",
       folderIcon: (id) => automaticIcons.get(id),
       calculatorIcon,
@@ -10433,7 +10446,7 @@
         if (next !== "desktop") return render(false);
         if (!system.desktopReady()) return render(false, "missing");
         const guard = window.AOS_RESPONSIVENESS_GUARD?.getState();
-        render(!unlock || !skipDesktop(guard, windows));
+        render(!unlock || window.AOS_GUEST?.simulator || !skipDesktop(guard, windows));
       },
       subscribe(fn) {
         listeners.add(fn);
@@ -10449,7 +10462,7 @@
 
   // guest.js
   init_define_AOS_BUNDLED_IMAGES();
-  function guestBootstrap() {
+  function guestBootstrap(simulator) {
     class MemoryStorage {
       #data = /* @__PURE__ */ new Map();
       get length() {
@@ -10486,9 +10499,11 @@
       "aos-last-seen-release": "4.1",
       "aos-install-release": "4.1"
     };
+    if (simulator) prefs["aos-desktop-widgets"] = "[]";
     for (const [key, value] of Object.entries(prefs)) localStorage.setItem(key, value);
     const channel = new MessageChannel();
     window.AOS_GUEST = {
+      simulator,
       packages: /* @__PURE__ */ new Map(),
       leave: () => channel.port1.postMessage("leave")
     };
@@ -10503,7 +10518,7 @@
     });
     ready.observe(document.documentElement, { childList: true, subtree: true });
   }
-  function guestDocument() {
+  function guestDocument(simulator = false) {
     const assets = [
       "user-profiles",
       "default-sounds",
@@ -10543,8 +10558,79 @@
       const script = document.querySelector('script[src^="./' + file + '.js"]');
       return script ? ['<script defer src="' + script.src + '"><\/script>'] : [];
     }).join("");
-    return '<!doctype html><html lang="en" data-aos-surface="desktop"><head><meta charset="utf-8"><title>A-OS Guest</title><script>(' + guestBootstrap.toString() + ")()<\/script>" + styles2 + scripts + '<script defer src="./assets/index-D5wdOlTt-managed9.js?v=updates1"><\/script></head><body><div id="root"></div></body></html>';
+    return '<!doctype html><html lang="en" data-aos-surface="desktop"><head><meta charset="utf-8"><title>A-OS Guest</title><script>(' + guestBootstrap.toString() + ")(" + simulator + ")<\/script>" + styles2 + scripts + '<script defer src="./assets/index-D5wdOlTt-managed9.js?v=sim1"><\/script></head><body><div id="root"></div></body></html>';
   }
+  function mountSimulator(host) {
+    if (window.AOS_GUEST?.simulator) {
+      host.textContent = "A simulator is already running. Use the device controls above this desktop.";
+      return;
+    }
+    host.innerHTML = '<div class="sim-tools"><select aria-label="Device size"><option value="desktop">Desktop</option><option value="tablet">Tablet</option><option value="phone">Phone</option></select><span class="sim-size"></span><button type="button" data-rotate title="Rotate device"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2" transform="rotate(-45 12 12)"/><path d="M3 9V3h6M21 15v6h-6"/></svg>Rotate</button><button type="button" data-restart title="Start a new temporary session"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 6M4 4v7h7"/></svg>Restart</button></div><div class="sim-stage"><span role="status"></span></div><div class="sim-caption">Temporary desktop \xB7 Files clear on restart or close</div>';
+    const devices = { desktop: [1280, 800], tablet: [820, 1080], phone: [390, 844] };
+    const select = host.querySelector("select"), stage = host.querySelector(".sim-stage");
+    const status = stage.querySelector("span"), size = host.querySelector(".sim-size");
+    let rotated = false, frame, port, timer;
+    function fit() {
+      let [width, height] = devices[select.value];
+      if (rotated) [width, height] = [height, width];
+      size.textContent = width + " \xD7 " + height;
+      if (!frame || !stage.clientWidth || !stage.clientHeight) return;
+      const scale = Math.max(0.01, Math.min((stage.clientWidth - 24) / width, (stage.clientHeight - 24) / height, 1));
+      Object.assign(frame.style, { width: width + "px", height: height + "px", transform: "translate(-50%,-50%) scale(" + scale + ")" });
+    }
+    function stop() {
+      clearTimeout(timer);
+      port?.close();
+      frame?.remove();
+      frame = port = null;
+    }
+    function message(event) {
+      if (!frame || event.source !== frame.contentWindow || event.origin !== "null" || event.data !== "aos-guest-ready" || !event.ports[0]) return;
+      clearTimeout(timer);
+      port = event.ports[0];
+      port.onmessage = (e2) => {
+        if (e2.data === "leave") boot();
+      };
+      status.hidden = true;
+      frame.style.visibility = "visible";
+    }
+    function boot() {
+      stop();
+      status.hidden = false;
+      status.textContent = "Starting A-OS\u2026";
+      frame = document.createElement("iframe");
+      frame.title = "A-OS simulator";
+      frame.sandbox = "allow-scripts allow-forms allow-modals";
+      frame.style.visibility = "hidden";
+      frame.srcdoc = guestDocument(true);
+      stage.append(frame);
+      fit();
+      timer = setTimeout(() => {
+        stop();
+        status.textContent = "A-OS couldn\u2019t start. Check your connection and select Restart.";
+      }, 18e3);
+    }
+    select.onchange = () => {
+      rotated = false;
+      fit();
+    };
+    host.querySelector("[data-rotate]").onclick = () => {
+      rotated = !rotated;
+      fit();
+    };
+    host.querySelector("[data-restart]").onclick = boot;
+    const observer = new ResizeObserver(fit);
+    observer.observe(stage);
+    window.addEventListener("message", message);
+    boot();
+    return () => {
+      window.removeEventListener("message", message);
+      observer.disconnect();
+      stop();
+      host.replaceChildren();
+    };
+  }
+  window.AOS_SIMULATOR = { mount: mountSimulator };
   function startGuest(command, file) {
     const box = document.createElement("dialog");
     box.className = "cmd-guest";
@@ -10858,9 +10944,6 @@
       "mediaview",
       "zipviewer",
       "minesweeper",
-      "music",
-      "video",
-      "images",
       "filedrop",
       "pet",
       "clock",
@@ -11227,7 +11310,14 @@
       for (const path of paths) {
         const src = system.fromOS(path.slice(11));
         if (!src) continue;
-        const response = await fetch(src);
+        const response = await fetch(src).catch((error) => {
+          if (!window.AOS_GUEST) throw error;
+          return null;
+        });
+        if (!response) {
+          app.html = app.html.replaceAll(path, "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=");
+          continue;
+        }
         if (!response.ok) continue;
         const blob = await response.blob();
         if (!blob.type.startsWith("image/")) continue;

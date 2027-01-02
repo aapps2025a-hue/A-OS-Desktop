@@ -170,4 +170,26 @@ hook('l.jsxs("section",{className:"quick",children:[l.jsxs("header"',
   'l.jsxs("section",{className:"quick",children:[window.AOS_CENTER?.panel(x),l.jsxs("header"');
 hook('className:"status",onClick:()=>H(!z),children:[(0,i.jsx)("span",{className:"wifi-icon"}),(0,i.jsx)("span",{children:me}),(0,i.jsx)("img",{src:Te+"Profile.png",alt:"Account"})]',
   'className:"status","aria-label":"Control Center",onClick:()=>H(!z),children:[(0,i.jsx)("span",{className:"wifi-icon"}),(0,i.jsx)("span",{children:me})]');
+// Show advanced tools together in Settings > Apps. Keep the standard icon/name editor.
+hook("$c=[{id:\"taskmanager\",name:\"Task Manager\",file:\"tma.png\"},{id:\"aiservices\",name:\"AI Services\",file:\"AI Services (Hidden App).png\"},{id:\"aosdevice\",name:\"A-OS Device\",file:\"This PC.png\"},{id:\"system\",name:\"System\",file:\"OS Logo.png\"},{id:\"systemservices\",name:\"System Services\",file:\"Settings.png\"},{id:\"languages\",name:\"Languages\",file:\"Text Editor.png\"},{id:\"languagecontrol\",name:\"LanguageControl\",file:\"Text Editor.png\"},{id:\"fileviewsource\",name:\"FileViewSource\",file:\"Code.png\"},{id:\"osegg\",name:\"OSegg\",file:\"Bug.png\"},{id:\"deviceoverpowered\",name:\"Device-OverPowered\",file:\"PC.png\"}]",
+  "$c=[{id:\"deviceoverpowered\",name:\"Device-OverPowered\",file:\"PC.png\"},{id:\"simulator\",name:\"A-OS Simulator\",file:\"OS Logo.png\"},{id:\"taskmanager\",name:\"Task Manager\",file:\"tma.png\"},{id:\"osegg\",name:\"OSegg\",file:\"Bug.png\"}]");
+hook("c===\"Apps\"?(0,i.jsxs)(\"div\",{className:\"taskbar-editor\",children:[",
+  "c===\"Apps\"?(0,i.jsxs)(\"div\",{className:\"taskbar-editor\",children:[window.AOS_CENTER?.hiddenApps(x,$c,n,Xx),");
+hook("toggle:n.toggleApp},h.id)})]}),(0,i.jsxs)(\"section\",{className:\"app-management hidden-services\",children:[(0,i.jsx)(\"h2\",{children:\"Hidden system apps\"}),(0,i.jsx)(\"p\",{children:\"These apps support A-OS and appear only here.\"}),(0,i.jsxs)(\"button\",{className:\"open-overpowered\",onClick:()=>n.open(\"deviceoverpowered\"),children:[(0,i.jsx)(\"img\",{src:Te+\"PC.png\",alt:\"\"}),(0,i.jsxs)(\"span\",{children:[(0,i.jsx)(\"b\",{children:\"Open Device-OverPowered\"}),(0,i.jsx)(\"small\",{children:\"Advanced current-device controls\"})]}),\"↗\"]}),$c.map(h=>{var g;return(0,i.jsx)(Xx,{item:h,override:(g=n.appOverrides)==null?void 0:g[h.id],disabled:!1,manage:n.manageApp,toggle:null},h.id)})]})]})",
+  "toggle:n.toggleApp},h.id)})]})]})");
+hook("(0,i.jsxs)(\"button\",{className:\"setting-row overpowered-setting\",onClick:()=>n.open(\"deviceoverpowered\"),children:[(0,i.jsxs)(\"span\",{children:[(0,i.jsx)(\"b\",{children:\"OverPowered\"}),(0,i.jsx)(\"small\",{children:\"Account security, administrator reset and advanced controls\"})]}),(0,i.jsx)(\"img\",{src:Te+\"Arrow Right.png\",alt:\"\"})]}),(0,i.jsxs)(\"button\",{className:\"setting-row\",children:[",
+  "/* Advanced tools live in Hidden apps */(0,i.jsxs)(\"button\",{className:\"setting-row\",children:[");
+hook("function Xx({item:n,override:c,disabled:d,manage:u,toggle:m})",
+  "function Xx({item:n,override:c,disabled:d,manage:u,toggle:m,open:openHidden})");
+hook("className:\"app-manager-row\",draggable:n.id!==\"deviceoverpowered\"",
+  "className:\"app-manager-row\",draggable:!openHidden");
+hook("m?(0,i.jsx)(\"button\",{onClick:()=>m(n.id),children:d?\"Reinstall\":\"Uninstall\"})",
+  "openHidden?(0,i.jsx)(\"button\",{onClick:openHidden,\"aria-label\":\"Open \"+n.name,children:\"Open\"}):m?(0,i.jsx)(\"button\",{onClick:()=>m(n.id),children:d?\"Reinstall\":\"Uninstall\"})");
+hook("!isRetiredDesktopApp($e));fs(",
+  "!isRetiredDesktopApp($e)&&![\"deviceoverpowered\",\"simulator\"].includes($e));fs(");
+hook("function isRetiredDesktopApp(id){return [\"devicesource\",\"versions\",\"oscenter\",\"os\"].includes(id)}",
+  "function isRetiredDesktopApp(id){return [\"devicesource\",\"versions\",\"oscenter\",\"os\"].includes(id)||window.AOS_SYSTEM_FILES?.retiredApp(id)}");
+// Use the same isolated desktop as Guest, with a lifetime tied to this window.
+hook("function m2(n){return(0,i.jsxs)(\"div\",{className:\"os-simulator\",children:[(0,i.jsxs)(\"header\",{children:[(0,i.jsx)(\"b\",{children:\"A-OS device simulator\"}),(0,i.jsx)(\"span\",{children:\"Responsive touch preview\"})]}),(0,i.jsx)(\"iframe\",{src:\"/?simulator=1\",sandbox:\"allow-scripts allow-forms allow-modals allow-same-origin\",title:\"A-OS simulator\"})]})}",
+  "function m2(){const host=x.useRef(null);x.useEffect(()=>window.AOS_SIMULATOR?.mount(host.current),[]);return (0,i.jsx)(\"div\",{className:\"aos-simulator-host\",ref:host})}");
 writeFileSync(entry,code);
