@@ -104,5 +104,25 @@ hook('"serviceWorker"in navigator&&navigator.serviceWorker.getRegistrations()', 
 hook('catch{}this.startPolling()}}getCurrentEmail()', 'catch{}if(!window.AOS_GUEST)this.startPolling()}}getCurrentEmail()');
 hook('ya=(w="login")=>{clearInterval(Ft.current.provision)',
   'ya=(w="login")=>{if(window.AOS_GUEST&&w==="desktop")return c(w);clearInterval(Ft.current.provision)');
-hook('rememberSize:h,compact:g,appOverride:b}){const smallCalculator', 'rememberSize:h,compact:g,appOverride:b}){if(window.AOS_GUEST)y=2;const smallCalculator');
+const storeOffset='rememberSize:h,compact:g,appOverride:b}){if(window.AOS_GUEST||n==="store")y=2;const smallCalculator';
+hook(code.includes('if(window.AOS_GUEST)y=2;const smallCalculator')?
+  'rememberSize:h,compact:g,appOverride:b}){if(window.AOS_GUEST)y=2;const smallCalculator':
+  'rememberSize:h,compact:g,appOverride:b}){const smallCalculator',storeOffset);
+// Keep the classic grid, URL installer and shortcuts. Feed it the same
+// reviewed catalog used in the standalone store, including live updates.
+hook('function FS(n){let c=rr[0],',
+  'function FS(n){const store=window.AOS_STORE_PLATFORM;const [,refresh]=x.useReducer(v=>v+1,0);'+
+  'x.useEffect(()=>store?.watchCatalog(refresh),[store]);const catalog=store?store.classicCatalog(n.apps,n.search):n.apps;let c=rr[0],');
+hook('className:"store-modern",children:[', 'className:"store-modern","data-astore-desktop":"",children:[');
+hook('children:"Apps run in focused A-OS windows with WebA Engine"', 'children:"Apps for A-OS"');
+hook('children:"Install from URL"})]}),d&&',
+  'children:"Install from URL"}),store&&i.jsx("button",{type:"button",className:"astore-make","data-dev":"",onClick:store.openDeveloper,children:"Make an app"})]}),d&&');
+hook(',(0,i.jsxs)("div",{className:"featured",children:[(0,i.jsx)("img",{src:Wx("https://chatgpt.com")',
+  ',store?store.classicFeature(x,n.search):(0,i.jsxs)("div",{className:"featured",children:[(0,i.jsx)("img",{src:Wx("https://chatgpt.com")');
+hook('children:"Popular on A-OS"}),(0,i.jsx)("div",{className:"store-grid",children:n.apps.map(v=>',
+  'children:n.search?"Search results":"All apps"}),!catalog.length&&i.jsx("p",{children:"No apps match this search."}),(0,i.jsx)("div",{className:"store-grid",children:catalog.map(v=>v.storeListing?store.classicCard(x,v.storeListing):');
+hook('className:"site-preview",children:[v.devCode?', 'className:"site-preview","data-name":v.name,children:[v.devCode?');
+hook('src:Wx(v.url.startsWith("http")?', 'onError:e=>{e.target.hidden=true},src:Wx(v.url.startsWith("http")?');
+hook('src:v.devCode?Te+"Code.png":v.name==="WebA"?Te+"Internet.png":pr(v.domain)',
+  'onError:e=>{if(e.target.src.endsWith("Internet.png"))e.target.hidden=true;else e.target.src=Te+"Internet.png"},src:v.devCode?Te+"Code.png":v.name==="WebA"?Te+"Internet.png":pr(v.domain)');
 writeFileSync(entry,code);

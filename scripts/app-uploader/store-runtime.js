@@ -5,7 +5,16 @@ const github="https://raw.githubusercontent.com/aapps2025a-hue/A-Store-Apps/";
 const profile=()=>localStorage.getItem("aos-profile")||"Person";
 const key=(id,user=profile())=>JSON.stringify([user,id]);
 let connection;
+// Guest runs in a sandbox without IndexedDB. Its store lives in this frame only.
+const guestStores=window.AOS_GUEST?{installed:new Map(),data:new Map(),catalog:new Map()}:null;
 function db(store,op,id,value) {
+  if(guestStores) {
+    const table=guestStores[store];
+    if(op==="getAll") return Promise.resolve([...table.values()]);
+    if(op==="put") table.set(id,value);
+    if(op==="delete") table.delete(id);
+    return Promise.resolve(table.get(id));
+  }
   connection ||= new Promise((resolve,reject)=>{
     const req=indexedDB.open("astore-community",1);
     req.onupgradeneeded=()=>{for (const k of ["data","installed","catalog"]) req.result.createObjectStore(k);};
@@ -37,7 +46,7 @@ async function catalog(){
   installed=new Map(old.map(a=>[a.app.slug,a.app]));
   let apps,offline=false;
   try {
-    const r=await fetch(github+"catalog/catalog.json",{cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(10000)});
+    const r=await fetch(github+"refs/heads/catalog/catalog.json",{cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(10000)});
     if(!r.ok) throw Error();
     const json=await r.json();
     apps=entries(json);

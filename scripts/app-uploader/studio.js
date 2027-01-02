@@ -25,7 +25,8 @@ const encode=text=>new TextEncoder().encode(text);
 let files=starter(),current="",editor,saveTimeout,previewTimeout,iconURL,database;
 const states=new Map();
 const embedded=self!==top;
-const profile=localStorage.getItem("aos-profile")||"Person";
+const isolated=self.origin==="null";
+const profile=isolated?"Guest":localStorage.getItem("aos-profile")||"Person";
 const apps="https://github.com/aapps2025a-hue/A-Store-Apps";
 const draftKey="draft:"+profile;
 function notice(text,error=false){
@@ -45,18 +46,22 @@ function draft() {
   saveTimeout=setTimeout(saveDraft,180);
 }
 window.addEventListener("pagehide",()=>{if($("#saved").textContent==="Saving…")saveDraft();});
-const db=indexedDB.open("astore-studio",1);
-db.onupgradeneeded=()=>db.result.createObjectStore("drafts");
-db.onsuccess=()=>{
-  database=db.result;
-  const request=database.transaction("drafts").objectStore("drafts").get(draftKey);
-  request.onsuccess=()=>{
-    if(!saveTimeout && request.result instanceof Map && request.result.size) {
-      load(request.result,false);
-      $("#saved").textContent="Saved locally";
-    }
+if(isolated) $("#saved").textContent="Draft in memory";
+else restoreDraft();
+function restoreDraft(){
+  const db=indexedDB.open("astore-studio",1);
+  db.onupgradeneeded=()=>db.result.createObjectStore("drafts");
+  db.onsuccess=()=>{
+    database=db.result;
+    const request=database.transaction("drafts").objectStore("drafts").get(draftKey);
+    request.onsuccess=()=>{
+      if(!saveTimeout && request.result instanceof Map && request.result.size) {
+        load(request.result,false);
+        $("#saved").textContent="Saved locally";
+      }
+    };
   };
-};
+}
 function manifest(){return parseManifest(decode(files.get("manifest.json")));}
 function setManifest(fn) {
   try {
@@ -163,7 +168,7 @@ $("#run").onclick=()=>{document.body.classList.toggle("view",innerWidth<=900);pr
 $("#hide-preview").onclick=()=>togglePanel("view");
 $("#close").onclick=()=>{
   if($("#saved").textContent==="Saving…")saveDraft();
-  if(embedded)parent.postMessage({type:"astore-studio-close"},location.protocol==="file:"?"*":location.origin);
+  if(embedded)parent.postMessage({type:"astore-studio-close"},isolated?"*":location.origin);
   else location.href="store.html";
 };
 $("#new").onclick=()=>{if(confirm("Start again with A-Paint? Download your current project first to keep a copy."))load(starter());};

@@ -10424,6 +10424,7 @@
       "widget-studio",
       "motion",
       "desktop-hub",
+      "astore-runtime",
       "store-platform",
       "pet",
       "screenshot-studio",
@@ -10441,10 +10442,11 @@
       return sheet.outerHTML;
     }).join("");
     const scripts = assets.flatMap((name) => {
-      const script = document.querySelector('script[src^="./aos-' + name + '.js"]');
+      const file = name === "astore-runtime" ? name : "aos-" + name;
+      const script = document.querySelector('script[src^="./' + file + '.js"]');
       return script ? ['<script defer src="' + script.src + '"><\/script>'] : [];
     }).join("");
-    return '<!doctype html><html lang="en" data-aos-surface="desktop"><head><meta charset="utf-8"><title>A-OS Guest</title><script>(' + guestBootstrap.toString() + ")()<\/script>" + styles2 + scripts + '<script defer src="./assets/index-D5wdOlTt-managed9.js?v=desktop1"><\/script></head><body><div id="root"></div></body></html>';
+    return '<!doctype html><html lang="en" data-aos-surface="desktop"><head><meta charset="utf-8"><title>A-OS Guest</title><script>(' + guestBootstrap.toString() + ")()<\/script>" + styles2 + scripts + '<script defer src="./assets/index-D5wdOlTt-managed9.js?v=studio2"><\/script></head><body><div id="root"></div></body></html>';
   }
   function startGuest(command, file) {
     const box = document.createElement("dialog");

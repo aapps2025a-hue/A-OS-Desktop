@@ -38,9 +38,27 @@
     {slug: "weba", name: "WebA", description: "Open the WebA application collection.", category: "Web", version: "1.0.0", logo: asset("Internet.png"), preview: asset("Internet.png"), url: "https://weba-online.web.app/", builtin: true, trusted: true, downloads: 1450}
   ];
 
+  // The desktop already supplies these entries and its own web app installer.
+  // Keep the same websites available when the store is opened on its own.
+  if (document.documentElement.dataset.aosStoreStandalone === "true" && !isAndroidHost()) {
+    [
+      ["ChatGPT", "chatgpt.com", "AI Services (Hidden App).png", "Create, learn and get things done."],
+      ["Google", "google.com", "Search.svg", "Search the web."],
+      ["Bing", "bing.com", "Search.svg", "Search and discover with Bing."],
+      ["Gmail", "gmail.com", "Internet.png", "Read and send email."],
+      ["Google Drive", "drive.google.com/drive/my-drive", "Files.png", "Work with your Google Drive files."],
+      ["Spotify", "spotify.com", "Music.png", "Listen to music and podcasts."],
+      ["Discord", "discord.com", "Internet.png", "Talk with friends and communities."],
+      ["GitHub", "github.com", "Code.png", "Build and share software."],
+      ["Canva", "canva.com", "Image.png", "Create visual content online."]
+    ].forEach(function (item) {
+      BUILT_INS.push({slug: "web-" + slugify(item[0]), name: item[0], url: "https://" + item[1],
+        logo: asset(item[2]), description: item[3], category: "Web", version: "1.0.0", builtin: true, trusted: true});
+    });
+  }
+
   function asset(name) {
-    var base = document.documentElement.dataset.aosStoreStandalone === "true" ? "./assets/icons/" : "/assets/icons/";
-    return base + name;
+    return "./assets/icons/" + name;
   }
 
   function safeGet(key, fallback) {
@@ -723,10 +741,10 @@
     var installButton = root.querySelector("[data-install-pwa]");
     function refreshView() {
       var query = search.value.trim().toLowerCase();
-      var apps = state.apps.filter(function (app) { return !query || (app.name + " " + app.description + " " + app.category + " " + (app.publisher || "")).toLowerCase().includes(query); });
+      var apps = state.apps.filter(function (app) { return matchesSearch(app, query); });
       renderCards(grid, apps);
       featured.parentElement.hidden = !!query;
-      root.querySelector("[data-count]").textContent = state.apps.length + " apps in catalog";
+      root.querySelector("[data-count]").textContent = apps.length + (apps.length === 1 ? " app" : " apps") + (query ? " found" : " in catalog");
       error.hidden = !state.error;
       error.textContent = state.error;
       installButton.hidden = !state.installPrompt;
@@ -747,37 +765,64 @@
     loadApkIndex().then(refreshView);
   }
 
-  function enhancedStoreSection(store) {
-    var section = store.querySelector(".astore-store-extension");
-    if (!section) {
-      section = document.createElement("section");
-      section.className = "astore-store-extension astore-shell";
-      section.innerHTML = '<div class="astore-section-head"><div><h2>Developer and community apps</h2><p>Apps from GitHub appear here after review and merge.</p></div><div class="astore-inline-actions"><a class="astore-button" href="' + ANDROID_APK_URL + '">Android APK</a></div></div><div class="astore-grid" data-grid></div>';
-      var header = store.querySelector("header");
-      if (header) {
-        var make = document.createElement("button");
-        make.type = "button";
-        make.className = "astore-make";
-        make.textContent = "Make an app";
-        make.onclick = openDeveloper;
-        header.appendChild(make);
-        var filter = header.querySelector("input");
-        if (filter) filter.addEventListener("input", function () { enhancedStoreSection(store); });
-      }
-      store.insertBefore(section, store.querySelector(":scope > .featured") || null);
-    }
-
-    var community = state.apps.filter(function (app) { return app.slug === "a-store-dev" || app.slug === santaGames.slug || !app.builtin; });
-    var query = store.querySelector("header input")?.value.trim().toLowerCase();
-    if (query) community = community.filter(function (app) { return (app.name + " " + app.description).toLowerCase().includes(query); });
-    renderCards(section.querySelector("[data-grid]"), community);
-    section.hidden = !!query && !community.length;
+  // Use the desktop's own install and launch actions for its existing web apps.
+  // Package installs (including updates) stay with the reviewed store runtime.
+  function watchCatalog(refresh) {
+    loadCatalog();
+    refresh();
+    return subscribe(refresh);
   }
 
-  function enhanceAosStore(forceRefresh) {
-    document.querySelectorAll(".store-modern").forEach(function (store) {
-      if (forceRefresh || !store.querySelector(".astore-store-extension")) enhancedStoreSection(store);
+  function matchesSearch(app, query) {
+    return !query || [app.name, app.description, app.category, app.publisher, app.domain,
+      app.community ? "GitHub" : ""].join(" ").toLowerCase().includes(query);
+  }
+
+  function classicCatalog(desktopApps, search) {
+    var q = String(search || "").trim().toLowerCase();
+    var native = desktopApps.filter(function (app) {
+      if (app.storeSlug && state.apps.some(function (item) { return item.slug === app.storeSlug; })) return false;
+      return matchesSearch(app, q);
     });
+    var nativeNames = new Set(native.map(function (app) { return app.name.toLowerCase(); }));
+    var listings = state.apps.filter(function (app) {
+      if (!app.community && nativeNames.has(app.name.toLowerCase())) return false;
+      return matchesSearch(app, q);
+    });
+    return listings.map(function (app) { return {storeListing: app}; }).concat(native);
+  }
+
+  function classicAction(h, app) {
+    return h("button", {
+      type: "button", "data-astore-action": "",
+      onClick: function (event) { performAppAction(app, event.currentTarget); }
+    }, actionLabel(app));
+  }
+
+  function classicCard(React, app) {
+    var h = React.createElement;
+    function details() { openDetails(app, state.apps.indexOf(app)); }
+    return h("article", {key: "store:" + app.slug, "data-slug": app.slug},
+      h("div", {className: "site-preview", role: "button", tabIndex: 0, "aria-label": "View " + app.name,
+        onClick: details, onKeyDown: function (event) {
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); details(); }
+        }},
+        h("img", {src: app.preview || app.logo, alt: ""}),
+        h("span", null, app.community ? "GitHub" : app.category)),
+      h("section", {onClick: details, title: app.description},
+        h("img", {src: app.logo, alt: ""}),
+        h("div", null, h("b", null, app.name), h("p", null, app.description))),
+      classicAction(h, app));
+  }
+
+  function classicFeature(React, search) {
+    if (search) return null;
+    var h = React.createElement;
+    var app = state.apps.find(function (a) { return a.slug === "a-paint" && a.community; }) || BUILT_INS[0];
+    return h("div", {className: "featured astore-feature"},
+      h("img", {src: app.logo, alt: ""}),
+      h("div", null, h("small", null, "FEATURED FOR A-OS"), h("h2", null, app.name),
+        h("p", null, app.description), classicAction(h, app)));
   }
 
   function ensureShelfButton() {
@@ -850,10 +895,10 @@
     if (document.querySelector("#astore-studio")) return;
     var dialog = document.createElement("dialog");
     dialog.id = "astore-studio";
-    dialog.innerHTML = '<iframe title="A-Store Studio" src="./store-dev.html?v=studio1"></iframe>';
+    dialog.innerHTML = '<iframe title="A-Store Studio" src="./store-dev.html?v=studio2"></iframe>';
     var frame = dialog.firstElementChild;
     function receive(event) {
-      if (event.source === frame.contentWindow && event.origin === location.origin && event.data?.type === "astore-studio-close") dialog.close();
+      if (event.source === frame.contentWindow && event.origin === self.origin && event.data?.type === "astore-studio-close") dialog.close();
     }
     window.addEventListener("message", receive);
     dialog.onclose = function () { window.removeEventListener("message", receive); dialog.remove(); };
@@ -866,13 +911,11 @@
     state.apps = mergeCatalog([]);
     var standaloneRoot = document.querySelector("[data-astore-root]");
     if (standaloneRoot) renderStandalone(standaloneRoot);
-    var observer = new MutationObserver(function () { enhanceAosStore(false); ensureShelfButton(); });
+    var observer = new MutationObserver(function () { ensureShelfButton(); });
     observer.observe(document.documentElement, {childList: true, subtree: true});
-    subscribe(function () { enhanceAosStore(true); });
-    enhanceAosStore(false);
     loadCatalog();
     loadApkIndex();
-    setInterval(function () { if (!document.hidden && document.querySelector(".store-modern,[data-astore-root]")) loadCatalog(true); }, 300000);
+    setInterval(function () { if (!document.hidden && document.querySelector("[data-astore-desktop],[data-astore-root]")) loadCatalog(true); }, 300000);
     setInterval(function () { loadApkIndex(false); }, 120000);
 
     window.addEventListener("aos-restore-app", function (event) {
@@ -884,6 +927,10 @@
   }
 
   window.AOS_STORE_PLATFORM = {
+    watchCatalog: watchCatalog,
+    classicCatalog: classicCatalog,
+    classicFeature: classicFeature,
+    classicCard: classicCard,
     loadCatalog: loadCatalog,
     playSantaGames: playSantaGames,
     openDeveloper: openDeveloper,

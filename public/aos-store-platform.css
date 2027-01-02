@@ -669,16 +669,6 @@
   background: #fff;
 }
 
-.astore-store-extension {
-  margin: 20px 0 0;
-  padding: 18px;
-  border-top: 1px solid rgba(18, 54, 79, 0.14);
-}
-
-.astore-store-extension .astore-section-head {
-  align-items: center;
-}
-
 .astore-dev-entry {
   display: inline-flex;
   gap: 8px;
@@ -791,9 +781,6 @@
 }
 .store-modern>header .astore-make:before {content:"</>";font:600 13px monospace}
 .store-modern>header .astore-make:hover {background:#4f3ebb}
-.astore-store-extension.astore-shell {min-height:0;background:none;padding:0 0 20px;border:0;margin:0}
-.astore-store-extension .astore-section-head {flex-wrap:wrap;gap:8px}
-.astore-store-extension .astore-grid {grid-template-columns:repeat(auto-fit,minmax(min(246px,100%),1fr))}
 .astore-community .astore-card-preview img,.astore-detail-media img[src^="data:image/"] {object-fit:contain;padding:24px}
 
 .astore-app-instance.astore-transparent .astore-app-window,
@@ -846,4 +833,47 @@
 @media(max-width:700px){
   #astore-studio {width:100vw;height:100dvh;border:0;border-radius:0}
   .store-modern>header>div p {display:none}
+}
+
+/* Use one classic card grid, sized to the A-Store window. */
+.store-modern[data-astore-desktop] {container-type:inline-size;overscroll-behavior:contain}
+.store-modern[data-astore-desktop]>header {padding:12px 14px;border-radius:17px;background:rgba(249,252,255,.86);backdrop-filter:blur(18px);margin-bottom:18px}
+:is(.dark-theme,.dark-mode) .store-modern[data-astore-desktop]>header {background:rgba(21,34,52,.92)}
+.store-modern[data-astore-desktop]>header label {margin:0}
+.store-modern[data-astore-desktop]>header .url-install-trigger {font-size:13px;height:42px;margin:0}
+.store-modern .store-grid article[data-slug] .site-preview img {border-radius:18px}
+.store-modern .store-grid {grid-template-columns:repeat(auto-fill,minmax(min(285px,100%),1fr))}
+.store-modern .store-grid article {display:flex;flex-direction:column}
+.store-modern .store-grid article>button {margin-top:auto}
+.store-modern .store-grid article>section {align-items:center}
+.store-modern .store-grid article>section img {flex-shrink:0;object-fit:contain}
+.store-modern .store-grid article>section b {display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.store-modern .store-grid article[data-slug] :is(.site-preview,section) {cursor:pointer}
+.store-modern .store-grid article[data-slug] .site-preview img {object-fit:contain;object-position:center;padding:10px}
+.store-modern .store-grid article[data-slug="santa-games"] .site-preview img {padding:0;object-fit:cover}
+.store-modern .site-preview[data-name]:has(img[hidden])::before {content:attr(data-name);font-size:20px;font-weight:700;display:grid;place-items:center;height:100%;color:#12375b}
+.store-modern .store-grid article[data-slug="a-paint"] .site-preview {background:#c6f2ee}
+.store-modern .store-grid article[data-slug="a-store-dev"] .site-preview {background:#ded9ff}
+.store-modern .astore-feature {height:auto;min-height:224px;grid-template-columns:45% 55%;background:linear-gradient(130deg,#9aeae8,#6583fa)}
+.store-modern .astore-feature>img {height:210px;max-width:100%;object-fit:contain;padding:22px;opacity:1;align-self:center}
+.store-modern .astore-feature>div {display:flex;flex-direction:column;align-items:start;justify-content:center;padding:26px}
+.store-modern .astore-feature h2 {margin:8px 0 4px}
+.store-modern .astore-feature p {margin:0 0 16px;line-height:1.45;font-size:14px}
+.store-modern .astore-feature button {font-size:14px}
+.store-modern[data-astore-desktop] .section-title {margin:20px 0 14px}
+@container (max-width:800px){
+  .store-modern>header>div p{display:none}
+  .store-modern>header>label{order:3;flex-basis:100%}
+  .store-modern .astore-feature {grid-template-columns:36% 64%}
+  .store-modern .astore-feature>div{padding:20px}
+  .store-modern .astore-feature h2 {font-size:26px}
+}
+@container (max-width:520px){
+  .store-modern>header{gap:6px}
+  .store-modern>header>div{width:100%}
+  .store-modern>header button {flex:1;padding:0 7px;font-size:12px}
+  .store-modern[data-astore-desktop]>header .url-install-trigger {font-size:12px}
+  .store-modern .astore-feature {display:block;min-height:0}
+  .store-modern .astore-feature>img {display:none}
+  .store-modern .astore-feature p {font-size:13px}
 }

@@ -45,7 +45,7 @@ function guestDocument() {
     "user-profiles","default-sounds","classic-artwork","device-style","setup",
     "browser-compat","security-service","web-uploader","filedrop","sys-search",
     "taskbar-studio","window-experience","widget-studio","motion","desktop-hub",
-    "store-platform","pet","screenshot-studio","3-runtime","tv-screen","responsiveness-guard"
+    "astore-runtime","store-platform","pet","screenshot-studio","3-runtime","tv-screen","responsiveness-guard"
   ];
   const styles=[...document.querySelectorAll('link[rel="stylesheet"]')].filter(link=>{
     const url=new URL(link.href);
@@ -57,12 +57,13 @@ function guestDocument() {
     return sheet.outerHTML;
   }).join("");
   const scripts=assets.flatMap(name=>{
-    const script=document.querySelector('script[src^="./aos-'+name+'.js"]');
+    const file=name==="astore-runtime"?name:"aos-"+name;
+    const script=document.querySelector('script[src^="./'+file+'.js"]');
     return script?['<script defer src="'+script.src+'"></script>']:[];
   }).join("");
   return '<!doctype html><html lang="en" data-aos-surface="desktop"><head><meta charset="utf-8">'+
     '<title>A-OS Guest</title><script>('+guestBootstrap.toString()+')()</script>'+styles+scripts+
-    '<script defer src="./assets/index-D5wdOlTt-managed9.js?v=desktop1"></script>'+
+    '<script defer src="./assets/index-D5wdOlTt-managed9.js?v=studio2"></script>'+
     '</head><body><div id="root"></div></body></html>';
 }
 
